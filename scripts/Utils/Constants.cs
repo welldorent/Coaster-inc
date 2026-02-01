@@ -1,0 +1,347 @@
+namespace CoasterInc
+{
+    /// <summary>
+    /// Constantes globales du jeu Coaster Inc
+    /// Toutes les valeurs de balance sont centralisées ici pour faciliter l'équilibrage
+    /// </summary>
+    public static class GameConstants
+    {
+        // ===================================================================
+        // PARAMÈTRES GÉNÉRAUX DU JEU
+        // ===================================================================
+        
+        /// <summary>Année de démarrage du jeu</summary>
+        public const int STARTING_YEAR = 1950;
+        
+        /// <summary>Année de fin du jeu (optionnel, peut être infini)</summary>
+        public const int ENDING_YEAR = 2030;
+        
+        /// <summary>Argent de départ du joueur (en milliers)</summary>
+        public const float STARTING_MONEY = 50000f; // 50k€
+        
+        /// <summary>Réputation de départ (0-100)</summary>
+        public const float STARTING_REPUTATION = 10f;
+        
+        /// <summary>Nombre maximum d'employés au démarrage</summary>
+        public const int STARTING_MAX_EMPLOYEES = 3;
+        
+        /// <summary>Durée d'une année en secondes (temps réel)</summary>
+        public const float YEAR_DURATION_SECONDS = 60f; // 1 minute = 1 année
+        
+        /// <summary>Nombre de jours simulés par an</summary>
+        public const int DAYS_PER_YEAR = 365;
+
+        // ===================================================================
+        // SYSTÈME FINANCIER
+        // ===================================================================
+        
+        /// <summary>Coût mensuel de base par employé</summary>
+        public const float EMPLOYEE_BASE_SALARY = 2000f;
+        
+        /// <summary>Multiplicateur de salaire par niveau de compétence</summary>
+        public const float SALARY_SKILL_MULTIPLIER = 1.2f; // +20% par niveau
+        
+        /// <summary>Coût mensuel d'entretien d'un bureau (fixe)</summary>
+        public const float OFFICE_MONTHLY_COST = 5000f;
+        
+        /// <summary>Multiplicateur de coût pour expansion de bureau</summary>
+        public const float OFFICE_EXPANSION_MULTIPLIER = 1.5f;
+        
+        /// <summary>Taux d'intérêt des prêts bancaires (%)</summary>
+        public const float LOAN_INTEREST_RATE = 0.05f; // 5%
+        
+        /// <summary>Montant maximum d'un prêt bancaire</summary>
+        public const float MAX_LOAN_AMOUNT = 500000f;
+
+        // ===================================================================
+        // SYSTÈME DE COASTERS
+        // ===================================================================
+        
+        /// <summary>Coût de base minimum pour un coaster</summary>
+        public const float MIN_COASTER_BASE_COST = 10000f;
+        
+        /// <summary>Coût de base maximum pour un coaster</summary>
+        public const float MAX_COASTER_BASE_COST = 5000000f;
+        
+        /// <summary>Temps de conception minimum (en jours)</summary>
+        public const int MIN_DESIGN_TIME_DAYS = 7;
+        
+        /// <summary>Temps de conception maximum (en jours)</summary>
+        public const int MAX_DESIGN_TIME_DAYS = 365;
+        
+        /// <summary>Temps de production minimum (en jours)</summary>
+        public const int MIN_PRODUCTION_TIME_DAYS = 30;
+        
+        /// <summary>Temps de production maximum (en jours)</summary>
+        public const int MAX_PRODUCTION_TIME_DAYS = 730; // 2 ans
+        
+        /// <summary>Taux de maintenance annuel (% du coût de production)</summary>
+        public const float MAINTENANCE_RATE = 0.08f; // 8%
+        
+        /// <summary>Facteur d'usure par an (multiplicateur de maintenance)</summary>
+        public const float WEAR_FACTOR_PER_YEAR = 1.05f; // +5% par an
+
+        // ===================================================================
+        // FORMULES DE CALCUL - POIDS DES PARAMÈTRES
+        // ===================================================================
+        
+        /// <summary>Poids de la vitesse dans le calcul du plaisir client</summary>
+        public const float PLEASURE_WEIGHT_SPEED = 0.3f;
+        
+        /// <summary>Poids des inversions dans le calcul du plaisir client</summary>
+        public const float PLEASURE_WEIGHT_INVERSIONS = 0.25f;
+        
+        /// <summary>Poids de la durée dans le calcul du plaisir client</summary>
+        public const float PLEASURE_WEIGHT_DURATION = 0.15f;
+        
+        /// <summary>Poids de l'innovation dans le calcul du plaisir client</summary>
+        public const float PLEASURE_WEIGHT_INNOVATION = 0.3f;
+        
+        /// <summary>Facteur de coût par mètre de longueur de circuit</summary>
+        public const float COST_PER_METER = 1000f;
+        
+        /// <summary>Nombre maximum d'inversions possibles</summary>
+        public const int MAX_INVERSIONS = 14; // Record réel: The Smiler (14)
+
+        // ===================================================================
+        // SYSTÈME DE RÉPUTATION
+        // ===================================================================
+        
+        /// <summary>Réputation minimum (0-100)</summary>
+        public const float MIN_REPUTATION = 0f;
+        
+        /// <summary>Réputation maximum (0-100)</summary>
+        public const float MAX_REPUTATION = 100f;
+        
+        /// <summary>Gain de réputation pour contrat réussi (base)</summary>
+        public const float REPUTATION_GAIN_CONTRACT = 2f;
+        
+        /// <summary>Gain de réputation pour prix remporté</summary>
+        public const float REPUTATION_GAIN_AWARD = 10f;
+        
+        /// <summary>Perte de réputation pour contrat raté</summary>
+        public const float REPUTATION_LOSS_FAILED_CONTRACT = 5f;
+        
+        /// <summary>Perte de réputation pour accident majeur</summary>
+        public const float REPUTATION_LOSS_ACCIDENT = 15f;
+        
+        /// <summary>Décroissance naturelle de réputation par an (%)</summary>
+        public const float REPUTATION_DECAY_RATE = 0.02f; // -2% par an
+
+        // ===================================================================
+        // SYSTÈME DE RECHERCHE
+        // ===================================================================
+        
+        /// <summary>Coût de base pour recherche technologie simple</summary>
+        public const float TECH_BASE_COST = 5000f;
+        
+        /// <summary>Temps de base pour recherche (en jours)</summary>
+        public const int TECH_BASE_TIME_DAYS = 30;
+        
+        /// <summary>Nombre maximum de recherches simultanées (base)</summary>
+        public const int MAX_CONCURRENT_RESEARCH = 1;
+        
+        /// <summary>Bonus de vitesse de recherche par chercheur supplémentaire (%)</summary>
+        public const float RESEARCHER_SPEED_BONUS = 0.15f; // +15%
+
+        // ===================================================================
+        // SYSTÈME DE CONTRATS
+        // ===================================================================
+        
+        /// <summary>Nombre de nouveaux contrats par mois (moyenne)</summary>
+        public const int CONTRACTS_PER_MONTH_AVG = 3;
+        
+        /// <summary>Variance du nombre de contrats (+/-)</summary>
+        public const int CONTRACTS_VARIANCE = 1;
+        
+        /// <summary>Durée de validité d'un contrat (en jours)</summary>
+        public const int CONTRACT_VALIDITY_DAYS = 60;
+        
+        /// <summary>Marge de profit suggérée sur contrats (%)</summary>
+        public const float CONTRACT_PROFIT_MARGIN = 0.25f; // 25%
+        
+        /// <summary>Pénalité financière pour échec de contrat (%)</summary>
+        public const float CONTRACT_FAILURE_PENALTY = 0.5f; // 50% de l'avance
+
+        // ===================================================================
+        // SYSTÈME DE PARCS
+        // ===================================================================
+        
+        /// <summary>Coût de base pour créer un petit parc</summary>
+        public const float SMALL_PARK_BASE_COST = 1000000f; // 1M€
+        
+        /// <summary>Coût de base pour créer un parc régional</summary>
+        public const float REGIONAL_PARK_BASE_COST = 5000000f; // 5M€
+        
+        /// <summary>Coût de base pour créer un parc national</summary>
+        public const float NATIONAL_PARK_BASE_COST = 20000000f; // 20M€
+        
+        /// <summary>Nombre maximum de parcs possédés simultanément</summary>
+        public const int MAX_OWNED_PARKS = 10;
+        
+        /// <summary>Prix d'entrée minimum d'un parc</summary>
+        public const float MIN_TICKET_PRICE = 10f;
+        
+        /// <summary>Prix d'entrée maximum d'un parc</summary>
+        public const float MAX_TICKET_PRICE = 150f;
+        
+        /// <summary>Rayon d'influence d'un parc (en km)</summary>
+        public const float PARK_INFLUENCE_RADIUS_KM = 500f;
+        
+        /// <summary>Capacité visiteurs/jour pour petit parc</summary>
+        public const int SMALL_PARK_DAILY_CAPACITY = 5000;
+        
+        /// <summary>Capacité visiteurs/jour pour parc régional</summary>
+        public const int REGIONAL_PARK_DAILY_CAPACITY = 15000;
+        
+        /// <summary>Capacité visiteurs/jour pour parc national</summary>
+        public const int NATIONAL_PARK_DAILY_CAPACITY = 50000;
+
+        // ===================================================================
+        // SYSTÈME D'ÉVÉNEMENTS
+        // ===================================================================
+        
+        /// <summary>Probabilité d'événement aléatoire par mois (%)</summary>
+        public const float RANDOM_EVENT_PROBABILITY = 0.15f; // 15%
+        
+        /// <summary>Probabilité d'événement critique (%)</summary>
+        public const float CRITICAL_EVENT_PROBABILITY = 0.05f; // 5%
+        
+        /// <summary>Impact financier d'une crise économique (%)</summary>
+        public const float ECONOMIC_CRISIS_IMPACT = -0.3f; // -30% revenus
+        
+        /// <summary>Durée moyenne d'une crise (en années)</summary>
+        public const float CRISIS_DURATION_YEARS = 2f;
+
+        // ===================================================================
+        // SYSTÈME DE COMPÉTITION
+        // ===================================================================
+        
+        /// <summary>Nombre de concurrents actifs (fabricants)</summary>
+        public const int NUM_COMPETITOR_MANUFACTURERS = 8;
+        
+        /// <summary>Nombre de concurrents actifs (parcs)</summary>
+        public const int NUM_COMPETITOR_PARKS = 12;
+        
+        /// <summary>Agressivité AI des concurrents (0-1)</summary>
+        public const float AI_AGGRESSIVENESS = 0.6f;
+        
+        /// <summary>Fréquence d'actions concurrentes (jours)</summary>
+        public const int COMPETITOR_ACTION_FREQUENCY_DAYS = 90; // 3 mois
+
+        // ===================================================================
+        // SYSTÈME DE TENDANCES
+        // ===================================================================
+        
+        /// <summary>Durée d'une tendance de marché (années)</summary>
+        public const float TREND_DURATION_YEARS = 3f;
+        
+        /// <summary>Variance de durée de tendance (+/- années)</summary>
+        public const float TREND_VARIANCE_YEARS = 1f;
+        
+        /// <summary>Bonus de popularité pour coaster tendance (%)</summary>
+        public const float TREND_POPULARITY_BONUS = 0.3f; // +30%
+        
+        /// <summary>Malus de popularité pour coaster hors tendance (%)</summary>
+        public const float TREND_POPULARITY_PENALTY = -0.15f; // -15%
+
+        // ===================================================================
+        // SYSTÈME DE BREVETS
+        // ===================================================================
+        
+        /// <summary>Durée de protection d'un brevet (années)</summary>
+        public const int PATENT_DURATION_YEARS = 5;
+        
+        /// <summary>Bonus de revenus pour détenteur de brevet (%)</summary>
+        public const float PATENT_REVENUE_BONUS = 0.2f; // +20%
+        
+        /// <summary>Bonus de réputation pour premier brevet</summary>
+        public const float PATENT_REPUTATION_BONUS = 15f;
+
+        // ===================================================================
+        // UI & FEEDBACK
+        // ===================================================================
+        
+        /// <summary>Durée d'affichage des notifications toast (secondes)</summary>
+        public const float NOTIFICATION_TOAST_DURATION = 3f;
+        
+        /// <summary>Durée d'affichage des popups importantes (secondes)</summary>
+        public const float NOTIFICATION_POPUP_DURATION = 5f;
+        
+        /// <summary>Nombre maximum de notifications affichées simultanément</summary>
+        public const int MAX_NOTIFICATIONS_DISPLAYED = 5;
+
+        // ===================================================================
+        // SAUVEGARDE
+        // ===================================================================
+        
+        /// <summary>Fréquence d'autosave (en minutes de jeu réel)</summary>
+        public const float AUTOSAVE_FREQUENCY_MINUTES = 5f;
+        
+        /// <summary>Nombre maximum de slots de sauvegarde manuelle</summary>
+        public const int MAX_SAVE_SLOTS = 10;
+        
+        /// <summary>Nom du fichier de sauvegarde par défaut</summary>
+        public const string DEFAULT_SAVE_FILENAME = "CoasterInc_Save";
+
+        // ===================================================================
+        // DEBUG & BALANCING
+        // ===================================================================
+        
+        /// <summary>Mode debug activé (affiche logs détaillés)</summary>
+        #if UNITY_EDITOR
+        public const bool DEBUG_MODE = true;
+        #else
+        public const bool DEBUG_MODE = false;
+        #endif
+        
+        /// <summary>Multiplicateur de vitesse du temps (pour tests)</summary>
+        public const float TIME_SPEED_MULTIPLIER = 1f; // 1x = normal
+        
+        /// <summary>Argent infini en mode debug</summary>
+        public const bool DEBUG_INFINITE_MONEY = false;
+    }
+
+    /// <summary>
+    /// Noms des PlayerPrefs keys utilisées dans le jeu
+    /// </summary>
+    public static class PlayerPrefsKeys
+    {
+        public const string MUSIC_VOLUME = "MusicVolume";
+        public const string SFX_VOLUME = "SFXVolume";
+        public const string LANGUAGE = "Language";
+        public const string GRAPHICS_QUALITY = "GraphicsQuality";
+        public const string LAST_SAVE_SLOT = "LastSaveSlot";
+        public const string TUTORIAL_COMPLETED = "TutorialCompleted";
+        public const string FIRST_LAUNCH = "FirstLaunch";
+    }
+
+    /// <summary>
+    /// Noms des scènes Unity
+    /// </summary>
+    public static class SceneNames
+    {
+        public const string BOOT = "_Boot";
+        public const string MAIN_MENU = "MainMenu";
+        public const string GAMEPLAY = "Gameplay";
+        public const string LOADING = "Loading";
+    }
+
+    /// <summary>
+    /// Noms des layers Unity
+    /// </summary>
+    public static class LayerNames
+    {
+        public const string DEFAULT = "Default";
+        public const string UI = "UI";
+    }
+
+    /// <summary>
+    /// Tags Unity utilisés
+    /// </summary>
+    public static class Tags
+    {
+        public const string GAME_MANAGER = "GameManager";
+        public const string MAIN_CAMERA = "MainCamera";
+    }
+}
