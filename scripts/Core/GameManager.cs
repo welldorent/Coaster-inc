@@ -39,19 +39,19 @@ namespace CoasterInc.Core
         
         [Header("=== MANAGERS ===")]
         
-        [SerializeField] private FinanceManager financeManager;
-
-        // Accesseurs publics pour les managers
-        public static FinanceManager Finance => Instance.financeManager;
-
-
-        // Accesseurs publics pour les TimeManagers
-        [SerializeField] private TimeManager timeManager;
-        public static TimeManager Time => Instance.timeManager;
-
-        // Accesseurs publics pour les ReputationManagers
+        [SerializeField] private FinanceManager    financeManager;
+        [SerializeField] private TimeManager       timeManager;
         [SerializeField] private ReputationManager reputationManager;
+
+        [Header("=== SYSTEMS ===")]
+
+        [SerializeField] private CoasterInc.Systems.ContractSystem contractSystem;
+
+        // Accesseurs publics statiques
+        public static FinanceManager    Finance    => Instance.financeManager;
+        public static TimeManager       Time       => Instance.timeManager;
         public static ReputationManager Reputation => Instance.reputationManager;
+        public static CoasterInc.Systems.ContractSystem Contracts => Instance.contractSystem;
 
         // ===================================================================
         // ÉTAT DU JEU
@@ -64,10 +64,9 @@ namespace CoasterInc.Core
         
         private bool isInitialized = false;
         
-        // Propriétés publiques
-        public GameDifficulty Difficulty => gameDifficulty;
-        public bool IsPaused => isPaused;
-        public bool IsInitialized => isInitialized;
+        public GameDifficulty Difficulty    => gameDifficulty;
+        public bool           IsPaused      => isPaused;
+        public bool           IsInitialized => isInitialized;
 
         // ===================================================================
         // ÉVÉNEMENTS
@@ -86,7 +85,6 @@ namespace CoasterInc.Core
         
         private void Awake()
         {
-            // Implémentation du Singleton
             if (_instance != null && _instance != this)
             {
                 Destroy(gameObject);
@@ -96,131 +94,93 @@ namespace CoasterInc.Core
             _instance = this;
             DontDestroyOnLoad(gameObject);
             
-            // Initialisation des références aux managers
             InitializeManagerReferences();
             
             if (GameConstants.DEBUG_MODE)
                 Debug.Log("[GameManager] Singleton créé et persistant entre les scènes");
         }
 
-        private void Start()
-        {
-            // Initialisation du jeu au démarrage
-            // Note: Pour une vraie partie, utilisez StartNewGame() ou LoadGame()
-        }
-
         private void Update()
         {
-            // Gestion de la pause avec ESC (ou bouton retour sur mobile)
-            // Désactivé pour éviter les conflits avec Input System
-            // Utilisez le nouveau Input System ou activez "Both" dans Player Settings
-            
-            #if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.Escape))
-            {
                 TogglePause();
-            }
-            #endif
         }
 
         private void OnDestroy()
         {
             if (_instance == this)
-            {
                 _instance = null;
-            }
         }
 
         // ===================================================================
         // INITIALISATION
         // ===================================================================
         
-        /// <summary>
-        /// Initialise les références aux managers
-        /// </summary>
         private void InitializeManagerReferences()
         {
-            // Récupérer le FinanceManager s'il n'est pas assigné dans l'inspecteur
             if (financeManager == null)
-                financeManager = GetComponentInChildren<FinanceManager>() ?? gameObject.AddComponent<FinanceManager>();
+                financeManager = GetComponentInChildren<FinanceManager>()
+                                 ?? gameObject.AddComponent<FinanceManager>();
+
             if (timeManager == null)
-                timeManager = GetComponentInChildren<TimeManager>() ?? gameObject.AddComponent<TimeManager>();
+                timeManager = GetComponentInChildren<TimeManager>()
+                              ?? gameObject.AddComponent<TimeManager>();
+
             if (reputationManager == null)
-                reputationManager = GetComponentInChildren<ReputationManager>() 
-                        ?? gameObject.AddComponent<ReputationManager>();
+                reputationManager = GetComponentInChildren<ReputationManager>()
+                                    ?? gameObject.AddComponent<ReputationManager>();
+
+            if (contractSystem == null)
+                contractSystem = GetComponentInChildren<CoasterInc.Systems.ContractSystem>()
+                                 ?? gameObject.AddComponent<CoasterInc.Systems.ContractSystem>();
         }
 
-        /// <summary>
-        /// Initialise tous les managers du jeu
-        /// </summary>
         private void InitializeAllManagers()
         {
             if (GameConstants.DEBUG_MODE)
                 Debug.Log("[GameManager] Initialisation de tous les managers...");
-            
+
+            // Ordre important : Time en premier (les autres s'y abonnent dans OnEnable)
             financeManager?.Initialize();
+            timeManager?.Initialize();
+            reputationManager?.Initialize();
+            contractSystem?.Initialize();
             
             isInitialized = true;
             
             if (GameConstants.DEBUG_MODE)
                 Debug.Log("[GameManager] Tous les managers initialisés avec succès");
-        
-        timeManager?.Initialize();
-        reputationManager?.Initialize();
         }
 
         // ===================================================================
         // GESTION DE PARTIE
         // ===================================================================
         
-        /// <summary>
-        /// Démarre une nouvelle partie
-        /// </summary>
         public void StartNewGame(GameDifficulty difficulty = GameDifficulty.Normal)
         {
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[GameManager] Démarrage d'une nouvelle partie (Difficulté: {difficulty})");
             
             gameDifficulty = difficulty;
-            
-            // Réinitialiser tous les managers
             ResetAllManagers();
-            
-            // Initialiser avec les valeurs de départ
             InitializeAllManagers();
-            
-            // Appliquer les modificateurs de difficulté
             ApplyDifficultyModifiers();
-            
-            // Déclencher l'événement
             OnNewGameStarted?.Invoke();
             
             if (GameConstants.DEBUG_MODE)
                 Debug.Log("[GameManager] Nouvelle partie démarrée avec succès");
         }
 
-        /// <summary>
-        /// Charge une partie sauvegardée
-        /// </summary>
         public void LoadGame(string saveSlot)
         {
             if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[GameManager] Chargement de la partie depuis le slot: {saveSlot}");
+                Debug.Log($"[GameManager] Chargement depuis le slot: {saveSlot}");
             
             // TODO: Implémenter le système de sauvegarde
-            // SaveManager.LoadGame(saveSlot);
-            
             InitializeAllManagers();
-            
             OnGameLoaded?.Invoke();
-            
-            if (GameConstants.DEBUG_MODE)
-                Debug.Log("[GameManager] Partie chargée avec succès");
         }
 
-        /// <summary>
-        /// Sauvegarde la partie en cours
-        /// </summary>
         public void SaveGame(string saveSlot)
         {
             if (!isInitialized)
@@ -229,51 +189,35 @@ namespace CoasterInc.Core
                 return;
             }
             
-            if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[GameManager] Sauvegarde de la partie dans le slot: {saveSlot}");
-            
             OnBeforeSave?.Invoke();
-            
             // TODO: Implémenter le système de sauvegarde
-            // SaveManager.SaveGame(saveSlot);
-            
             OnAfterSave?.Invoke();
             
             if (GameConstants.DEBUG_MODE)
-                Debug.Log("[GameManager] Partie sauvegardée avec succès");
+                Debug.Log($"[GameManager] Partie sauvegardée dans le slot: {saveSlot}");
         }
 
-        /// <summary>
-        /// Réinitialise tous les managers à leur état par défaut
-        /// </summary>
         private void ResetAllManagers()
         {
             financeManager?.Reset();
-            
+            timeManager?.Reset();
+            reputationManager?.Reset();
+            contractSystem?.Reset();
             isInitialized = false;
         }
 
-        /// <summary>
-        /// Applique les modificateurs de difficulté
-        /// </summary>
         private void ApplyDifficultyModifiers()
         {
             switch (gameDifficulty)
             {
                 case GameDifficulty.Easy:
-                    financeManager.AddMoney(GameConstants.STARTING_MONEY * 0.5f); // +50% d'argent
+                    financeManager.AddMoney(GameConstants.STARTING_MONEY * 0.5f);
                     break;
-                
-                case GameDifficulty.Normal:
-                    // Pas de modificateurs
-                    break;
-                
                 case GameDifficulty.Hard:
-                    financeManager.RemoveMoney(GameConstants.STARTING_MONEY * 0.3f); // -30% d'argent
+                    financeManager.RemoveMoney(GameConstants.STARTING_MONEY * 0.3f);
                     break;
-                
                 case GameDifficulty.Expert:
-                    financeManager.RemoveMoney(GameConstants.STARTING_MONEY * 0.5f); // -50% d'argent
+                    financeManager.RemoveMoney(GameConstants.STARTING_MONEY * 0.5f);
                     break;
             }
         }
@@ -282,65 +226,30 @@ namespace CoasterInc.Core
         // PAUSE & VITESSE
         // ===================================================================
         
-        /// <summary>
-        /// Met le jeu en pause ou le reprend
-        /// </summary>
-        public void TogglePause()
-        {
-            SetPause(!isPaused);
-        }
+        public void TogglePause() => SetPause(!isPaused);
 
-        /// <summary>
-        /// Définit l'état de pause
-        /// </summary>
         public void SetPause(bool pause)
         {
             isPaused = pause;
-            UnityEngine.Time.timeScale = pause ? 0f : 1f;
-            
-            if (pause)
-            {
-                OnGamePaused?.Invoke();
-                if (GameConstants.DEBUG_MODE)
-                    Debug.Log("[GameManager] Jeu mis en pause");
-            }
-            else
-            {
-                OnGameResumed?.Invoke();
-                if (GameConstants.DEBUG_MODE)
-                    Debug.Log("[GameManager] Jeu repris");
-            }
-        }
 
-        /// <summary>
-        /// Change la vitesse du temps (1x, 2x, 3x)
-        /// </summary>
-        public void SetTimeSpeed(float speed)
-        {
-            if (!isPaused)
-            {
-                UnityEngine.Time.timeScale = speed;
-                
-                if (GameConstants.DEBUG_MODE)
-                    Debug.Log($"[GameManager] Vitesse du temps changée à {speed}x");
-            }
+            // Pause Unity (animations etc.) + pause du TimeManager
+            UnityEngine.Time.timeScale = pause ? 0f : 1f;
+            timeManager?.SetPaused(pause);
+
+            if (pause) OnGamePaused?.Invoke();
+            else       OnGameResumed?.Invoke();
+
+            if (GameConstants.DEBUG_MODE)
+                Debug.Log($"[GameManager] {(pause ? "Pause" : "Reprise")}");
         }
 
         // ===================================================================
         // UTILITAIRES
         // ===================================================================
         
-        /// <summary>
-        /// Quitte le jeu (retour au menu principal ou fermeture)
-        /// </summary>
         public void QuitGame()
         {
-            if (GameConstants.DEBUG_MODE)
-                Debug.Log("[GameManager] Quitter le jeu");
-            
-            // Sauvegarder automatiquement avant de quitter
             SaveGame("autosave");
-            
             #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;
             #else
@@ -348,40 +257,29 @@ namespace CoasterInc.Core
             #endif
         }
 
-        /// <summary>
-        /// Retourne une chaîne formatée avec l'état actuel du jeu
-        /// </summary>
         public string GetGameStateInfo()
         {
             return $"=== ÉTAT DU JEU ===\n" +
-                   $"Argent: {financeManager?.CurrentMoney ?? 0:N0}€\n" +
+                   $"Date      : {timeManager?.FormattedDate ?? "N/A"}\n" +
+                   $"Argent    : {financeManager?.CurrentMoney ?? 0:N0}€\n" +
+                   $"Réputation: {reputationManager?.CurrentReputation ?? 0:F1}/100 " +
+                   $"({ReputationManager.GetLevelName(reputationManager?.CurrentLevel ?? ReputationLevel.Unknown)})\n" +
                    $"Difficulté: {gameDifficulty}\n" +
-                   $"En pause: {isPaused}";
+                   $"En pause  : {isPaused}";
         }
 
 #if UNITY_EDITOR
-        /// <summary>
-        /// Menu contextuel pour tester les fonctions en mode Editor
-        /// </summary>
         [ContextMenu("Afficher État du Jeu")]
-        private void DebugGameState()
-        {
-            Debug.Log(GetGameStateInfo());
-        }
+        private void DebugGameState() => Debug.Log(GetGameStateInfo());
 
         [ContextMenu("Démarrer Nouvelle Partie (Normal)")]
-        private void DebugStartNewGame()
-        {
-            StartNewGame(GameDifficulty.Normal);
-        }
+        private void DebugStartNewGame() => StartNewGame(GameDifficulty.Normal);
 
         [ContextMenu("Ajouter 100k€")]
-        private void DebugAddMoney()
-        {
-            financeManager?.AddMoney(100000f);
-        }
+        private void DebugAddMoney() => financeManager?.AddMoney(100000f);
+
+        [ContextMenu("Avancer de 12 mois")]
+        private void DebugAdvanceYear() => timeManager?.AdvanceMonths(12);
 #endif
     }
 }
-
-
