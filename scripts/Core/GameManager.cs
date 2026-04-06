@@ -44,6 +44,15 @@ namespace CoasterInc.Core
         // Accesseurs publics pour les managers
         public static FinanceManager Finance => Instance.financeManager;
 
+
+        // Accesseurs publics pour les TimeManagers
+        [SerializeField] private TimeManager timeManager;
+        public static TimeManager Time => Instance.timeManager;
+
+        // Accesseurs publics pour les ReputationManagers
+        [SerializeField] private ReputationManager reputationManager;
+        public static ReputationManager Reputation => Instance.reputationManager;
+
         // ===================================================================
         // ÉTAT DU JEU
         // ===================================================================
@@ -134,6 +143,11 @@ namespace CoasterInc.Core
             // Récupérer le FinanceManager s'il n'est pas assigné dans l'inspecteur
             if (financeManager == null)
                 financeManager = GetComponentInChildren<FinanceManager>() ?? gameObject.AddComponent<FinanceManager>();
+            if (timeManager == null)
+                timeManager = GetComponentInChildren<TimeManager>() ?? gameObject.AddComponent<TimeManager>();
+            if (reputationManager == null)
+                reputationManager = GetComponentInChildren<ReputationManager>() 
+                        ?? gameObject.AddComponent<ReputationManager>();
         }
 
         /// <summary>
@@ -150,6 +164,9 @@ namespace CoasterInc.Core
             
             if (GameConstants.DEBUG_MODE)
                 Debug.Log("[GameManager] Tous les managers initialisés avec succès");
+        
+        timeManager?.Initialize();
+        reputationManager?.Initialize();
         }
 
         // ===================================================================
