@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using System.Collections.Generic;
 using CoasterInc.Core;
 using CoasterInc.Systems;
@@ -18,10 +19,10 @@ namespace CoasterInc.UI
         // ===================================================================
 
         [Header("=== PANNEAU DATE & STATS ===")]
-        [SerializeField] private Text textDate;
-        [SerializeField] private Text textMoney;
-        [SerializeField] private Text textReputation;
-        [SerializeField] private Text textRepLevel;
+        [SerializeField] private TMP_Text textDate;
+        [SerializeField] private TMP_Text textMoney;
+        [SerializeField] private TMP_Text textReputation;
+        [SerializeField] private TMP_Text textRepLevel;
 
         [Header("=== PANNEAU CONTRATS ===")]
         [SerializeField] private Transform contractListParent;   // Parent pour les boutons de contrats
@@ -34,7 +35,7 @@ namespace CoasterInc.UI
         [SerializeField] private Button btnSpeed3;
 
         [Header("=== LOG DE DEBUG ===")]
-        [SerializeField] private Text textLog;
+        [SerializeField] private TMP_Text textLog;
 
         // ===================================================================
         // ÉTAT INTERNE
@@ -219,7 +220,7 @@ namespace CoasterInc.UI
                 : CreateDefaultContractButton(contractListParent);
 
             // Texte du bouton
-            Text btnText = go.GetComponentInChildren<Text>();
+            TMP_Text btnText = go.GetComponentInChildren<TMP_Text>();
             if (btnText != null)
             {
                 btnText.text = $"[{contract.difficulty}] {contract.title}\n" +
@@ -301,11 +302,10 @@ namespace CoasterInc.UI
             textRT.offsetMin = new Vector2(8, 4);
             textRT.offsetMax = new Vector2(-8, -4);
 
-            Text text = textGO.AddComponent<Text>();
-            text.font      = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            TextMeshProUGUI text = textGO.AddComponent<TextMeshProUGUI>();
             text.fontSize  = 11;
             text.color     = Color.white;
-            text.alignment = TextAnchor.UpperLeft;
+            text.alignment = TextAlignmentOptions.TopLeft;
 
             return go;
         }
