@@ -103,10 +103,15 @@ namespace CoasterInc.Core
         private void Update()
         {
             // Gestion de la pause avec ESC (ou bouton retour sur mobile)
+            // Désactivé pour éviter les conflits avec Input System
+            // Utilisez le nouveau Input System ou activez "Both" dans Player Settings
+            
+            #if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 TogglePause();
             }
+            #endif
         }
 
         private void OnDestroy()
@@ -361,3 +366,5 @@ namespace CoasterInc.Core
 #endif
     }
 }
+
+
