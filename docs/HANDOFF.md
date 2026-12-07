@@ -848,6 +848,8 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 
 ### Session du 7 décembre 2026 (suite) : étapes 1 à 3 codées
 
+> **⚠ Vérification à faire (en attente, 07/12/2026)** : Arnaud n'a pas encore pu tester dans Unity. Suivre la « Procédure de test » ci-dessous avant toute fusion dans `main`. Penser à commiter les `.meta` générés par Unity au premier import.
+
 **Demande d'Arnaud.** « Lance les 3 premières étapes, jusqu'au premier contenu et arbre de recherche. Je te laisse libre des choix. » Décisions prises par Claude en conséquence : D21 à D26 (§ 7).
 
 **Branche.** Tout est sur `dev/etapes-1-3` (pas encore dans `main`, en attente du test d'Arnaud). Compilation vérifiée avec `dotnet build` : 0 erreur, 0 avertissement. JSON vérifiés : 22 technologies, 5 coasters, aucune référence cassée, toutes atteignables. **Pas encore lancé dans Unity** (les outils MCP for Unity n'étaient pas connectés à la session).

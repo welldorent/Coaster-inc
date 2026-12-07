@@ -14,6 +14,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
 ## Point de reprise (dernière session : 7 décembre 2026)
+- **⚠ VÉRIFICATION À FAIRE PAR ARNAUD** : le code des étapes 1 à 3 n'a jamais été lancé dans Unity. Tant que ce test n'est pas fait, ne pas fusionner dans `main` et ne pas commencer l'étape 4. Après le premier import dans Unity, commiter les `.meta` créés (`Resources/`, `Managers/`, `GameDatabase.cs`, `CalculationSystem.cs`, `UIFactory.cs`).
 - Étapes 1 à 3 de la feuille de route **codées** sur la branche `dev/etapes-1-3` : stabilisation, conception de coaster + livraison de contrat, 5 coasters + 22 technologies + recherche. Compile sans erreur ni avertissement (vérifié avec `dotnet build`), **pas encore testé dans Unity**.
 - **À la reprise** : demander à Arnaud le résultat de son test en Play (procédure dans HANDOFF § 12). Corriger, puis fusionner `dev/etapes-1-3` dans `main` une fois validé.
 - Ensuite : étape 4 (SaveManager JSON), puis 5 (employés), 6 (vraie UI), 7 (build Android).
