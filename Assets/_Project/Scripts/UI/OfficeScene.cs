@@ -281,6 +281,14 @@ namespace CoasterInc.UI
 
         private void HandleMonth(int year, int month) => monthClock = 0f;
 
+        /// <summary>Retour sur l'onglet Bureau : les bulles en retard sont appliquées sans animation</summary>
+        private void OnEnable()
+        {
+            var ids = new HashSet<int>();
+            foreach (PendingBubble b in pending) if (b.time <= clock) ids.Add(b.projectId);
+            foreach (int id in ids) FlushPending(id);
+        }
+
         /// <summary>Planifie les bulles du mois qui commence pour un projet</summary>
         private void HandleReport(CoasterProject project, ProjectMonthReport report)
         {
@@ -293,6 +301,9 @@ namespace CoasterInc.UI
                 Add(project.id, BubbleKind.Defect, 1, window * Random.Range(0.1f, 0.7f));
             for (int i = 0; i < report.defectsFixed; i++)
                 Add(project.id, BubbleKind.Fix, 1, window * Random.Range(0.75f, 1f));
+
+            // Scène masquée (autre onglet ouvert) : pas d'animation, les compteurs sont mis à jour directement
+            if (!isActiveAndEnabled) FlushPending(project.id);
         }
 
         private void Schedule(int projectId, BubbleKind kind, int points, float window, float from, float to)

@@ -53,7 +53,7 @@ namespace CoasterInc.UI
                 },
                 new Page
                 {
-                    title = "Les contrats", icon = "€", color = UIFactory.TabColors[0],
+                    title = "Les contrats", icon = "€", color = UIFactory.TabColors[1],
                     body = "Des parcs vous proposent des contrats : un type de coaster, une vitesse et une longueur minimales, un budget et une date limite.\n\n" +
                            $"En acceptant, vous touchez {GameConstants.CONTRACT_ADVANCE_RATE * 100f:F0} % d'avance. Le reste est payé à la livraison, " +
                            "avec une prime si la qualité est excellente. Attention : un contrat en retard est perdu, avec une pénalité."

@@ -48,6 +48,7 @@ namespace CoasterInc.UI
         // Couleur de chaque onglet
         public static readonly Color[] TabColors =
         {
+            new Color32(0x26, 0x46, 0x53, 0xFF),   // Bureau
             new Color32(0xFB, 0x85, 0x00, 0xFF),   // Contrats
             new Color32(0x3A, 0x86, 0xFF, 0xFF),   // Atelier
             new Color32(0x83, 0x38, 0xEC, 0xFF),   // Recherche
@@ -206,7 +207,7 @@ namespace CoasterInc.UI
             scrollRect = root.gameObject.AddComponent<ScrollRect>();
             scrollRect.horizontal = false;
             scrollRect.movementType = ScrollRect.MovementType.Elastic;
-            scrollRect.scrollSensitivity = 40f;
+            scrollRect.scrollSensitivity = 60f;
 
             RectTransform viewport = CreateRect(root, "Viewport");
             Stretch(viewport);
@@ -223,6 +224,26 @@ namespace CoasterInc.UI
 
             scrollRect.viewport = viewport;
             scrollRect.content = content;
+
+            // Barre de défilement visible à droite (pratique à la souris, indique qu'il y a une suite)
+            RectTransform barRect = CreatePanel(root, "Scrollbar", new Color(0f, 0f, 0f, 0.06f), raycast: true);
+            UISprites.MakeRounded(barRect.GetComponent<Image>(), 6f);
+            barRect.anchorMin = new Vector2(1f, 0f);
+            barRect.anchorMax = Vector2.one;
+            barRect.pivot = new Vector2(1f, 0.5f);
+            barRect.sizeDelta = new Vector2(12f, -16f);
+            barRect.anchoredPosition = new Vector2(-4f, 0f);
+            RectTransform sliding = CreateRect(barRect, "SlidingArea");
+            Stretch(sliding);
+            RectTransform handle = CreatePanel(sliding, "Handle", new Color(0.17f, 0.18f, 0.26f, 0.35f), raycast: true);
+            UISprites.MakeRounded(handle.GetComponent<Image>(), 6f);
+            handle.offsetMin = handle.offsetMax = Vector2.zero;
+            var scrollbar = barRect.gameObject.AddComponent<Scrollbar>();
+            scrollbar.handleRect = handle;
+            scrollbar.targetGraphic = handle.GetComponent<Image>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            scrollRect.verticalScrollbar = scrollbar;
+            scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             return content;
         }
 
@@ -293,6 +314,31 @@ namespace CoasterInc.UI
             bar.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);
             bar.offsetMin = bar.offsetMax = Vector2.zero;
             return bar;
+        }
+
+        /// <summary>Ligne de pavés « libellé + grande valeur » (chiffres clés d'un contrat)</summary>
+        public static RectTransform CreateStatRow(Transform parent, float height = 112f)
+        {
+            RectTransform row = CreateRow(parent, height, 10f);
+            return row;
+        }
+
+        /// <summary>Pavé de chiffre clé : petit libellé gris au-dessus d'une valeur en gros</summary>
+        public static void CreateStatTile(Transform row, string label, string value, Color? valueColor = null)
+        {
+            RectTransform tile = CreatePanel(row, "Stat", new Color32(0xF7, 0xF2, 0xEA, 0xFF));
+            UISprites.MakeRounded(tile.GetComponent<Image>(), 16f);
+            AddVertical(tile.gameObject, 2f, new RectOffset(10, 10, 12, 10), fitHeight: false);
+            tile.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+
+            TextMeshProUGUI l = CreateText(tile, label, 22f, TextMuted, TextAlignmentOptions.Center);
+            l.textWrappingMode = TextWrappingModes.NoWrap;
+            TextMeshProUGUI v = CreateText(tile, value, 36f, valueColor ?? TextMain, TextAlignmentOptions.Center, true);
+            v.textWrappingMode = TextWrappingModes.NoWrap;
+            v.enableAutoSizing = true;
+            v.fontSizeMin = 20f;
+            v.fontSizeMax = 36f;
+            SetHeight(v.rectTransform, 50f);
         }
 
         /// <summary>Disque coloré de taille fixe (icône, pastille)</summary>

@@ -550,6 +550,7 @@ Ils viennent de la structure cible de février :
 | D27 | **Mécanique de points façon Game Dev Tycoon** pour la construction : points Sensations (orange) et Ingénierie (bleu), défauts (rouge) corrigés pendant les essais ; priorité de l'équipe (Sensations, Équilibré, Fiabilité) ; chaque type de coaster a un **profil idéal caché**, révélé après en avoir livré un ; note du public sur 10 à l'inauguration — 07/12/2026 | Demande d'Arnaud (aspect dynamique). Les points sont calculés au début de chaque mois par `CoasterManager` et seulement animés par l'UI : la logique reste testable et sauvegardable |
 | D28 | **Thème clair et coloré** et **scène du bureau** dessinée en code (formes générées, pas d'images) : le décor évolue avec la réputation (couleur des murs) et les saisons, le chantier se construit dans la fenêtre — 07/12/2026 | Ludique sans attendre de graphiste ; remplaçable par de vrais sprites plus tard |
 | D29 | **Présentation du mode de jeu** en 8 pages au début de chaque partie (nom de la société, contrats, Atelier, chantier, inauguration, recherche, argent), jeu en pause pendant la lecture, revisible depuis le Journal ; conseils ponctuels en bandeau — 07/12/2026 | Demande d'Arnaud |
+| D30 | **Onglet Bureau = écran d'accueil** (scène animée + tableau de bord « À faire ») ; les autres onglets masquent la scène et occupent toute la hauteur ; contrats présentés en **pavés de chiffres clés** ; barre de défilement visible — 07/12/2026 | Retour d'Arnaud : contrats difficiles à lire dans la petite zone sous la scène |
 
 ---
 
@@ -913,3 +914,18 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 6. Remonter tout ce qui déborde ou se chevauche (la mise en page n'a été vérifiée que par le calcul, sans écran).
 
 **Équilibrage à surveiller.** Un coaster en bois « nu » à vitesse maximale en priorité Équilibré devrait obtenir environ 5/10 (profil idéal plutôt Sensations, quelques défauts restants). Avec les options et la bonne priorité, 8 à 9/10. La prime de qualité (80 %) est donc plus difficile à obtenir qu'avant.
+
+### Session du 7 décembre 2026 (suite 3) : lisibilité de l'interface
+
+**Retour d'Arnaud.** Les idées de la mise en scène sont bonnes, mais l'ergonomie ne va pas : dans l'onglet Contrats, il faut faire défiler une petite bande blanche en bas de l'écran pour lire une offre. Il laisse Claude libre de la solution.
+
+**Cause.** La scène du bureau (600 px) restait affichée en permanence sous la barre du haut : le contenu des onglets n'avait qu'environ 940 px sur 1 920.
+
+**Fait (décision D30).**
+- Nouvel onglet **Bureau**, ouvert par défaut : la scène animée et, en dessous, un tableau de bord « À faire » (contrats à concevoir avec accès direct à l'Atelier, nouvelles offres, laboratoire inactif) et les chantiers en cours.
+- Dans les onglets **Contrats, Atelier, Recherche et Journal**, la scène est masquée et le contenu occupe toute la hauteur (environ 1 540 px). Les points produits pendant ce temps sont comptés sans animation.
+- Après « Lancer la construction », retour automatique au Bureau pour voir le chantier démarrer.
+- **Cartes de contrat refaites** : pastille de difficulté colorée + client, titre en gros, puis deux lignes de pavés (type, vitesse, longueur, inversions ; budget, avance ou reste à toucher, délai ou temps restant, réputation).
+- **Barre de défilement** visible à droite, molette plus rapide.
+
+**À tester par Arnaud.** Lisibilité des cartes de contrat dans l'onglet Contrats, tableau de bord du Bureau, passage d'un onglet à l'autre.

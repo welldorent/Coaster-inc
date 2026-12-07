@@ -46,7 +46,7 @@ namespace CoasterInc.UI
         // ÉTAT INTERNE
         // ===================================================================
 
-        private enum Tab { Contracts, Workshop, Research, Journal }
+        private enum Tab { Office, Contracts, Workshop, Research, Journal }
 
         private Canvas canvas;
         private RectTransform safeRoot;
@@ -57,8 +57,8 @@ namespace CoasterInc.UI
         private TextMeshProUGUI pauseLabel;
         private readonly Image[] speedImages = new Image[3];
         private readonly TextMeshProUGUI[] speedLabels = new TextMeshProUGUI[3];
-        private readonly Image[] tabImages = new Image[4];
-        private readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[4];
+        private readonly Image[] tabImages = new Image[5];
+        private readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[5];
 
         private RectTransform content;
         private ScrollRect scroll;
@@ -75,8 +75,9 @@ namespace CoasterInc.UI
         private readonly Dictionary<int, Contract> contractResults = new Dictionary<int, Contract>();
         private bool firstContractTip, firstProjectTip;
 
-        private Tab currentTab = Tab.Contracts;
-        private Tab lastBuiltTab = Tab.Contracts;
+        private Tab currentTab = Tab.Office;
+        private Tab lastBuiltTab = Tab.Office;
+        private RectTransform sceneArea, middle;
         private bool dirty;
 
         private int workshopContractId = -1;
@@ -255,7 +256,7 @@ namespace CoasterInc.UI
             firstContractTip = firstProjectTip = false;
             lastMoney = GameManager.Finance.CurrentMoney;
             scene.ResetScene();
-            currentTab = Tab.Contracts;
+            currentTab = Tab.Office;
             Log($"Votre société ouvre ses portes en {GameManager.Time.FormattedDate}. Acceptez un premier contrat !");
 
             if (showIntro) OpenIntro();
@@ -285,7 +286,7 @@ namespace CoasterInc.UI
             if (!firstContractTip)
             {
                 firstContractTip = true;
-                Toast("Contrat signé ! Touchez « Concevoir » pour dessiner le coaster dans l'Atelier.", UIFactory.TabColors[1]);
+                Toast("Contrat signé ! Touchez « Concevoir » pour dessiner le coaster dans l'Atelier.", UIFactory.TabColors[2]);
             }
         }
 
@@ -370,7 +371,7 @@ namespace CoasterInc.UI
             BuildTabBar();
 
             // Mise en scène du bureau, sous la barre du haut
-            RectTransform sceneRect = UIFactory.CreateRect(safeRoot, "SceneArea");
+            RectTransform sceneRect = sceneArea = UIFactory.CreateRect(safeRoot, "SceneArea");
             sceneRect.anchorMin = new Vector2(0, 1);
             sceneRect.anchorMax = new Vector2(1, 1);
             sceneRect.pivot = new Vector2(0.5f, 1);
@@ -379,7 +380,7 @@ namespace CoasterInc.UI
             scene = sceneRect.gameObject.AddComponent<OfficeScene>();
             scene.Build(sceneRect);
 
-            RectTransform middle = UIFactory.CreateRect(safeRoot, "Middle");
+            middle = UIFactory.CreateRect(safeRoot, "Middle");
             UIFactory.Stretch(middle, 0, 0, TOP_BAR_HEIGHT + SCENE_HEIGHT, TAB_BAR_HEIGHT);
             content = UIFactory.CreateScrollView(middle, out scroll);
             UIFactory.Stretch((RectTransform)scroll.transform);
@@ -448,11 +449,11 @@ namespace CoasterInc.UI
             bar.anchoredPosition = Vector2.zero;
             UIFactory.AddHorizontal(bar.gameObject, 10f, new RectOffset(16, 16, 16, 16));
 
-            string[] labels = { "Contrats", "Atelier", "Recherche", "Journal" };
+            string[] labels = { "Bureau", "Contrats", "Atelier", "Recherche", "Journal" };
             for (int i = 0; i < labels.Length; i++)
             {
                 Tab tab = (Tab)i;
-                Button b = UIFactory.CreateButton(bar, labels[i], () => SwitchTab(tab), UIFactory.SurfaceAlt, 118f, fontSize: 32f);
+                Button b = UIFactory.CreateButton(bar, labels[i], () => SwitchTab(tab), UIFactory.SurfaceAlt, 118f, fontSize: 30f);
                 tabImages[i] = b.GetComponent<Image>();
                 tabLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
             }
@@ -486,6 +487,11 @@ namespace CoasterInc.UI
 
             RefreshTopBar();
 
+            // La scène du bureau n'est visible que sur l'onglet Bureau ; ailleurs, le contenu prend toute la hauteur
+            bool office = currentTab == Tab.Office;
+            sceneArea.gameObject.SetActive(office);
+            middle.offsetMax = new Vector2(0f, -(TOP_BAR_HEIGHT + (office ? SCENE_HEIGHT : 0f)));
+
             for (int i = 0; i < tabImages.Length; i++)
             {
                 bool selected = (int)currentTab == i;
@@ -500,6 +506,7 @@ namespace CoasterInc.UI
             ClearContent();
             switch (currentTab)
             {
+                case Tab.Office:    BuildOfficeTab();    break;
                 case Tab.Contracts: BuildContractsTab(); break;
                 case Tab.Workshop:  BuildWorkshopTab();  break;
                 case Tab.Research:  BuildResearchTab();  break;
@@ -548,6 +555,80 @@ namespace CoasterInc.UI
         }
 
         // ===================================================================
+        // ONGLET BUREAU (scène animée + tableau de bord)
+        // ===================================================================
+
+        private void BuildOfficeTab()
+        {
+            ContractSystem cs = GameManager.Contracts;
+            CoasterManager cm = GameManager.Coasters;
+            TechnologyManager tm = GameManager.Technologies;
+
+            Section("À faire");
+            bool any = false;
+
+            // Contrats acceptés qui attendent leur plan
+            foreach (Contract c in cs.ActiveContracts)
+            {
+                if (cm.GetProjectForContract(c.id) != null) continue;
+                any = true;
+                int id = c.id;
+                string lockReason = TypeLockReason(c.coasterType);
+
+                RectTransform card = UIFactory.CreateCard(content);
+                UIFactory.CreateText(card, $"Concevoir : {c.title}", UIFactory.FONT_BODY, bold: true);
+                UIFactory.CreateText(card, $"{c.clientName} · {c.monthsRemaining} mois avant la date limite", UIFactory.FONT_SMALL,
+                                     c.monthsRemaining <= 2 ? UIFactory.Danger : UIFactory.TextMuted);
+                if (lockReason != null)
+                {
+                    UIFactory.CreateText(card, lockReason, UIFactory.FONT_SMALL, UIFactory.Warning);
+                    UIFactory.CreateButton(card, "Voir la recherche", () => SwitchTab(Tab.Research), UIFactory.TabColors[(int)Tab.Research], 100f);
+                }
+                else
+                    UIFactory.CreateButton(card, "Ouvrir l'Atelier", () => OpenWorkshop(id), UIFactory.TabColors[(int)Tab.Workshop], 100f);
+            }
+
+            // Nouvelles offres
+            if (cs.CanAcceptMore && cs.AvailableContracts.Count > 0)
+            {
+                any = true;
+                RectTransform card = UIFactory.CreateCard(content);
+                UIFactory.CreateText(card, cs.ActiveContracts.Count == 0 ? "Trouvez votre prochain client" : "De nouvelles offres sont arrivées",
+                                     UIFactory.FONT_BODY, bold: true);
+                UIFactory.CreateText(card, $"{cs.AvailableContracts.Count} offre(s) de contrat vous attendent.", UIFactory.FONT_SMALL, UIFactory.TextMuted);
+                UIFactory.CreateButton(card, "Voir les offres", () => SwitchTab(Tab.Contracts), UIFactory.TabColors[(int)Tab.Contracts], 100f);
+            }
+
+            // Laboratoire inactif
+            if (!tm.IsResearching)
+            {
+                any = true;
+                RectTransform card = UIFactory.CreateCard(content);
+                UIFactory.CreateText(card, "Le laboratoire R&D est inactif", UIFactory.FONT_BODY, bold: true);
+                UIFactory.CreateText(card, "Une recherche ouvre de nouvelles options, de nouveaux types de coasters... et peut-être un brevet.",
+                                     UIFactory.FONT_SMALL, UIFactory.TextMuted);
+                UIFactory.CreateButton(card, "Choisir une recherche", () => SwitchTab(Tab.Research), UIFactory.TabColors[(int)Tab.Research], 100f);
+            }
+
+            if (!any)
+                Muted("Tout est en route ! Laissez le temps passer, ou accélérez avec x2 et x3.");
+
+            // Chantiers en cours
+            if (cm.Projects.Count > 0)
+            {
+                Section($"Chantiers ({cm.Projects.Count}/{GameConstants.MAX_CONCURRENT_PROJECTS})");
+                foreach (CoasterProject p in cm.Projects)
+                {
+                    RectTransform card = UIFactory.CreateCard(content);
+                    UIFactory.CreateText(card, p.name, UIFactory.FONT_BODY, bold: true);
+                    UIFactory.CreateText(card, $"{CoasterManager.GetPhaseName(p.phase)} · mois {p.monthsDone + 1} sur {p.monthsTotal} · priorité {CoasterManager.GetFocusName(p.design.focus)}",
+                                         UIFactory.FONT_SMALL, UIFactory.TextMuted);
+                    UIFactory.CreateProgressBar(card, p.Progress, UIFactory.Success);
+                }
+            }
+        }
+
+        // ===================================================================
         // ONGLET CONTRATS
         // ===================================================================
 
@@ -556,53 +637,33 @@ namespace CoasterInc.UI
             ContractSystem cs = GameManager.Contracts;
             CoasterManager cm = GameManager.Coasters;
 
-            // --- Atelier ---
-            if (cm.Projects.Count > 0)
-            {
-                Section($"En construction ({cm.Projects.Count}/{GameConstants.MAX_CONCURRENT_PROJECTS})");
-                foreach (CoasterProject p in cm.Projects)
-                {
-                    RectTransform card = UIFactory.CreateCard(content);
-                    UIFactory.CreateText(card, p.name, UIFactory.FONT_BODY, bold: true);
-                    UIFactory.CreateText(card, $"{CoasterManager.GetPhaseName(p.phase)} · mois {p.monthsDone + 1}/{p.monthsTotal} · {UIFactory.Money(p.totalCost)} (payé {UIFactory.Money(p.paidSoFar)}) · priorité {CoasterManager.GetFocusName(p.design.focus)}",
-                                         UIFactory.FONT_SMALL, UIFactory.TextMuted);
-                    UIFactory.CreateProgressBar(card, p.Progress, UIFactory.Success);
-                    UIFactory.CreateText(card, "Les points s'accumulent en direct dans la bulle du bureau, en haut de l'écran.", UIFactory.FONT_SMALL, UIFactory.TextMuted);
-                }
-            }
-
             // --- Contrats en cours ---
-            Section($"Contrats en cours ({cs.ActiveContracts.Count}/{GameConstants.MAX_ACTIVE_CONTRACTS})");
+            Section($"Mes contrats ({cs.ActiveContracts.Count}/{GameConstants.MAX_ACTIVE_CONTRACTS})");
             if (cs.ActiveContracts.Count == 0)
-                Muted("Aucun contrat en cours. Acceptez une offre ci-dessous, puis concevez le coaster dans l'Atelier.");
+                Muted("Aucun contrat en cours : choisissez une offre ci-dessous.");
 
             foreach (Contract c in cs.ActiveContracts)
             {
-                RectTransform card = UIFactory.CreateCard(content);
-                UIFactory.CreateText(card, $"{c.title}", UIFactory.FONT_BODY, bold: true);
-                UIFactory.CreateText(card, $"{c.clientName} · {ContractSystem.GetDifficultyName(c.difficulty)} · budget {UIFactory.Money(c.budget)}", UIFactory.FONT_SMALL, UIFactory.TextMuted);
-                UIFactory.CreateText(card, RequirementsText(c), UIFactory.FONT_SMALL);
-
-                Color deadlineColor = c.monthsRemaining <= 2 ? UIFactory.Danger : UIFactory.TextMain;
-                UIFactory.CreateText(card, $"Date limite dans {c.monthsRemaining} mois", UIFactory.FONT_SMALL, deadlineColor);
+                RectTransform card = ContractCard(c, active: true);
 
                 CoasterProject project = cm.GetProjectForContract(c.id);
                 if (project != null)
                 {
-                    UIFactory.CreateText(card, $"En construction : {project.monthsDone}/{project.monthsTotal} mois", UIFactory.FONT_SMALL, UIFactory.Success);
+                    UIFactory.CreateText(card, $"En construction : {CoasterManager.GetPhaseName(project.phase)}, mois {project.monthsDone + 1} sur {project.monthsTotal}",
+                                         UIFactory.FONT_SMALL, UIFactory.Success, bold: true);
                     UIFactory.CreateProgressBar(card, project.Progress, UIFactory.Success);
                     continue;
                 }
 
                 string lockReason = TypeLockReason(c.coasterType);
                 if (lockReason != null)
-                    UIFactory.CreateText(card, lockReason, UIFactory.FONT_SMALL, UIFactory.Warning);
+                    UIFactory.CreateText(card, lockReason, UIFactory.FONT_SMALL, UIFactory.Warning, bold: true);
 
                 int id = c.id;
-                RectTransform row = UIFactory.CreateRow(card, 100f);
-                UIFactory.CreateButton(row, "Concevoir", () => OpenWorkshop(id), UIFactory.Primary, 100f, lockReason == null);
-                Button abandon = UIFactory.CreateButton(row, "Abandonner", () => { GameManager.Contracts.AbandonContract(id); MarkDirty(); }, UIFactory.Danger, 100f);
-                UIFactory.SetWidth((RectTransform)abandon.transform, 300f);
+                RectTransform row = UIFactory.CreateRow(card, 110f);
+                UIFactory.CreateButton(row, "Concevoir", () => OpenWorkshop(id), UIFactory.TabColors[(int)Tab.Workshop], 110f, lockReason == null);
+                Button abandon = UIFactory.CreateButton(row, "Abandonner", () => { GameManager.Contracts.AbandonContract(id); MarkDirty(); }, UIFactory.SurfaceAlt, 110f);
+                UIFactory.SetWidth((RectTransform)abandon.transform, 280f);
             }
 
             // --- Offres ---
@@ -612,24 +673,76 @@ namespace CoasterInc.UI
 
             foreach (Contract c in cs.AvailableContracts)
             {
-                RectTransform card = UIFactory.CreateCard(content);
-                UIFactory.CreateText(card, $"<color={UIFactory.Hex(DifficultyColor(c.difficulty))}>[{ContractSystem.GetDifficultyName(c.difficulty)}]</color> {c.title}", UIFactory.FONT_BODY, bold: true);
-                UIFactory.CreateText(card, $"{c.clientName} — {c.description}", UIFactory.FONT_SMALL, UIFactory.TextMuted);
-                UIFactory.CreateText(card, RequirementsText(c), UIFactory.FONT_SMALL);
-                UIFactory.CreateText(card, $"Budget {UIFactory.Money(c.budget)} (avance {UIFactory.Money(c.advancePayment)}) · délai {c.durationMonths} mois · réputation +{c.reputationReward:F0}", UIFactory.FONT_SMALL);
-                UIFactory.CreateText(card, $"Offre valable jusqu'en {TimeManager.GetMonthName(c.expiryMonth)} {c.expiryYear}", UIFactory.FONT_SMALL, UIFactory.TextMuted);
+                RectTransform card = ContractCard(c, active: false);
 
                 string lockReason = TypeLockReason(c.coasterType);
                 if (lockReason != null)
-                    UIFactory.CreateText(card, lockReason, UIFactory.FONT_SMALL, UIFactory.Warning);
+                    UIFactory.CreateText(card, lockReason, UIFactory.FONT_SMALL, UIFactory.Warning, bold: true);
 
                 int id = c.id;
                 bool canAccept = cs.CanAcceptMore;
-                UIFactory.CreateButton(card, canAccept ? "Accepter" : "Trop de contrats en cours", () =>
+                UIFactory.CreateButton(card, canAccept ? "Accepter le contrat" : "Trop de contrats en cours", () =>
                 {
                     if (GameManager.Contracts.AcceptContract(id)) MarkDirty();
-                }, UIFactory.Success, 100f, canAccept);
+                }, UIFactory.Success, 110f, canAccept);
             }
+        }
+
+        /// <summary>
+        /// Carte de contrat lisible d'un coup d'oeil : pastille de difficulté et client,
+        /// titre, puis les chiffres clés en pavés (exigences, argent, délai, réputation).
+        /// </summary>
+        private RectTransform ContractCard(Contract c, bool active)
+        {
+            RectTransform card = UIFactory.CreateCard(content);
+
+            // Pastille de difficulté + client
+            RectTransform header = UIFactory.CreateRow(card, 50f, 14f);
+            header.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            Color diffColor = DifficultyColor(c.difficulty);
+            RectTransform pill = UIFactory.CreatePanel(header, "Pill", diffColor);
+            UISprites.MakeRounded(pill.GetComponent<Image>(), 22f);
+            UIFactory.SetWidth(pill, 170f);
+            TextMeshProUGUI pillText = UIFactory.CreateText(pill, ContractSystem.GetDifficultyName(c.difficulty), 24f,
+                                                            UIFactory.ContrastText(diffColor), TextAlignmentOptions.Center, true);
+            UIFactory.Stretch(pillText.rectTransform);
+            TextMeshProUGUI client = UIFactory.CreateText(header, c.clientName, UIFactory.FONT_SMALL, UIFactory.TextMuted, TextAlignmentOptions.MidlineLeft, true);
+            client.textWrappingMode = TextWrappingModes.NoWrap;
+            client.overflowMode = TextOverflowModes.Ellipsis;
+            UIFactory.SetWidth(client.rectTransform, 300f, 1f);
+
+            UIFactory.CreateText(card, c.title, 38f, UIFactory.TextMain, bold: true);
+            if (!active && !string.IsNullOrEmpty(c.description))
+                UIFactory.CreateText(card, c.description, UIFactory.FONT_SMALL, UIFactory.TextMuted);
+
+            // Exigences du client
+            var r = c.requirements;
+            RectTransform needs = UIFactory.CreateStatRow(card);
+            UIFactory.CreateStatTile(needs, "Type", CalculationSystem.GetTypeName(c.coasterType));
+            UIFactory.CreateStatTile(needs, "Vitesse min.", $"{r.minSpeed:F0} km/h");
+            UIFactory.CreateStatTile(needs, "Longueur min.", $"{r.minTrackLength:F0} m");
+            if (r.minInversions > 0)
+                UIFactory.CreateStatTile(needs, "Inversions", $"{r.minInversions}");
+
+            // Argent, délai, réputation
+            RectTransform deal = UIFactory.CreateStatRow(card);
+            UIFactory.CreateStatTile(deal, "Budget", UIFactory.Money(c.budget), UIFactory.Success);
+            if (active)
+            {
+                UIFactory.CreateStatTile(deal, "Reste à toucher", UIFactory.Money(c.budget - c.advancePayment));
+                UIFactory.CreateStatTile(deal, "Temps restant", $"{c.monthsRemaining} mois", c.monthsRemaining <= 2 ? UIFactory.Danger : UIFactory.TextMain);
+            }
+            else
+            {
+                UIFactory.CreateStatTile(deal, "Avance", UIFactory.Money(c.advancePayment));
+                UIFactory.CreateStatTile(deal, "Délai", $"{c.durationMonths} mois");
+            }
+            UIFactory.CreateStatTile(deal, "Réputation", $"+{c.reputationReward:F0}", UIFactory.Accent);
+
+            if (!active)
+                UIFactory.CreateText(card, $"Offre valable jusqu'en {TimeManager.GetMonthName(c.expiryMonth).ToLowerInvariant()} {c.expiryYear}",
+                                     UIFactory.FONT_SMALL - 4f, UIFactory.TextMuted);
+            return card;
         }
 
         // ===================================================================
@@ -842,7 +955,7 @@ namespace CoasterInc.UI
             {
                 workshopContractId = -1;
                 draft = null;
-                SwitchTab(Tab.Contracts);
+                SwitchTab(Tab.Office);           // retour au bureau pour voir le chantier démarrer
             }
             else
             {
