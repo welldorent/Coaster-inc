@@ -271,8 +271,29 @@ namespace CoasterInc
         // CONCURRENCE ET VALORISATION (Gazette, classement)
         // ===================================================================
 
-        /// <summary>Part du coût d'un coaster concurrent ajoutée à la valeur de l'entreprise (bénéfice)</summary>
-        public const float COMPETITOR_COASTER_PROFIT = 0.25f;
+        /// <summary>
+        /// Conversion des montants réels (base historique) en monnaie du jeu : € du jeu par dollar de 1950.
+        /// Calée pour que les vrais coasters coûtent l'ordre de grandeur des coasters du joueur.
+        /// </summary>
+        public const float HISTORY_MONEY_SCALE = 0.08f;
+
+        /// <summary>Valeur d'une entreprise réelle = multiple de son chiffre d'affaires (constructeurs / exploitants)</summary>
+        public const float MANUFACTURER_VALUE_MULTIPLE = 1.2f;
+        public const float OPERATOR_VALUE_MULTIPLE = 2.5f;
+
+        /// <summary>Croissance réelle annuelle supposée avant le premier et après le dernier chiffre connu</summary>
+        public const float HISTORY_GROWTH_BEFORE = 0.04f;
+        public const float HISTORY_GROWTH_AFTER = 0.02f;
+
+        /// <summary>Aléas de valeur des concurrents : écart type mensuel et rappel vers la tendance</summary>
+        public const float COMPETITOR_VALUE_NOISE = 0.025f;
+        public const float COMPETITOR_NOISE_REVERSION = 0.1f;
+
+        /// <summary>Nombre minimal de concurrents actifs à toute époque (vérifié par le validateur)</summary>
+        public const int MIN_ACTIVE_COMPETITORS = 5;
+
+        /// <summary>Mois d'inauguration affiché quand la base ne connaît que l'année (début de saison)</summary>
+        public const int HISTORY_DEFAULT_OPENING_MONTH = 5;
 
         /// <summary>Valeur du joueur : multiple du chiffre d'affaires des 12 derniers mois</summary>
         public const float PLAYER_VALUE_REVENUE_MULTIPLE = 1.5f;

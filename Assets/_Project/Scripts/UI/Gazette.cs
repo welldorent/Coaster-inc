@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using CoasterInc.Core;
 using CoasterInc.Data;
+using CoasterInc.Data.History;
 using CoasterInc.Systems;
 
 namespace CoasterInc.UI
@@ -70,6 +71,9 @@ namespace CoasterInc.UI
         private const float PAGE_PADDING = 34f;
         private const float ENGRAVING_HEIGHT = 380f;
         private const int RECENT_PATENTS = 4;
+        private const int RECENT_BUSINESS_NEWS = 4;
+        private const int BUSINESS_NEWS_MONTHS = 12;
+        private const int RANKING_ROWS = 10;           // concurrents affichés (le joueur est toujours montré)
 
         private static Texture2D paperTexture, vignetteTexture;
 
@@ -106,6 +110,9 @@ namespace CoasterInc.UI
             BuildFrontStory(page, comp, companyName, year);
 
             DoubleRule(page);
+
+            // --- Vie des affaires (rachats, fusions, faillites...) ---
+            BuildBusinessNews(page, comp);
 
             // --- Deux colonnes : brevets récents | votre entreprise ---
             RectTransform columns = UIFactory.CreateRect(page, "Columns");
@@ -167,16 +174,55 @@ namespace CoasterInc.UI
             Text(page, $"Notre gravure : « {c.name} », {type}, {TimeManager.GetMonthName(c.month).ToLowerInvariant()} {c.year}.",
                  NewsFonts.Italic, 18f, TextAlignmentOptions.Center, InkSoft);
 
-            string who = c.isPlayer ? companyName : $"{c.companyName}{(string.IsNullOrEmpty(c.country) ? "" : $" ({c.country})")}";
+            string when = $"{TimeManager.GetMonthName(c.month).ToLowerInvariant()} {c.year}";
             string inversions = c.inversions > 0 ? $", avec {c.inversions} inversion{(c.inversions > 1 ? "s" : "")}" : "";
+            string length = c.trackLength > 0f ? $" de {c.trackLength:0} mètres" : "";
+            string speed = c.maxSpeed > 0f ? $" filant à {c.maxSpeed:0} km/h" : "";
+            string costLabel = c.costEstimated ? "Coût estimé du chantier" : "Coût du chantier";
             string verdict = c.isPlayer && c.publicScore >= 0f
                 ? $" Le public lui décerne la note de <b>{c.publicScore:0.0}/10</b>."
                 : " La concurrence est prévenue : il faudra viser plus haut, plus vite, plus fort.";
-            Text(page,
-                $"<b>{who}</b> a inauguré en {TimeManager.GetMonthName(c.month).ToLowerInvariant()} {c.year} « {c.name} », " +
-                $"{LowerFirst(type)} de {c.trackLength:0} mètres filant à {c.maxSpeed:0} km/h{inversions}. " +
-                $"Coût du chantier : <b>{UIFactory.Money(c.cost)}</b>.{verdict}",
-                NewsFonts.Body, 23f, TextAlignmentOptions.Justified);
+
+            string story;
+            if (c.isReal)
+            {
+                string where = string.IsNullOrEmpty(c.parkName) ? "" :
+                    $" au parc {c.parkName}{(string.IsNullOrEmpty(c.country) ? "" : $" ({c.country})")}";
+                story = $"<b>{c.companyName}</b> a livré en {when} « {c.name} »{where}, {LowerFirst(type)}{length}{speed}{inversions}. ";
+            }
+            else
+            {
+                string who = c.isPlayer ? companyName : $"{c.companyName}{(string.IsNullOrEmpty(c.country) ? "" : $" ({c.country})")}";
+                story = $"<b>{who}</b> a inauguré en {when} « {c.name} », {LowerFirst(type)}{length}{speed}{inversions}. ";
+            }
+            Text(page, story + $"{costLabel} : <b>{UIFactory.Money(c.cost)}</b>.{verdict}", NewsFonts.Body, 23f, TextAlignmentOptions.Justified);
+        }
+
+        // ===================================================================
+        // VIE DES AFFAIRES
+        // ===================================================================
+
+        /// <summary>Créations, rachats, fusions, faillites et changements de nom des concurrents (12 derniers mois)</summary>
+        private static void BuildBusinessNews(RectTransform page, CompetitorManager comp)
+        {
+            List<BusinessNews> news = comp.GetRecentBusinessNews(BUSINESS_NEWS_MONTHS);
+            if (news.Count == 0) return;
+            Kicker(page, "VIE DES AFFAIRES");
+            for (int i = 0; i < news.Count && i < RECENT_BUSINESS_NEWS; i++)
+            {
+                BusinessNews n = news[i];
+                Text(page, $"<b>{n.companyName}</b> {LowerFirstIfVerb(n.text)} <i><size=17>({TimeManager.GetMonthName(n.month).ToLowerInvariant()} {n.year})</size></i>",
+                     NewsFonts.Body, 20f, TextAlignmentOptions.Left);
+            }
+            DoubleRule(page);
+        }
+
+        /// <summary>« Rachète X » → « rachète X » (le texte suit le nom de l'entreprise) ; « : » si le texte est une phrase complète</summary>
+        private static string LowerFirstIfVerb(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            if (char.IsLower(text[0])) return text;
+            return ": " + text;
         }
 
         // ===================================================================
@@ -220,10 +266,15 @@ namespace CoasterInc.UI
 
         private static void BuildRanking(RectTransform page, CompetitorManager comp, string companyName)
         {
-            Kicker(page, "CLASSEMENT DES BUREAUX D'ÉTUDES (VALEUR TOTALE)");
+            Kicker(page, comp.PlayerRole == CompanyRoles.OPERATOR
+                ? "CLASSEMENT DES EXPLOITANTS DE PARCS (VALEUR TOTALE)"
+                : "CLASSEMENT DES BUREAUX D'ÉTUDES (VALEUR TOTALE)");
             List<RankingEntry> ranking = comp.GetRanking(companyName);
+            int playerIndex = ranking.FindIndex(x => x.isPlayer);
             for (int i = 0; i < ranking.Count; i++)
             {
+                // Les RANKING_ROWS premiers, plus le joueur s'il est plus loin
+                if (i >= RANKING_ROWS && i != playerIndex) continue;
                 RankingEntry r = ranking[i];
                 RectTransform row = Row(page, 38f);
                 if (r.isPlayer)
@@ -247,7 +298,8 @@ namespace CoasterInc.UI
                 UIFactory.SetWidth(value.rectTransform, 190f);
                 TextMeshProUGUI change = Text(row, ChangeText(r.yearChange), NewsFonts.Body, 18f, TextAlignmentOptions.MidlineRight);
                 UIFactory.SetWidth(change.rectTransform, 110f);
-                if (i < ranking.Count - 1) DottedRule(page);
+                bool more = i < Mathf.Min(ranking.Count, RANKING_ROWS) - 1 || (playerIndex > i && playerIndex >= RANKING_ROWS);
+                if (more) DottedRule(page);
             }
         }
 

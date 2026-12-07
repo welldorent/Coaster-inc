@@ -562,6 +562,8 @@ Ils viennent de la structure cible de février :
 | D39 | **Journal = La Gazette des Manèges** (Une façon journal) + **Mon entreprise** (statistiques). Polices libres OFL (UnifrakturMaguntia pour le titre, Old Standard TT pour le texte) converties en polices TextMeshPro à l'exécution ; papier journal ambientCG Paper002 (CC0) teinté, bords jaunis et pli générés en code ; gravure procédurale de l'attraction (profil selon le type, loopings). Crédits : `docs/CREDITS.md` — 07/12/2026 | Demande d'Arnaud |
 | D40 | **Concurrence simplifiée** (`CompetitorManager`, 10 entreprises fictives de 1950 à 2005) pour la Gazette et le classement : valeur mensuelle, inaugurations, dépôt des brevets historiques. **Valeur du joueur** = trésorerie nette + 1,5 × chiffre d'affaires des 12 derniers mois + 2 000 € (1950) par point de réputation + 3 × coût de ses brevets valides. Base d'un futur système de bourse — 07/12/2026 | Pas de concurrent simulé jusqu'ici ; modèle volontairement simple, à équilibrer |
 | D41 | **Boutons compacts** : sous-onglets et réglages à 60 px, police 24 (`SUB_TAB_HEIGHT`, `SMALL_BUTTON_*`) — 07/12/2026 | « Arrête de créer des boutons gigantesques » |
+| D42 | **Base de données historique** (`Assets/_Project/Resources/Data/History/` : `companies.json`, `parks.json`, `attractions.json`, `attraction_types.json`, `reference.json`), à compléter à la main. Les sous-types sont classés comme sur RCDB. Conventions : -1 ou "" = inconnu, `estimate` = estimation du jeu, `approx` = la source dit « environ », `partial` = fiche minimale. Lecture par `HistoryDatabase` (JsonUtility), vérification par `HistoryValidator` (C# pur, aussi exécutable hors de Unity), consultation dans l'éditeur par **Coaster Inc > Base de données** — 07/12/2026 | Demande d'Arnaud : vraie BDD, contrôle des doublons |
+| D43 | **Concurrents réels** en mode Histoire, remplaçant les entreprises fictives de D40. Les entreprises entrent, changent de nom, fusionnent et disparaissent aux dates réelles (`activeFrom`/`activeTo`/`names`/`events`). Leur **valeur** est leur chiffre d'affaires réel, interpolé et converti (CPI des États-Unis → $ de 1950 × `HISTORY_MONEY_SCALE` 0,08 × inflation du jeu), multiplié par 1,2 (constructeurs) ou 2,5 (exploitants), avec un aléa rappelé vers la tendance. Le **classement est filtré par le rôle du joueur** (`PlayerRole` : bureau d'études par défaut, exploitant plus tard), avec au moins 5 concurrents par an et par rôle de 1950 à 2030 (vérifié). Les vraies montagnes russes de la base sont inaugurées dans la Gazette à leur date réelle, sous le nom d'époque de leur constructeur ; des coasters fictifs complètent (`fictionalCoastersPerYear`). Nouvelle rubrique « Vie des affaires » — 07/12/2026 | Demande d'Arnaud |
 
 ---
 
@@ -1090,3 +1092,44 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 3. Le papier s'affiche avec son grain.
 4. La gravure est bien dessinée.
 5. Le classement évolue de mois en mois.
+
+### Session du 7 décembre 2026 (suite 9) : base de données historique et concurrents réels
+
+**Demande d'Arnaud.**
+- En mode Histoire, des concurrents aux noms réels, qui apparaissent, fusionnent et disparaissent comme dans la réalité.
+- Les concurrents dépendent du mode du joueur : bureaux d'études, ou propriétaires d'attractions et de parcs.
+- Au moins 5 concurrents à toute époque.
+- À l'époque actuelle :
+  - côté constructeurs : Intamin, Mack Rides, B&M, Vekoma, Zamperla ;
+  - côté parcs : Disney, Universal, Compagnie des Alpes, Six Flags, Chimelong, Merlin, groupe Mack.
+- Une base de données à compléter plus tard, d'au moins 50 attractions, 15 types, 20 sous-types et 20 parcs, consultable pour contrôler les doublons.
+
+**Fait (décisions D42, D43).**
+- Données (`Resources/Data/History/`) :
+  - 47 entreprises : 25 constructeurs et 22 exploitants, avec leurs noms successifs, événements et chiffres d'affaires sourcés ou estimés ;
+  - 46 parcs ;
+  - 108 attractions, dont 30 fiches minimales ;
+  - 18 types et 47 sous-types ;
+  - les repères CPI et les taux de change.
+  - Les sources sont des URL Wikipédia ou de rapports annuels, dans chaque fiche.
+- Code :
+  - `Scripts/Data/History/` : `HistoryModels`, `HistoryEconomics` (conversions, coût estimé, valeur), `HistoryValidator`, `HistoryDatabase` ;
+  - `Scripts/Editor/HistoryDatabaseWindow.cs` ;
+  - `CompetitorManager` réécrit ;
+  - Gazette : Une avec le parc des vraies attractions, rubrique « Vie des affaires », classement selon le rôle (10 premiers + le joueur).
+- Vérification hors de Unity (même validateur) : 0 erreur ; une seule alerte, deux « Big Dipper » dans deux parcs différents, ce qui est normal.
+- Compilation : 0 erreur et 0 avertissement, fenêtre de l'éditeur comprise.
+
+**À vérifier dans Unity.**
+1. Menu **Coaster Inc > Base de données** : les onglets s'affichent et la vérification est verte.
+2. Gazette en 1950 : classement Allan Herschell, NAD, PTC, Mack, TOGO, Zierer, Arrow.
+3. Au fil des années :
+   - les nouvelles entrées apparaissent (Schwarzkopf 1957, Intamin 1967, Vekoma 1979, B&M 1988…) ;
+   - les sorties aussi (faillite d'Arrow en 2001, etc.) ;
+   - les vraies inaugurations sortent à leur date (Matterhorn en juin 1959, Revolution en mai 1976…).
+4. L'échelle des valeurs face au joueur (50 000 € au départ) est à équilibrer (`HISTORY_MONEY_SCALE`, multiples).
+
+**Dette.**
+- `competitors.json` et `CompetitorData` (fictifs) ne sont plus utilisés par le jeu : à garder pour un futur mode Bac à sable, ou à supprimer.
+- Le rôle « exploitant » n'est pas encore sélectionnable (pas de mode parc).
+- Les dates de changement de nom non documentées sont marquées `approx`.
