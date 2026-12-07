@@ -128,7 +128,13 @@ namespace CoasterInc.UI
             DoubleRule(page);
 
             // --- Classement ---
-            BuildRanking(page, comp, companyName);
+            // Bureau d'études toujours ; exploitants en plus dès que le joueur exploite une attraction (GDD § 2.0)
+            BuildRanking(page, comp, companyName, CompanyRoles.MANUFACTURER);
+            if (comp.PlayerIsOperator)
+            {
+                DoubleRule(page);
+                BuildRanking(page, comp, companyName, CompanyRoles.OPERATOR);
+            }
 
             Rule(page, 1f);
             Text(page, "Cotations boursières : prochainement dans ces colonnes.", NewsFonts.Italic, 18f, TextAlignmentOptions.Center, InkSoft);
@@ -264,12 +270,12 @@ namespace CoasterInc.UI
                  NewsFonts.Italic, 17f, TextAlignmentOptions.Left, InkSoft);
         }
 
-        private static void BuildRanking(RectTransform page, CompetitorManager comp, string companyName)
+        private static void BuildRanking(RectTransform page, CompetitorManager comp, string companyName, string role)
         {
-            Kicker(page, comp.PlayerRole == CompanyRoles.OPERATOR
+            Kicker(page, role == CompanyRoles.OPERATOR
                 ? "CLASSEMENT DES EXPLOITANTS DE PARCS (VALEUR TOTALE)"
                 : "CLASSEMENT DES BUREAUX D'ÉTUDES (VALEUR TOTALE)");
-            List<RankingEntry> ranking = comp.GetRanking(companyName);
+            List<RankingEntry> ranking = comp.GetRanking(companyName, role);
             int playerIndex = ranking.FindIndex(x => x.isPlayer);
             for (int i = 0; i < ranking.Count; i++)
             {

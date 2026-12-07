@@ -9,8 +9,8 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.1 - Ajout système de parts et compétition parcs |
-| **Date** | 01/02/2026 |
+| **Version** | 1.2 - Entreprise à double activité (concepteur et exploitant), concurrents réels |
+| **Date** | 07/12/2026 |
 | **Plateforme** | Mobile (Android/iOS) puis PC |
 | **Moteur** | Unity (C#) |
 | **Genre** | Simulation / Gestion / Tycoon |
@@ -24,6 +24,7 @@
 |---------|------|---------------|
 | 1.0 | 01/02/2026 | Document initial |
 | 1.1 | 01/02/2026 | Ajout système rachat/vente parts de parcs + précision compétition franchises |
+| 1.2 | 07/12/2026 | § 2.0 : concepteur et exploitant cumulables, passage automatique en exploitant, achat d'attraction possible dès le début ; concurrents réels (base historique) |
 
 ---
 
@@ -34,6 +35,7 @@
    - 1.2 [Piliers de Gameplay](#12-piliers-de-gameplay)
    - 1.3 [Proposition Unique de Vente (USP)](#13-proposition-unique-de-vente-usp)
 2. [Mécaniques de Jeu Principales](#2-mécaniques-de-jeu-principales)
+   - 2.0 [Évolution de l'entreprise : concepteur ET exploitant](#20-évolution-de-lentreprise--concepteur-et-exploitant)
    - 2.1 [Phase 1 : Concepteur de Montagnes Russes](#21-phase-1--concepteur-de-montagnes-russes)
    - 2.2 [Phase 2 : Gestionnaire de Parcs d'Attractions](#22-phase-2--gestionnaire-de-parcs-dattractions)
 3. [Progression & Timeline Historique](#3-progression--timeline-historique)
@@ -75,6 +77,26 @@ Le joueur vivra une progression historique réaliste, débutant dans les années
 ---
 
 # 2. MÉCANIQUES DE JEU PRINCIPALES
+
+## 2.0 Évolution de l'entreprise : concepteur ET exploitant
+
+> Ajouté en v1.2 (07/12/2026), décision d'Arnaud. Cette section prime sur les mentions de « déblocage » de la Phase 2.
+
+Les deux phases ne se succèdent pas : ce sont **deux activités cumulables** de la même entreprise. Le joueur ne choisit pas de mode, son entreprise évolue d'elle-même selon ce qu'il fait. Modèle réel : le **groupe Mack**, constructeur (Mack Rides) devenu aussi exploitant (Europa-Park, ouvert en 1975) sans abandonner la construction.
+
+1. **Début de partie : bureau d'études uniquement.** Le joueur conçoit des attractions pour des clients (appels d'offres, contrats). Ses concurrents sont les bureaux d'études et constructeurs.
+2. **Production sur fonds propres.** Quand ses économies le permettent, il peut financer lui-même la construction d'une attraction, sans client. Une fois l'attraction construite, deux choix :
+   - **la vendre clé en main** à un parc (revenu ponctuel, marge plus forte qu'un contrat, mais risque d'invendu) ;
+   - **l'exploiter lui-même** (revenus réguliers de billetterie, charges mensuelles).
+3. **Passage automatique en exploitant.** Dès qu'il exploite sa première attraction, le mode exploitant s'ouvre automatiquement (gestion de l'exploitation, puis des parcs). **Il garde son bureau d'études** : les deux activités continuent en parallèle (contrats, recherche, conception d'un côté ; exploitation de l'autre).
+4. **Raccourci possible dès le début : acheter une attraction.** Rien n'empêche le joueur de devenir exploitant tout de suite en achetant un modèle déjà proposé à la vente par un autre concepteur (catalogue des concurrents). Mais :
+   - le **coût instantané est très élevé** (prix de vente du concurrent, sa marge comprise, plus l'installation) ;
+   - les **coûts mensuels réguliers** (personnel, entretien, assurance, terrain, énergie) sont lourds ;
+   - il sera donc **difficile à rentabiliser** en début de partie. C'est un choix risqué, pas une voie interdite.
+5. **Pas de seuil de déblocage arbitraire** : la seule barrière est financière (et la réputation, qui attire ou non le public).
+6. **Concurrence.** Bureau d'études : classement face aux constructeurs (Arrow, Schwarzkopf, Intamin, Vekoma, B&M, Mack Rides, Zamperla…). Dès qu'il est exploitant, il apparaît **aussi** dans le classement des exploitants (Disney, Universal, Six Flags, Cedar Fair, Compagnie des Alpes, Merlin, Chimelong, Europa-Park…). La valeur de l'entreprise additionne les deux activités.
+
+---
 
 ## 2.1 Phase 1 : Concepteur de Montagnes Russes
 
@@ -152,7 +174,7 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 
 ### 2.2.1 Création de Parcs
 
-Débloqué après avoir atteint un seuil de capital ou de réputation, le joueur peut :
+Ouvert automatiquement dès que le joueur exploite sa première attraction (voir § 2.0 : pas de seuil arbitraire, la barrière est financière). Le joueur peut alors :
 
 - Participer à des fêtes foraines avec ses propres attractions
 - Ouvrir des parcs permanents à travers le monde

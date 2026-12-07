@@ -564,6 +564,7 @@ Ils viennent de la structure cible de février :
 | D41 | **Boutons compacts** : sous-onglets et réglages à 60 px, police 24 (`SUB_TAB_HEIGHT`, `SMALL_BUTTON_*`) — 07/12/2026 | « Arrête de créer des boutons gigantesques » |
 | D42 | **Base de données historique** (`Assets/_Project/Resources/Data/History/` : `companies.json`, `parks.json`, `attractions.json`, `attraction_types.json`, `reference.json`), à compléter à la main. Les sous-types sont classés comme sur RCDB. Conventions : -1 ou "" = inconnu, `estimate` = estimation du jeu, `approx` = la source dit « environ », `partial` = fiche minimale. Lecture par `HistoryDatabase` (JsonUtility), vérification par `HistoryValidator` (C# pur, aussi exécutable hors de Unity), consultation dans l'éditeur par **Coaster Inc > Base de données** — 07/12/2026 | Demande d'Arnaud : vraie BDD, contrôle des doublons |
 | D43 | **Concurrents réels** en mode Histoire, remplaçant les entreprises fictives de D40. Les entreprises entrent, changent de nom, fusionnent et disparaissent aux dates réelles (`activeFrom`/`activeTo`/`names`/`events`). Leur **valeur** est leur chiffre d'affaires réel, interpolé et converti (CPI des États-Unis → $ de 1950 × `HISTORY_MONEY_SCALE` 0,08 × inflation du jeu), multiplié par 1,2 (constructeurs) ou 2,5 (exploitants), avec un aléa rappelé vers la tendance. Le **classement est filtré par le rôle du joueur** (`PlayerRole` : bureau d'études par défaut, exploitant plus tard), avec au moins 5 concurrents par an et par rôle de 1950 à 2030 (vérifié). Les vraies montagnes russes de la base sont inaugurées dans la Gazette à leur date réelle, sous le nom d'époque de leur constructeur ; des coasters fictifs complètent (`fictionalCoastersPerYear`). Nouvelle rubrique « Vie des affaires » — 07/12/2026 | Demande d'Arnaud |
+| D44 | **Concepteur ET exploitant, cumulables** (GDD v1.2 § 2.0). Pas de choix de mode : l'entreprise commence bureau d'études, peut **produire sur fonds propres** puis **vendre clé en main** ou **exploiter** l'attraction ; la première attraction exploitée ouvre **automatiquement** le mode exploitant, sans perdre le bureau d'études (modèle : groupe Mack / Europa-Park). Raccourci possible dès le début : **acheter** une attraction au catalogue d'un concurrent, très cher à l'achat et en charges mensuelles, donc difficile à rentabiliser. Aucun seuil de déblocage : la barrière est financière. Code : `CompetitorManager.PlayerIsOperator` (ne repasse jamais à faux) ; la Gazette montre le classement des bureaux d'études, et en plus celui des exploitants dès que le joueur exploite — 07/12/2026 | Demande d'Arnaud ; remplace le « rôle unique » de D43 |
 
 ---
 
@@ -608,7 +609,7 @@ Ils viennent de la structure cible de février :
 11. **`TechnologyManager` + arbre de recherche** : recherche en cours, coût et durée, prérequis, disponibilité par année, **brevets** (premier découvreur : bonus de 20 % de revenus et +15 de réputation pendant 5 ans).
 12. **Premier contenu en ScriptableObjects** : environ 5 types de coasters et 20 technologies datées historiquement (1950→). Créer aussi un outil d'import JSON/CSV vers les ScriptableObjects si c'est utile (format préféré pour les données).
 13. **`EmployeeManager`** : embauche, rôles (`EmployeeRole`), niveaux (`SkillLevel`), salaires (2 000 € × 1,2 par niveau), plafond de 3 employés au départ. Effets sur la recherche (+15 % par chercheur) et sur la conception.
-14. **Ventes sur fonds propres** : concevoir un coaster sans contrat et le vendre.
+14. **Production sur fonds propres** (GDD § 2.0, D44) : construire une attraction sans client, puis la **vendre clé en main** (marge plus forte, risque d'invendu) ou **l'exploiter** (billetterie, charges mensuelles). La première exploitation met `CompetitorManager.PlayerIsOperator` à vrai : mode exploitant ouvert, bureau d'études conservé. Prévoir aussi l'**achat d'une attraction au catalogue d'un concurrent** dès le début (prix très élevé + charges mensuelles lourdes).
 
 ### P2 : Sauvegarde, vraie UI, notifications
 15. **`SaveManager`** : sauvegarde JSON locale (10 slots, autosave toutes les 5 min), qui agrège les `GetSaveData()` de tous les managers. Le concevoir **prêt pour le cloud** (cross-platform : PlayFab ou Firebase envisagés).
@@ -625,7 +626,7 @@ Ils viennent de la structure cible de février :
 
 ### P4 : Partie 2, les parcs
 24. Fêtes foraines (premiers revenus d'exploitation).
-25. `ParkManager` / `ParkData` : création (petit parc 1 M€, régional 5 M€, national 20 M€), billetterie de 10 € à 150 €, infrastructures, thèmes, employés, marketing, spectacles, restauration, capacité (5 k, 15 k, 50 k visiteurs par jour), 10 parcs au maximum.
+25. `ParkManager` / `ParkData` (ouvert automatiquement à la première attraction exploitée, sans seuil : D44) : création (petit parc 1 M€, régional 5 M€, national 20 M€), billetterie de 10 € à 150 €, infrastructures, thèmes, employés, marketing, spectacles, restauration, capacité (5 k, 15 k, 50 k visiteurs par jour), 10 parcs au maximum.
 26. Localisation et démographie (rayon de 500 km), concurrence, restrictions régionales (`bannedRegions`, hauteur maximale, fiscalité, météo).
 27. Achat d'attractions concurrentes ; **rachat et vente de parts** de parcs.
 28. Partenariats de marques (`BrandPartnership`).
@@ -1133,3 +1134,11 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 - `competitors.json` et `CompetitorData` (fictifs) ne sont plus utilisés par le jeu : à garder pour un futur mode Bac à sable, ou à supprimer.
 - Le rôle « exploitant » n'est pas encore sélectionnable (pas de mode parc).
 - Les dates de changement de nom non documentées sont marquées `approx`.
+
+**Ajout (même session) : double activité concepteur et exploitant (D44, GDD v1.2 § 2.0).**
+- Mécaniques notées dans le GDD, le CHANGELOG et la feuille de route (P1-14 et P4-25) :
+  - début en bureau d'études ;
+  - production sur fonds propres, puis vente clé en main ou exploitation ;
+  - passage automatique en exploitant, sans perdre le bureau d'études ;
+  - achat d'une attraction à un concurrent possible dès le début, mais coûteux.
+- Code : le rôle unique `PlayerRole` est remplacé par `PlayerIsOperator` (cumulatif). `GetRanking(nom, rôle)` ; la Gazette ajoute le classement des exploitants quand le joueur exploite. Rien ne met encore ce drapeau à vrai : l'exploitation n'existe pas encore.

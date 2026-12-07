@@ -5,6 +5,20 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.2] - 2026-12-07
+
+### Ajouté
+- **Section 2.0 (Évolution de l'entreprise)** : concepteur et exploitant sont deux activités cumulables
+  - Début de partie : bureau d'études uniquement
+  - Production sur fonds propres, puis vente clé en main ou exploitation
+  - Passage automatique en mode exploitant à la première attraction exploitée, sans perdre le bureau d'études (modèle : groupe Mack)
+  - Achat d'une attraction d'un concurrent possible dès le début, mais très coûteux (achat + charges mensuelles) et difficile à rentabiliser
+  - Classements constructeurs et exploitants : le joueur figure dans les deux s'il exerce les deux activités
+- Concurrents réels issus de la base historique (`Resources/Data/History`)
+
+### Modifié
+- **Section 2.2.1** : plus de seuil de capital ou de réputation pour ouvrir la Phase 2
+
 ## [1.1] - 2026-02-01
 
 ### Ajouté

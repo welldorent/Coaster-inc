@@ -58,7 +58,7 @@ namespace CoasterInc.Systems
         // ÉTAT
         // ===================================================================
 
-        [SerializeField] private string playerRole = CompanyRoles.MANUFACTURER;
+        [SerializeField] private bool playerIsOperator;   // le joueur exploite au moins une attraction (GDD § 2.0)
         [SerializeField] private List<CompanyState> companies = new List<CompanyState>();
         [SerializeField] private List<IndustryCoaster> coasters = new List<IndustryCoaster>();
         [SerializeField] private List<PatentNews> patentNews = new List<PatentNews>();
@@ -71,11 +71,14 @@ namespace CoasterInc.Systems
         public IReadOnlyList<PatentNews> PatentNews => patentNews;
         public IReadOnlyList<BusinessNews> BusinessNews => businessNews;
 
-        /// <summary>Rôle du joueur : ses concurrents sont les entreprises du même rôle (CompanyRoles)</summary>
-        public string PlayerRole
+        /// <summary>
+        /// Le joueur est toujours bureau d'études ; il devient aussi exploitant dès sa première attraction exploitée
+        /// (GDD § 2.0), sans jamais perdre son bureau d'études. Il figure alors dans les deux classements.
+        /// </summary>
+        public bool PlayerIsOperator
         {
-            get => playerRole;
-            set => playerRole = value == CompanyRoles.OPERATOR ? CompanyRoles.OPERATOR : CompanyRoles.MANUFACTURER;
+            get => playerIsOperator;
+            set => playerIsOperator = playerIsOperator || value;   // on ne cesse pas d'être exploitant
         }
 
         private static int Year => GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
@@ -149,15 +152,15 @@ namespace CoasterInc.Systems
         /// <summary>Évolution de la valeur du joueur sur un an (en part, 0,1 = +10 %)</summary>
         public float PlayerYearChange => playerValueLastYear > 0f ? GetPlayerValue() / playerValueLastYear - 1f : 0f;
 
-        /// <summary>Classement par valeur décroissante des concurrents actifs du rôle du joueur, joueur compris</summary>
-        public List<RankingEntry> GetRanking(string playerName)
+        /// <summary>Classement par valeur décroissante des concurrents actifs d'un rôle (CompanyRoles), joueur compris</summary>
+        public List<RankingEntry> GetRanking(string playerName, string role = CompanyRoles.MANUFACTURER)
         {
             int year = Year;
             var list = new List<RankingEntry>();
             foreach (CompanyState s in companies)
             {
                 Company c = HistoryDatabase.GetCompany(s.id);
-                if (c == null || !s.active || c.role != playerRole) continue;
+                if (c == null || !s.active || c.role != role) continue;
                 list.Add(new RankingEntry
                 {
                     id = c.id,
@@ -195,7 +198,7 @@ namespace CoasterInc.Systems
             return best;
         }
 
-        /// <summary>Nouvelles d'entreprises des N derniers mois concernant le rôle du joueur, de la plus récente à la plus ancienne</summary>
+        /// <summary>Nouvelles d'entreprises des N derniers mois concernant les activités du joueur, de la plus récente à la plus ancienne</summary>
         public List<BusinessNews> GetRecentBusinessNews(int months)
         {
             int now = Year * 12 + Month;
@@ -204,7 +207,7 @@ namespace CoasterInc.Systems
             {
                 BusinessNews n = businessNews[i];
                 if (now - (n.year * 12 + n.month) >= months) break;
-                if (n.role == playerRole) list.Add(n);
+                if (n.role == CompanyRoles.MANUFACTURER || playerIsOperator) list.Add(n);
             }
             return list;
         }
@@ -525,7 +528,7 @@ namespace CoasterInc.Systems
 
         public CompetitorSaveData GetSaveData() => new CompetitorSaveData
         {
-            playerRole = playerRole,
+            playerIsOperator = playerIsOperator,
             companies = new List<CompanyState>(companies),
             coasters = new List<IndustryCoaster>(coasters),
             patentNews = new List<PatentNews>(patentNews),
@@ -537,7 +540,7 @@ namespace CoasterInc.Systems
 
         public void LoadFromSaveData(CompetitorSaveData data)
         {
-            PlayerRole = data.playerRole;
+            playerIsOperator = data.playerIsOperator;
             companies = new List<CompanyState>(data.companies);
             coasters = new List<IndustryCoaster>(data.coasters);
             patentNews = new List<PatentNews>(data.patentNews);
@@ -617,7 +620,7 @@ namespace CoasterInc.Systems
     [Serializable]
     public class CompetitorSaveData
     {
-        public string playerRole = CompanyRoles.MANUFACTURER;
+        public bool playerIsOperator;
         public List<CompanyState> companies = new List<CompanyState>();
         public List<IndustryCoaster> coasters = new List<IndustryCoaster>();
         public List<PatentNews> patentNews = new List<PatentNews>();
