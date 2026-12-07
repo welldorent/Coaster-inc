@@ -133,8 +133,63 @@ namespace CoasterInc.Core
             // Échap (clavier) ou bouton retour (Android, remonté comme Échap par l'Input System)
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-                TogglePause();
+            {
+                if (GameConstants.MANUAL_TIME) StopAdvance();   // temps manuel : Échap interrompt l'avance
+                else TogglePause();
+            }
+
+            UpdateAdvance();
         }
+
+        // ===================================================================
+        // AVANCE DU TEMPS À LA DEMANDE DU JOUEUR
+        // ===================================================================
+
+        private int monthsToAdvance;
+        private float stepTimer;
+
+        /// <summary>Le temps est en train d'avancer (mois restants à jouer)</summary>
+        public bool IsAdvancing => monthsToAdvance > 0;
+        public int  MonthsToAdvance => monthsToAdvance;
+
+        /// <summary>Déclenché au début, à chaque mois et à la fin d'une avance du temps</summary>
+        public event Action OnAdvanceChanged;
+
+        /// <summary>
+        /// Fait avancer le temps de N mois, un mois toutes les MONTH_STEP_SECONDS.
+        /// Appelé pendant une avance en cours, l'arrête. L'avance s'interrompt d'elle-même
+        /// sur les événements importants (coaster terminé, recherche terminée, contrat perdu).
+        /// </summary>
+        public void AdvanceTime(int months)
+        {
+            if (IsAdvancing) { StopAdvance(); return; }
+            if (!isInitialized || isGameOver || isPaused || months <= 0) return;
+            monthsToAdvance = months;
+            stepTimer = 0f;                     // le premier mois passe tout de suite
+            OnAdvanceChanged?.Invoke();
+        }
+
+        /// <summary>Interrompt l'avance du temps en cours</summary>
+        public void StopAdvance()
+        {
+            if (monthsToAdvance == 0) return;
+            monthsToAdvance = 0;
+            OnAdvanceChanged?.Invoke();
+        }
+
+        private void UpdateAdvance()
+        {
+            if (monthsToAdvance <= 0 || isPaused || isGameOver) return;
+            stepTimer -= UnityEngine.Time.unscaledDeltaTime;
+            if (stepTimer > 0f) return;
+
+            stepTimer = GameConstants.MONTH_STEP_SECONDS;
+            monthsToAdvance--;
+            timeManager.AdvanceMonths(1);
+            OnAdvanceChanged?.Invoke();
+        }
+
+        private void StopAdvanceOnEvent<T>(T _) => StopAdvance();
 
         private void OnDestroy()
         {
@@ -172,6 +227,11 @@ namespace CoasterInc.Core
             timeManager.OnYearPassed       += HandleYearPassed;
             timeManager.OnTimeSpeedChanged += HandleTimeSpeedChanged;
             financeManager.OnBankruptcy    += HandleBankruptcy;
+
+            // Événements importants : le temps s'arrête pour laisser le joueur réagir
+            coasterManager.OnProjectCompleted     += StopAdvanceOnEvent;
+            technologyManager.OnResearchCompleted += StopAdvanceOnEvent;
+            contractSystem.OnContractFailed       += StopAdvanceOnEvent;
         }
 
         private void UnwireEvents()
@@ -184,6 +244,9 @@ namespace CoasterInc.Core
             }
             if (financeManager != null)
                 financeManager.OnBankruptcy -= HandleBankruptcy;
+            if (coasterManager != null)    coasterManager.OnProjectCompleted     -= StopAdvanceOnEvent;
+            if (technologyManager != null) technologyManager.OnResearchCompleted -= StopAdvanceOnEvent;
+            if (contractSystem != null)    contractSystem.OnContractFailed       -= StopAdvanceOnEvent;
         }
 
         private void InitializeAllManagers()
@@ -272,6 +335,7 @@ namespace CoasterInc.Core
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[GameManager] Démarrage d'une nouvelle partie (Difficulté: {difficulty})");
 
+            monthsToAdvance = 0;
             gameDifficulty = difficulty;
             isGameOver = false;
             CompanyName = DEFAULT_COMPANY_NAME;
@@ -339,6 +403,7 @@ namespace CoasterInc.Core
         /// </summary>
         public void SetPause(bool pause)
         {
+            if (pause) StopAdvance();
             if (!pause && isGameOver) return;   // pas de reprise après une fin de partie
 
             timeManager.SetPaused(pause);       // déclenche HandleTimeSpeedChanged → isPaused + événements

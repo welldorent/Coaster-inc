@@ -43,8 +43,8 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 
 | Dossier | Script | Rôle |
 |---|---|---|
-| Core | `GameManager` | Orchestrateur. Crée les managers, **distribue le tick mensuel dans un ordre fixe**, pause unique, Échap/retour Android (Input System), fin de partie (`OnGameOver`). Accès `GameManager.Finance/Time/Reputation/Contracts/Technologies/Coasters` |
-| Core | `TimeManager` | 1950–2030, 5 s réelles par mois, vitesses ×1/×2/×3 |
+| Core | `GameManager` | Orchestrateur. Crée les managers, **distribue le tick mensuel dans un ordre fixe**, **avance du temps à la demande** (`AdvanceTime` : 1, 3, 6 ou 12 mois, un mois toutes les 0,7 s, arrêt automatique sur coaster terminé, recherche terminée ou contrat perdu ; Échap interrompt), pause unique (présentation, fenêtres), fin de partie (`OnGameOver`). Accès `GameManager.Finance/Time/Reputation/Contracts/Technologies/Coasters` |
+| Core | `TimeManager` | 1950–2030 ; **temps manuel** (`GameConstants.MANUAL_TIME`) : il n'avance que par `GameManager.AdvanceTime(mois)` |
 | Core | `FinanceManager` | Frais de bureau mensuels, découvert + agios, faillite, prêts, transactions à la date du jeu, sauvegarde |
 | Core | `ReputationManager` | 0–100, six niveaux, décroissance annuelle |
 | Systems | `ContractSystem` | Contrats calés sur la technologie réelle de l'époque, budget = coût estimé × marge, primes qualité/brevet, sauvegarde |

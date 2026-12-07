@@ -135,7 +135,8 @@ namespace CoasterInc.Core
 
         private void Update()
         {
-            if (isPaused) return;
+            // Temps manuel : seul GameManager.AdvanceTime fait avancer les mois
+            if (GameConstants.MANUAL_TIME || isPaused) return;
 
             // Accumuler le temps écoulé (modifié par la vitesse et le Time.timeScale Unity)
             timeAccumulator += Time.deltaTime * timeSpeed;

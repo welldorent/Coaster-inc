@@ -324,21 +324,21 @@ namespace CoasterInc.UI
         }
 
         /// <summary>Pavé de chiffre clé : petit libellé gris au-dessus d'une valeur en gros</summary>
-        public static void CreateStatTile(Transform row, string label, string value, Color? valueColor = null)
+        public static void CreateStatTile(Transform row, string label, string value, Color? valueColor = null, bool compact = false)
         {
             RectTransform tile = CreatePanel(row, "Stat", new Color32(0xF7, 0xF2, 0xEA, 0xFF));
-            UISprites.MakeRounded(tile.GetComponent<Image>(), 16f);
-            AddVertical(tile.gameObject, 2f, new RectOffset(10, 10, 12, 10), fitHeight: false);
+            UISprites.MakeRounded(tile.GetComponent<Image>(), compact ? 12f : 16f);
+            AddVertical(tile.gameObject, 0f, compact ? new RectOffset(6, 6, 6, 4) : new RectOffset(10, 10, 12, 10), fitHeight: false);
             tile.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
 
-            TextMeshProUGUI l = CreateText(tile, label, 22f, TextMuted, TextAlignmentOptions.Center);
+            TextMeshProUGUI l = CreateText(tile, label, compact ? 19f : 22f, TextMuted, TextAlignmentOptions.Center);
             l.textWrappingMode = TextWrappingModes.NoWrap;
             TextMeshProUGUI v = CreateText(tile, value, 36f, valueColor ?? TextMain, TextAlignmentOptions.Center, true);
             v.textWrappingMode = TextWrappingModes.NoWrap;
             v.enableAutoSizing = true;
             v.fontSizeMin = 20f;
-            v.fontSizeMax = 36f;
-            SetHeight(v.rectTransform, 50f);
+            v.fontSizeMax = compact ? 30f : 36f;
+            SetHeight(v.rectTransform, compact ? 40f : 50f);
         }
 
         /// <summary>Disque coloré de taille fixe (icône, pastille)</summary>

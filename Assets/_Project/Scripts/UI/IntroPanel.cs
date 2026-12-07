@@ -98,7 +98,8 @@ namespace CoasterInc.UI
                     title = "À vous de jouer !", icon = "GO", color = UIFactory.Success,
                     body = "Pour bien démarrer : acceptez une offre <b>[Facile]</b>, concevez le coaster dans l'Atelier, " +
                            "puis lancez une recherche (la barre de maintien ventrale est un bon début).\n\n" +
-                           "Le temps passe tout seul : <b>II</b> met en pause, <b>x1 x2 x3</b> règlent la vitesse. " +
+                           "Le temps n'avance que quand vous le décidez : les petits boutons en haut à gauche font passer <b>1 mois, 3 mois, 6 mois ou 1 an</b>. " +
+                           "Ils s'arrêtent d'eux-mêmes sur les événements importants ; touchez-les à nouveau pour interrompre. " +
                            "Vous pourrez revoir cette présentation depuis le Journal."
                 }
             };

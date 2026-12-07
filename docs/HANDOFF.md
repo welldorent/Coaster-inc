@@ -551,6 +551,8 @@ Ils viennent de la structure cible de février :
 | D28 | **Thème clair et coloré** et **scène du bureau** dessinée en code (formes générées, pas d'images) : le décor évolue avec la réputation (couleur des murs) et les saisons, le chantier se construit dans la fenêtre — 07/12/2026 | Ludique sans attendre de graphiste ; remplaçable par de vrais sprites plus tard |
 | D29 | **Présentation du mode de jeu** en 8 pages au début de chaque partie (nom de la société, contrats, Atelier, chantier, inauguration, recherche, argent), jeu en pause pendant la lecture, revisible depuis le Journal ; conseils ponctuels en bandeau — 07/12/2026 | Demande d'Arnaud |
 | D30 | **Onglet Bureau = écran d'accueil** (scène animée + tableau de bord « À faire ») ; les autres onglets masquent la scène et occupent toute la hauteur ; contrats présentés en **pavés de chiffres clés** ; barre de défilement visible — 07/12/2026 | Retour d'Arnaud : contrats difficiles à lire dans la petite zone sous la scène |
+| D31 | **Temps au tour par tour** : le temps n'avance que quand le joueur le décide, avec 4 petits boutons en haut à gauche (+1 mois, +3, +6, +1 an). Les mois défilent un par un (0,7 s chacun, pour les animations) et l'avance s'arrête d'elle-même sur les événements importants ; un nouveau clic ou Échap l'interrompt. Remplace la pause et les vitesses ×1/×2/×3 — 07/12/2026 | Demande d'Arnaud : garder le contrôle du rythme (jeu de gestion « base de données ») |
+| D32 | **Cartes de contrat compactes** (environ 300 px : difficulté + titre, client et type, 5 pavés de chiffres, ligne d'actions) pour voir au moins 2 contrats par écran ; barre du haut réduite à 150 px — 07/12/2026 | Retour d'Arnaud : trop d'espace vide, difficile de comparer les offres |
 
 ---
 
@@ -929,3 +931,30 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 - **Barre de défilement** visible à droite, molette plus rapide.
 
 **À tester par Arnaud.** Lisibilité des cartes de contrat dans l'onglet Contrats, tableau de bord du Bureau, passage d'un onglet à l'autre.
+
+### Session du 7 décembre 2026 (suite 4) : contrats compacts et temps au tour par tour
+
+**Retour d'Arnaud.**
+- Les contrats restent difficiles à lire : trop d'espace vide. Il veut voir au moins 2 contrats par écran.
+- Il ne veut plus que le temps s'écoule tout seul : c'est le joueur qui avance le temps, de 1 mois, 3 mois, 6 mois ou 1 an. Les boutons doivent être de petits logos en haut à gauche, qui prennent très peu de place.
+
+**Fait (décisions D31, D32).**
+- `GameConstants.MANUAL_TIME`, `MONTH_STEP_SECONDS` (0,7 s) et `TIME_STEPS` (1, 3, 6, 12).
+- `TimeManager.Update` n'avance plus en temps manuel.
+- `GameManager.AdvanceTime(mois)`, `StopAdvance()`, `IsAdvancing`, `MonthsToAdvance`, `OnAdvanceChanged`. L'avance s'arrête sur `OnProjectCompleted`, `OnResearchCompleted` et `OnContractFailed`. Une pause (présentation, inauguration) l'arrête aussi. Échap l'interrompt.
+- Barre du haut (150 px) : 4 boutons de 74×60 px en haut à gauche. Le bouton en cours devient doré et affiche les mois restants. À droite : société et date ; dessous : trésorerie et réputation.
+- `OfficeScene` : les bulles d'un mois s'envolent dans les 0,7 s qui suivent le clic. La barre de progression et le chantier rejoignent la progression réelle en douceur. Les bulles de recherche ne sortent que quand un mois vient d'être joué.
+- Cartes de contrat d'environ 300 px :
+  - ligne 1 : pastille de difficulté et titre sur une ligne ;
+  - ligne 2 : client, type, inversions et validité ;
+  - ligne 3 : 5 pavés compacts (vitesse, longueur, budget, délai ou temps restant, réputation) ;
+  - ligne 4 : actions, avec l'avance ou la raison du blocage à gauche.
+  
+  La description du client n'est plus affichée.
+- Textes de la présentation et du tableau de bord adaptés au temps manuel.
+
+**À tester par Arnaud.**
+- Nombre de contrats visibles par écran (environ 4 attendus en 1080×1920).
+- Clic sur +1m, +3m, +6m, +1an : le temps défile puis s'arrête.
+- Arrêt automatique à la fin d'un chantier (inauguration).
+- Nouveau clic pendant une avance : elle s'interrompt.

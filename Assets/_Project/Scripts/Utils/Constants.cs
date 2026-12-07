@@ -313,6 +313,15 @@ namespace CoasterInc
         /// <summary>Nombre d'années après lesquelles une innovation n'en est plus une</summary>
         public const int INNOVATION_DECAY_YEARS = 15;
 
+        /// <summary>Temps géré par le joueur : le temps n'avance qu'à sa demande (boutons +1 mois, +3, +6, +1 an)</summary>
+        public static readonly bool MANUAL_TIME = true;
+
+        /// <summary>Durée d'affichage d'un mois quand le joueur fait avancer le temps (secondes réelles)</summary>
+        public const float MONTH_STEP_SECONDS = 0.7f;
+
+        /// <summary>Sauts de temps proposés au joueur (en mois)</summary>
+        public static readonly int[] TIME_STEPS = { 1, 3, 6, 12 };
+
         // ===================================================================
         // CONSTRUCTION : POINTS ET DÉFAUTS (inspiré de Game Dev Tycoon)
         // ===================================================================

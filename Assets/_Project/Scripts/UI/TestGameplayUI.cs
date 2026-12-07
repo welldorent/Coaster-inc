@@ -35,7 +35,7 @@ namespace CoasterInc.UI
         [SerializeField] private bool showIntro = true;
 
         private const int MAX_LOG_LINES = 60;
-        private const float TOP_BAR_HEIGHT = 230f;
+        private const float TOP_BAR_HEIGHT = 150f;
         private const float SCENE_HEIGHT = 600f;
         private const float TAB_BAR_HEIGHT = 150f;
         private const float TOAST_SECONDS = 3f;
@@ -53,10 +53,9 @@ namespace CoasterInc.UI
         private Rect lastSafeArea;
 
         private TextMeshProUGUI txtDate, txtMoney, txtReputation;
-        private Image pauseImage;
-        private TextMeshProUGUI pauseLabel;
-        private readonly Image[] speedImages = new Image[3];
-        private readonly TextMeshProUGUI[] speedLabels = new TextMeshProUGUI[3];
+        private readonly Image[] timeImages = new Image[GameConstants.TIME_STEPS.Length];
+        private readonly TextMeshProUGUI[] timeLabels = new TextMeshProUGUI[GameConstants.TIME_STEPS.Length];
+        private int advancingStep = -1;
         private readonly Image[] tabImages = new Image[5];
         private readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[5];
 
@@ -85,7 +84,6 @@ namespace CoasterInc.UI
 
         private readonly List<string> logLines = new List<string>();
 
-        private static readonly float[] SPEEDS = { 1f, 2f, 3f };
 
         // Raccourcis
         private static GameManager GM => GameManager.Instance;
@@ -145,6 +143,7 @@ namespace CoasterInc.UI
             gm.OnGameResumed    += MarkDirty;
             gm.OnGameOver       += HandleGameOver;
             gm.OnNewGameStarted += HandleNewGame;
+            gm.OnAdvanceChanged += MarkDirty;
 
             GameManager.Time.OnYearPassed           += HandleYear;
             GameManager.Time.OnTimeSpeedChanged     += HandleSpeedChanged;
@@ -179,6 +178,7 @@ namespace CoasterInc.UI
             gm.OnGameResumed    -= MarkDirty;
             gm.OnGameOver       -= HandleGameOver;
             gm.OnNewGameStarted -= HandleNewGame;
+            gm.OnAdvanceChanged -= MarkDirty;
 
             if (GameManager.Time != null)
             {
@@ -409,35 +409,42 @@ namespace CoasterInc.UI
             bar.pivot = new Vector2(0.5f, 1);
             bar.sizeDelta = new Vector2(0, TOP_BAR_HEIGHT);
             bar.anchoredPosition = Vector2.zero;
-            UIFactory.AddVertical(bar.gameObject, 8f, new RectOffset(28, 28, 18, 14), fitHeight: false);
+            UIFactory.AddVertical(bar.gameObject, 4f, new RectOffset(18, 24, 10, 8), fitHeight: false);
 
-            // Ligne 1 : société et date + contrôle du temps
-            RectTransform row1 = UIFactory.CreateRow(bar, 110f, 12f);
-            txtDate = UIFactory.CreateText(row1, "", UIFactory.FONT_TITLE, UIFactory.TextOnDark, TextAlignmentOptions.MidlineLeft, true);
-            txtDate.textWrappingMode = TextWrappingModes.NoWrap;
-            txtDate.overflowMode = TextOverflowModes.Ellipsis;
-            UIFactory.SetWidth(txtDate.rectTransform, 380f, 1f);
-
-            Button pause = UIFactory.CreateButton(row1, "II", () => GM.TogglePause(), TopButton, 100f);
-            UIFactory.SetWidth((RectTransform)pause.transform, 120f);
-            pauseImage = pause.GetComponent<Image>();
-            pauseLabel = pause.GetComponentInChildren<TextMeshProUGUI>();
-
-            for (int i = 0; i < SPEEDS.Length; i++)
+            // Ligne 1 : petits boutons d'avance du temps (en haut à gauche) + société et date
+            RectTransform row1 = UIFactory.CreateRow(bar, 64f, 8f);
+            row1.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            int[] steps = GameConstants.TIME_STEPS;
+            for (int i = 0; i < steps.Length; i++)
             {
-                float s = SPEEDS[i];
-                Button b = UIFactory.CreateButton(row1, $"x{s:F0}", () => GM.SetSpeed(s), TopButton, 100f);
-                UIFactory.SetWidth((RectTransform)b.transform, 110f);
-                speedImages[i] = b.GetComponent<Image>();
-                speedLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
+                int months = steps[i];
+                int index = i;
+                Button b = UIFactory.CreateButton(row1, StepLabel(months), () =>
+                {
+                    if (!GM.IsAdvancing) advancingStep = index;
+                    GM.AdvanceTime(months);
+                    MarkDirty();
+                }, TopButton, 60f, fontSize: 24f);
+                UIFactory.SetWidth((RectTransform)b.transform, 74f);
+                timeImages[i] = b.GetComponent<Image>();
+                timeLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
             }
 
+            UIFactory.CreateSpacer(row1, 0f);
+            txtDate = UIFactory.CreateText(row1, "", 34f, UIFactory.TextOnDark, TextAlignmentOptions.MidlineLeft, true);
+            txtDate.textWrappingMode = TextWrappingModes.NoWrap;
+            txtDate.overflowMode = TextOverflowModes.Ellipsis;
+            UIFactory.SetWidth(txtDate.rectTransform, 300f, 1f);
+
             // Ligne 2 : argent + réputation
-            RectTransform row2 = UIFactory.CreateRow(bar, 70f, 12f);
-            txtMoney = UIFactory.CreateText(row2, "", 44f, UIFactory.TextOnDark, TextAlignmentOptions.MidlineLeft, true);
+            RectTransform row2 = UIFactory.CreateRow(bar, 52f, 12f);
+            txtMoney = UIFactory.CreateText(row2, "", 38f, UIFactory.TextOnDark, TextAlignmentOptions.MidlineLeft, true);
             txtMoney.textWrappingMode = TextWrappingModes.NoWrap;
-            txtReputation = UIFactory.CreateText(row2, "", UIFactory.FONT_SMALL, UIFactory.TextOnDarkMuted, TextAlignmentOptions.MidlineRight);
+            txtReputation = UIFactory.CreateText(row2, "", 22f, UIFactory.TextOnDarkMuted, TextAlignmentOptions.MidlineRight);
         }
+
+        /// <summary>Libellé court d'un bouton de temps : « +1m », « +3m », « +6m », « +1an »</summary>
+        private static string StepLabel(int months) => months % 12 == 0 ? $"+{months / 12}an" : $"+{months}m";
 
         private void BuildTabBar()
         {
@@ -530,8 +537,7 @@ namespace CoasterInc.UI
 
         private void RefreshTopBar()
         {
-            txtDate.text = $"<size=26><color={UIFactory.Hex(UIFactory.Gold)}>{GM.CompanyName.ToUpperInvariant()}</color></size>\n{GameManager.Time.FormattedDate}" +
-                           (GM.IsPaused ? $" <size=26><color={UIFactory.Hex(UIFactory.Gold)}>(pause)</color></size>" : "");
+            txtDate.text = $"<size=20><color={UIFactory.Hex(UIFactory.Gold)}>{GM.CompanyName.ToUpperInvariant()}</color></size>\n{GameManager.Time.FormattedDate}";
 
             FinanceManager f = GameManager.Finance;
             string money = UIFactory.Money(f.CurrentMoney);
@@ -543,14 +549,15 @@ namespace CoasterInc.UI
             txtReputation.text = $"Réputation <b>{r.CurrentReputation:F0}</b> · {ReputationManager.GetLevelName(r.CurrentLevel)}\n" +
                                  $"<size=22>Frais fixes {UIFactory.Money(f.MonthlyExpenses)}/mois</size>";
 
-            pauseImage.color = GM.IsPaused ? UIFactory.Gold : TopButton;
-            pauseLabel.text = GM.IsPaused ? ">" : "II";
-            pauseLabel.color = GM.IsPaused ? UIFactory.TextMain : UIFactory.TextOnDark;
-            for (int i = 0; i < SPEEDS.Length; i++)
+            // Pendant une avance du temps, le bouton utilisé devient doré et affiche les mois restants
+            // (un nouveau clic sur n'importe quel bouton arrête l'avance)
+            int[] steps = GameConstants.TIME_STEPS;
+            for (int i = 0; i < steps.Length; i++)
             {
-                bool active = !GM.IsPaused && Mathf.Approximately(GameManager.Time.TimeSpeed, SPEEDS[i]);
-                speedImages[i].color = active ? UIFactory.Gold : TopButton;
-                speedLabels[i].color = active ? UIFactory.TextMain : UIFactory.TextOnDark;
+                bool active = GM.IsAdvancing && i == advancingStep;
+                timeImages[i].color = active ? UIFactory.Gold : TopButton;
+                timeLabels[i].color = active ? UIFactory.TextMain : UIFactory.TextOnDark;
+                timeLabels[i].text = active ? $"{GM.MonthsToAdvance}m" : StepLabel(steps[i]);
             }
         }
 
@@ -611,7 +618,7 @@ namespace CoasterInc.UI
             }
 
             if (!any)
-                Muted("Tout est en route ! Laissez le temps passer, ou accélérez avec x2 et x3.");
+                Muted("Tout est en route ! Faites avancer le temps avec les boutons en haut à gauche (+1 mois, +3, +6, +1 an).");
 
             // Chantiers en cours
             if (cm.Projects.Count > 0)
@@ -645,25 +652,25 @@ namespace CoasterInc.UI
             foreach (Contract c in cs.ActiveContracts)
             {
                 RectTransform card = ContractCard(c, active: true);
-
                 CoasterProject project = cm.GetProjectForContract(c.id);
                 if (project != null)
                 {
                     UIFactory.CreateText(card, $"En construction : {CoasterManager.GetPhaseName(project.phase)}, mois {project.monthsDone + 1} sur {project.monthsTotal}",
-                                         UIFactory.FONT_SMALL, UIFactory.Success, bold: true);
-                    UIFactory.CreateProgressBar(card, project.Progress, UIFactory.Success);
+                                         24f, UIFactory.Success, bold: true);
+                    UIFactory.CreateProgressBar(card, project.Progress, UIFactory.Success, 16f);
                     continue;
                 }
 
-                string lockReason = TypeLockReason(c.coasterType);
-                if (lockReason != null)
-                    UIFactory.CreateText(card, lockReason, UIFactory.FONT_SMALL, UIFactory.Warning, bold: true);
-
                 int id = c.id;
-                RectTransform row = UIFactory.CreateRow(card, 110f);
-                UIFactory.CreateButton(row, "Concevoir", () => OpenWorkshop(id), UIFactory.TabColors[(int)Tab.Workshop], 110f, lockReason == null);
-                Button abandon = UIFactory.CreateButton(row, "Abandonner", () => { GameManager.Contracts.AbandonContract(id); MarkDirty(); }, UIFactory.SurfaceAlt, 110f);
-                UIFactory.SetWidth((RectTransform)abandon.transform, 280f);
+                string lockReason = TypeLockReason(c.coasterType);
+                RectTransform row = UIFactory.CreateRow(card, 80f, 12f);
+                if (lockReason != null)
+                    ActionNote(row, lockReason, UIFactory.Warning);
+                else
+                    UIFactory.CreateButton(row, "Concevoir", () => OpenWorkshop(id), UIFactory.TabColors[(int)Tab.Workshop], 80f, fontSize: 30f);
+                Button abandon = UIFactory.CreateButton(row, "Abandonner", () => { GameManager.Contracts.AbandonContract(id); MarkDirty(); },
+                                                        UIFactory.SurfaceAlt, 80f, fontSize: 26f);
+                UIFactory.SetWidth((RectTransform)abandon.transform, 220f);
             }
 
             // --- Offres ---
@@ -675,74 +682,76 @@ namespace CoasterInc.UI
             {
                 RectTransform card = ContractCard(c, active: false);
 
-                string lockReason = TypeLockReason(c.coasterType);
-                if (lockReason != null)
-                    UIFactory.CreateText(card, lockReason, UIFactory.FONT_SMALL, UIFactory.Warning, bold: true);
-
                 int id = c.id;
+                string lockReason = TypeLockReason(c.coasterType);
+                RectTransform row = UIFactory.CreateRow(card, 80f, 12f);
+                ActionNote(row, lockReason ?? $"Avance à la signature : <b>{UIFactory.Money(c.advancePayment)}</b>",
+                           lockReason != null ? UIFactory.Warning : UIFactory.TextMuted);
                 bool canAccept = cs.CanAcceptMore;
-                UIFactory.CreateButton(card, canAccept ? "Accepter le contrat" : "Trop de contrats en cours", () =>
+                Button accept = UIFactory.CreateButton(row, canAccept ? "Accepter" : "Complet", () =>
                 {
                     if (GameManager.Contracts.AcceptContract(id)) MarkDirty();
-                }, UIFactory.Success, 110f, canAccept);
+                }, UIFactory.Success, 80f, canAccept, 30f);
+                UIFactory.SetWidth((RectTransform)accept.transform, 260f);
             }
         }
 
         /// <summary>
-        /// Carte de contrat lisible d'un coup d'oeil : pastille de difficulté et client,
-        /// titre, puis les chiffres clés en pavés (exigences, argent, délai, réputation).
+        /// Carte de contrat compacte (environ 300 px) :
+        /// ligne 1 = difficulté + titre, ligne 2 = client, type et validité,
+        /// ligne 3 = cinq pavés (vitesse, longueur, budget, délai, réputation).
+        /// L'appelant ajoute la ligne d'actions.
         /// </summary>
         private RectTransform ContractCard(Contract c, bool active)
         {
             RectTransform card = UIFactory.CreateCard(content);
+            var layout = card.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(22, 22, 16, 16);
+            layout.spacing = 8f;
 
-            // Pastille de difficulté + client
-            RectTransform header = UIFactory.CreateRow(card, 50f, 14f);
+            // Ligne 1 : pastille de difficulté + titre
+            RectTransform header = UIFactory.CreateRow(card, 44f, 12f);
             header.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             Color diffColor = DifficultyColor(c.difficulty);
             RectTransform pill = UIFactory.CreatePanel(header, "Pill", diffColor);
-            UISprites.MakeRounded(pill.GetComponent<Image>(), 22f);
-            UIFactory.SetWidth(pill, 170f);
-            TextMeshProUGUI pillText = UIFactory.CreateText(pill, ContractSystem.GetDifficultyName(c.difficulty), 24f,
+            UISprites.MakeRounded(pill.GetComponent<Image>(), 20f);
+            UIFactory.SetWidth(pill, 140f);
+            TextMeshProUGUI pillText = UIFactory.CreateText(pill, ContractSystem.GetDifficultyName(c.difficulty), 22f,
                                                             UIFactory.ContrastText(diffColor), TextAlignmentOptions.Center, true);
             UIFactory.Stretch(pillText.rectTransform);
-            TextMeshProUGUI client = UIFactory.CreateText(header, c.clientName, UIFactory.FONT_SMALL, UIFactory.TextMuted, TextAlignmentOptions.MidlineLeft, true);
-            client.textWrappingMode = TextWrappingModes.NoWrap;
-            client.overflowMode = TextOverflowModes.Ellipsis;
-            UIFactory.SetWidth(client.rectTransform, 300f, 1f);
+            TextMeshProUGUI title = UIFactory.CreateText(header, c.title, 30f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft, true);
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            UIFactory.SetWidth(title.rectTransform, 300f, 1f);
 
-            UIFactory.CreateText(card, c.title, 38f, UIFactory.TextMain, bold: true);
-            if (!active && !string.IsNullOrEmpty(c.description))
-                UIFactory.CreateText(card, c.description, UIFactory.FONT_SMALL, UIFactory.TextMuted);
-
-            // Exigences du client
+            // Ligne 2 : client, type, inversions, validité
             var r = c.requirements;
-            RectTransform needs = UIFactory.CreateStatRow(card);
-            UIFactory.CreateStatTile(needs, "Type", CalculationSystem.GetTypeName(c.coasterType));
-            UIFactory.CreateStatTile(needs, "Vitesse min.", $"{r.minSpeed:F0} km/h");
-            UIFactory.CreateStatTile(needs, "Longueur min.", $"{r.minTrackLength:F0} m");
-            if (r.minInversions > 0)
-                UIFactory.CreateStatTile(needs, "Inversions", $"{r.minInversions}");
+            string inversions = r.minInversions > 0 ? $" · {r.minInversions} inversion(s) min." : "";
+            string validity = active ? "" : $" · offre valable jusqu'en {TimeManager.GetMonthName(c.expiryMonth).ToLowerInvariant()} {c.expiryYear}";
+            TextMeshProUGUI info = UIFactory.CreateText(card,
+                $"{c.clientName} · <b>{CalculationSystem.GetTypeName(c.coasterType)}</b>{inversions}{validity}", 24f, UIFactory.TextMuted);
+            info.textWrappingMode = TextWrappingModes.NoWrap;
+            info.overflowMode = TextOverflowModes.Ellipsis;
 
-            // Argent, délai, réputation
-            RectTransform deal = UIFactory.CreateStatRow(card);
-            UIFactory.CreateStatTile(deal, "Budget", UIFactory.Money(c.budget), UIFactory.Success);
+            // Ligne 3 : chiffres clés
+            RectTransform stats = UIFactory.CreateStatRow(card, 80f);
+            stats.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
+            UIFactory.CreateStatTile(stats, "Vitesse min.", $"{r.minSpeed:F0} km/h", compact: true);
+            UIFactory.CreateStatTile(stats, "Longueur min.", $"{r.minTrackLength:F0} m", compact: true);
+            UIFactory.CreateStatTile(stats, "Budget", UIFactory.Money(c.budget), UIFactory.Success, compact: true);
             if (active)
-            {
-                UIFactory.CreateStatTile(deal, "Reste à toucher", UIFactory.Money(c.budget - c.advancePayment));
-                UIFactory.CreateStatTile(deal, "Temps restant", $"{c.monthsRemaining} mois", c.monthsRemaining <= 2 ? UIFactory.Danger : UIFactory.TextMain);
-            }
+                UIFactory.CreateStatTile(stats, "Reste", $"{c.monthsRemaining} mois", c.monthsRemaining <= 2 ? UIFactory.Danger : UIFactory.TextMain, compact: true);
             else
-            {
-                UIFactory.CreateStatTile(deal, "Avance", UIFactory.Money(c.advancePayment));
-                UIFactory.CreateStatTile(deal, "Délai", $"{c.durationMonths} mois");
-            }
-            UIFactory.CreateStatTile(deal, "Réputation", $"+{c.reputationReward:F0}", UIFactory.Accent);
-
-            if (!active)
-                UIFactory.CreateText(card, $"Offre valable jusqu'en {TimeManager.GetMonthName(c.expiryMonth).ToLowerInvariant()} {c.expiryYear}",
-                                     UIFactory.FONT_SMALL - 4f, UIFactory.TextMuted);
+                UIFactory.CreateStatTile(stats, "Délai", $"{c.durationMonths} mois", compact: true);
+            UIFactory.CreateStatTile(stats, "Réputation", $"+{c.reputationReward:F0}", UIFactory.Accent, compact: true);
             return card;
+        }
+
+        /// <summary>Texte d'information placé à gauche des boutons d'une ligne d'actions</summary>
+        private static void ActionNote(Transform row, string text, Color color)
+        {
+            TextMeshProUGUI t = UIFactory.CreateText(row, text, 24f, color, TextAlignmentOptions.MidlineLeft);
+            UIFactory.SetWidth(t.rectTransform, 300f, 1f);
         }
 
         // ===================================================================

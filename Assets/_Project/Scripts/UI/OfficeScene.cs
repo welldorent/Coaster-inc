@@ -99,15 +99,15 @@ namespace CoasterInc.UI
         private string viewSignature = "";
 
         private float clock;            // temps réel écoulé hors pause
-        private float monthClock;       // temps de jeu écoulé dans le mois (secondes à vitesse 1)
         private float animTime;
         private float nextResearchBubble;
         private float cartPosition;
         private bool bound;
 
-        private static float MonthSeconds => GameConstants.YEAR_DURATION_SECONDS / 12f;
-        private static float Speed => GameManager.Time != null ? Mathf.Max(1f, GameManager.Time.TimeSpeed) : 1f;
-        private static bool Paused => GameManager.Instance == null || GameManager.Instance.IsPaused;
+        // Durée d'affichage d'un mois joué : les bulles du mois s'envolent pendant ce temps
+        private static float MonthSeconds => GameConstants.MONTH_STEP_SECONDS;
+        private float lastTickClock = -100f;
+        private readonly Dictionary<int, float> shownProgress = new Dictionary<int, float>();
 
         // ===================================================================
         // CONSTRUCTION
@@ -274,12 +274,12 @@ namespace CoasterInc.UI
             pending.Clear();
             views.Clear();
             viewSignature = "#";
-            monthClock = 0f;
+            shownProgress.Clear();
             if (fx != null)
                 for (int i = fx.childCount - 1; i >= 0; i--) Destroy(fx.GetChild(i).gameObject);
         }
 
-        private void HandleMonth(int year, int month) => monthClock = 0f;
+        private void HandleMonth(int year, int month) => lastTickClock = clock;
 
         /// <summary>Retour sur l'onglet Bureau : les bulles en retard sont appliquées sans animation</summary>
         private void OnEnable()
@@ -294,7 +294,7 @@ namespace CoasterInc.UI
         {
             FlushPending(project.id);
 
-            float window = MonthSeconds / Speed * BUBBLE_WINDOW;
+            float window = MonthSeconds * BUBBLE_WINDOW;
             Schedule(project.id, BubbleKind.Sensation, report.sensationPoints, window, 0.05f, 0.9f);
             Schedule(project.id, BubbleKind.Engineering, report.engineeringPoints, window, 0.05f, 0.9f);
             for (int i = 0; i < report.defectsAdded; i++)
@@ -352,11 +352,8 @@ namespace CoasterInc.UI
 
             float dt = Time.unscaledDeltaTime;
             animTime += dt;
-            if (!Paused)
-            {
-                clock += dt;
-                monthClock += dt * Speed;
-            }
+            clock += dt;
+            UpdateProgress(dt);
 
             SyncViews();
             SpawnDueBubbles();
@@ -522,10 +519,21 @@ namespace CoasterInc.UI
                     : "Aucune recherche en cours";
         }
 
-        private float SmoothProgress(CoasterProject p)
+        /// <summary>Progression affichée : rejoint en douceur la progression réelle après chaque mois joué</summary>
+        private float SmoothProgress(CoasterProject p) => shownProgress.TryGetValue(p.id, out float v) ? v : p.Progress;
+
+        private void UpdateProgress(float dt)
         {
-            float fraction = Mathf.Clamp01(monthClock / MonthSeconds);
-            return Mathf.Clamp01((p.monthsDone + fraction) / Mathf.Max(1, p.monthsTotal));
+            var alive = new HashSet<int>();
+            foreach (CoasterProject p in GameManager.Coasters.Projects)
+            {
+                alive.Add(p.id);
+                float current = shownProgress.TryGetValue(p.id, out float v) ? v : 0f;
+                shownProgress[p.id] = Mathf.MoveTowards(current, p.Progress, dt / (MonthSeconds * Mathf.Max(1, p.monthsTotal)));
+            }
+            var dead = new List<int>();
+            foreach (int id in shownProgress.Keys) if (!alive.Contains(id)) dead.Add(id);
+            foreach (int id in dead) shownProgress.Remove(id);
         }
 
         private static CoasterProject FindProject(int id)
@@ -616,8 +624,10 @@ namespace CoasterInc.UI
             RectTransform fill = researchFill.rectTransform;
             fill.anchorMax = new Vector2(researching ? Mathf.Clamp01(tm.ResearchProgress) : 0f, 1f);
 
-            if (!researching || Paused || researchIcon == null) return;
-            nextResearchBubble -= dt * Speed;
+            // Bulles de recherche seulement quand un mois vient d'être joué
+            bool monthRunning = GameManager.Instance.IsAdvancing || clock - lastTickClock < MonthSeconds;
+            if (!researching || !monthRunning || researchIcon == null) return;
+            nextResearchBubble -= dt * 2f;
             if (nextResearchBubble > 0f) return;
             nextResearchBubble = Random.Range(RESEARCH_BUBBLE_MIN, RESEARCH_BUBBLE_MAX);
 
@@ -634,7 +644,7 @@ namespace CoasterInc.UI
         private void UpdatePerson()
         {
             bool working = GameManager.Coasters.Projects.Count > 0 || GameManager.Technologies.IsResearching;
-            if (working && !Paused)
+            if (working)
             {
                 head.anchoredPosition = new Vector2(0f, 62f + Mathf.Sin(animTime * 7f) * 3f);
                 arm.localRotation = Quaternion.Euler(0f, 0f, -10f + Mathf.Sin(animTime * 11f) * 14f);
@@ -681,7 +691,7 @@ namespace CoasterInc.UI
             cart.gameObject.SetActive(showCart);
             if (!showCart) return;
 
-            cartPosition = Mathf.Repeat(cartPosition + dt * CART_SPEED * Speed, 1f);
+            cartPosition = Mathf.Repeat(cartPosition + dt * CART_SPEED, 1f);
             Vector2 p = TrackPoint(cartPosition, size);
             Vector2 q = TrackPoint(Mathf.Min(1f, cartPosition + 0.01f), size);
             cart.anchorMin = cart.anchorMax = new Vector2(0.5f, 0.5f);
