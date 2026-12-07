@@ -156,7 +156,7 @@ namespace CoasterInc.Core
         public event Action OnAdvanceChanged;
 
         /// <summary>
-        /// Fait avancer le temps de N mois, un mois toutes les MONTH_STEP_SECONDS.
+        /// Fait avancer le temps de N mois, un mois toutes les GameSettings.MonthStepSeconds (réglable dans les options).
         /// Appelé pendant une avance en cours, l'arrête. L'avance s'interrompt d'elle-même
         /// sur les événements importants (coaster terminé, recherche terminée, contrat perdu).
         /// </summary>
@@ -183,7 +183,7 @@ namespace CoasterInc.Core
             stepTimer -= UnityEngine.Time.unscaledDeltaTime;
             if (stepTimer > 0f) return;
 
-            stepTimer = GameConstants.MONTH_STEP_SECONDS;
+            stepTimer = GameSettings.MonthStepSeconds;
             monthsToAdvance--;
             timeManager.AdvanceMonths(1);
             OnAdvanceChanged?.Invoke();

@@ -553,6 +553,8 @@ Ils viennent de la structure cible de février :
 | D30 | **Onglet Bureau = écran d'accueil** (scène animée + tableau de bord « À faire ») ; les autres onglets masquent la scène et occupent toute la hauteur ; contrats présentés en **pavés de chiffres clés** ; barre de défilement visible — 07/12/2026 | Retour d'Arnaud : contrats difficiles à lire dans la petite zone sous la scène |
 | D31 | **Temps au tour par tour** : le temps n'avance que quand le joueur le décide, avec 4 petits boutons en haut à gauche (+1 mois, +3, +6, +1 an). Les mois défilent un par un (0,7 s chacun, pour les animations) et l'avance s'arrête d'elle-même sur les événements importants ; un nouveau clic ou Échap l'interrompt. Remplace la pause et les vitesses ×1/×2/×3 — 07/12/2026 | Demande d'Arnaud : garder le contrôle du rythme (jeu de gestion « base de données ») |
 | D32 | **Cartes de contrat compactes** (environ 300 px : difficulté + titre, client et type, 5 pavés de chiffres, ligne d'actions) pour voir au moins 2 contrats par écran ; barre du haut réduite à 150 px — 07/12/2026 | Retour d'Arnaud : trop d'espace vide, difficile de comparer les offres |
+| D33 | **Écran d'accueil** au lancement : Histoire (mode actuel), Continuer l'histoire (si une partie est en cours dans la session), Bac à sable (grisé, à venir), Options, Quitter. Bouton « Menu » dans la barre du haut ; boutons de temps déplacés **à droite** — 07/12/2026 | Demande d'Arnaud ; prépare les futurs modes de jeu |
+| D34 | **Options** enregistrées hors sauvegarde (`GameSettings`, PlayerPrefs) : musique, effets sonores, volume, présentation au début, défilement des mois (Lent 1,2 s / Normal 0,7 s / Rapide 0,3 s). **Effets sonores synthétisés en code** (clic, pop, pièce, succès, échec) ; musique jouée si un fichier `music` est déposé dans `Resources/Audio/` — 07/12/2026 | Pas d'asset audio pour l'instant ; le réglage de la musique fonctionne déjà |
 
 ---
 
@@ -958,3 +960,30 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 - Clic sur +1m, +3m, +6m, +1an : le temps défile puis s'arrête.
 - Arrêt automatique à la fin d'un chantier (inauguration).
 - Nouveau clic pendant une avance : elle s'interrompt.
+
+### Session du 7 décembre 2026 (suite 5) : accueil, options et son
+
+**Retour d'Arnaud.**
+- C'est mieux, mais les boutons de durée doivent être tout à droite.
+- Il veut un menu principal « Accueil », avec un bouton Histoire qui lance le mode actuel et un bouton Options (activer ou désactiver la musique, etc.).
+
+**Fait (décisions D33, D34).**
+- `Core/GameSettings.cs` : réglages du joueur dans PlayerPrefs. La constante `MONTH_STEP_SECONDS` est remplacée par `GameSettings.MonthStepSeconds`.
+- `Core/AudioManager.cs` : effets synthétisés en code et musique facultative.
+  - Clic sur chaque bouton (`UIFactory.CreateButton`).
+  - Pop à l'arrivée d'une bulle (au maximum un toutes les 0,06 s).
+  - Pièce quand de l'argent arrive.
+  - Succès ou échec à l'inauguration, succès pour une recherche terminée, échec pour un contrat perdu.
+- `UI/MainMenu.cs` : titre, soleil, collines, circuit animé avec un wagon. Si une partie est en cours, « Nouvelle histoire » demande une confirmation par un second clic.
+- `UI/OptionsPanel.cs` : rubriques Son et Partie, bouton « Par défaut ».
+- `TestGameplayUI` :
+  - l'accueil s'affiche au lancement (champ `skipMainMenu` pour les tests) ;
+  - barre du haut = [Menu] société et date, puis [+1m +3m +6m +1an] à droite ;
+  - boutons Accueil et Options dans le Journal, bouton Accueil sur l'écran de fin de partie.
+
+**Limite connue.** « Continuer l'histoire » ne fonctionne que pendant la session : la sauvegarde (étape 4) n'existe pas encore.
+
+**Pour ajouter une musique.**
+1. Créer le dossier `Assets/_Project/Resources/Audio/`.
+2. Y glisser un fichier audio (mp3, ogg ou wav) et le renommer `music`.
+3. Unity l'importe ; la musique est jouée en boucle si l'option est activée.

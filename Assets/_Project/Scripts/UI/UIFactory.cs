@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using CoasterInc.Core;
 
 namespace CoasterInc.UI
 {
@@ -285,7 +286,11 @@ namespace CoasterInc.UI
             colors.disabledColor = Color.white;          // la couleur grise est déjà dans l'image
             colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
             button.colors = colors;
-            if (onClick != null) button.onClick.AddListener(() => onClick());
+            button.onClick.AddListener(() =>
+            {
+                AudioManager.Play(Sfx.Click);
+                onClick?.Invoke();
+            });
 
             TextMeshProUGUI tmp = CreateText(rt, label, fontSize, interactable ? ContrastText(background) : TextMuted, TextAlignmentOptions.Center, bold: true);
             Stretch(tmp.rectTransform, 12, 12, 6, 6);

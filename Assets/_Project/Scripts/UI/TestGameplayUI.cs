@@ -25,14 +25,12 @@ namespace CoasterInc.UI
         // ===================================================================
 
         [Header("=== PROTOTYPE ===")]
-        [Tooltip("Démarrer automatiquement une partie au lancement de la scène")]
-        [SerializeField] private bool autoStartGame = true;
+        [Tooltip("Pour les tests : passer l'accueil et lancer directement une partie")]
+        [SerializeField] private bool skipMainMenu = false;
 
         [Tooltip("Difficulté de la partie lancée automatiquement")]
         [SerializeField] private GameDifficulty difficulty = GameDifficulty.Normal;
 
-        [Tooltip("Afficher la présentation du jeu au début de chaque nouvelle partie")]
-        [SerializeField] private bool showIntro = true;
 
         private const int MAX_LOG_LINES = 60;
         private const float TOP_BAR_HEIGHT = 150f;
@@ -66,6 +64,7 @@ namespace CoasterInc.UI
         private RectTransform fxLayer;
         private OfficeScene scene;
         private IntroPanel intro;
+        private MainMenu mainMenu;
 
         private float lastMoney = float.NaN;
 
@@ -101,8 +100,8 @@ namespace CoasterInc.UI
             Subscribe();
             scene.Bind();
 
-            if (autoStartGame)
-                GM.StartNewGame(difficulty);
+            if (skipMainMenu) GM.StartNewGame(difficulty);
+            else ShowMainMenu();
 
             MarkDirty();
         }
@@ -121,7 +120,7 @@ namespace CoasterInc.UI
         private void LateUpdate()
         {
             // Inauguration à présenter (une à la fois, jamais par-dessus la présentation)
-            if (deliveries.Count > 0 && popup == null && intro == null && overlay == null)
+            if (deliveries.Count > 0 && popup == null && intro == null && overlay == null && mainMenu == null)
                 ShowInauguration(deliveries.Dequeue());
 
             if (!dirty) return;
@@ -237,6 +236,7 @@ namespace CoasterInc.UI
                     UIEffects.FloatUp(t.rectTransform, 80f, 1.6f);
                 }
             }
+            if (!float.IsNaN(lastMoney) && money - lastMoney >= 1f) AudioManager.Play(Sfx.Coin);
             lastMoney = money;
             MarkDirty();
         }
@@ -259,7 +259,7 @@ namespace CoasterInc.UI
             currentTab = Tab.Office;
             Log($"Votre société ouvre ses portes en {GameManager.Time.FormattedDate}. Acceptez un premier contrat !");
 
-            if (showIntro) OpenIntro();
+            if (GameSettings.ShowIntro) OpenIntro();
         }
 
         /// <summary>Ouvre la présentation du jeu (le temps est arrêté pendant la lecture)</summary>
@@ -301,6 +301,7 @@ namespace CoasterInc.UI
             contractResults[c.id] = c;
             Log($"<color={UIFactory.Hex(UIFactory.Danger)}>Contrat échoué : {c.title} ({c.failureReason}).</color>");
             Toast($"Contrat perdu : {c.title}", UIFactory.Danger);
+            AudioManager.Play(Sfx.Fail);
         }
 
         private void HandleResearchStarted(TechnologyData t) => Log($"Recherche lancée : {t.technologyName}.");
@@ -308,6 +309,7 @@ namespace CoasterInc.UI
         {
             Log($"<color={UIFactory.Hex(UIFactory.Success)}>Recherche terminée : {t.technologyName} !</color>");
             Toast($"Nouvelle technologie : {t.technologyName} !", UIFactory.Research);
+            AudioManager.Play(Sfx.Success);
         }
 
         private void HandlePatent(TechnologyData t)
@@ -411,9 +413,18 @@ namespace CoasterInc.UI
             bar.anchoredPosition = Vector2.zero;
             UIFactory.AddVertical(bar.gameObject, 4f, new RectOffset(18, 24, 10, 8), fitHeight: false);
 
-            // Ligne 1 : petits boutons d'avance du temps (en haut à gauche) + société et date
+            // Ligne 1 : bouton Menu, société et date, puis petits boutons d'avance du temps à droite
             RectTransform row1 = UIFactory.CreateRow(bar, 64f, 8f);
             row1.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+
+            Button menu = UIFactory.CreateButton(row1, "Menu", ShowMainMenu, TopButton, 60f, fontSize: 22f);
+            UIFactory.SetWidth((RectTransform)menu.transform, 84f);
+
+            txtDate = UIFactory.CreateText(row1, "", 34f, UIFactory.TextOnDark, TextAlignmentOptions.MidlineLeft, true);
+            txtDate.textWrappingMode = TextWrappingModes.NoWrap;
+            txtDate.overflowMode = TextOverflowModes.Ellipsis;
+            UIFactory.SetWidth(txtDate.rectTransform, 300f, 1f);
+
             int[] steps = GameConstants.TIME_STEPS;
             for (int i = 0; i < steps.Length; i++)
             {
@@ -430,17 +441,27 @@ namespace CoasterInc.UI
                 timeLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
             }
 
-            UIFactory.CreateSpacer(row1, 0f);
-            txtDate = UIFactory.CreateText(row1, "", 34f, UIFactory.TextOnDark, TextAlignmentOptions.MidlineLeft, true);
-            txtDate.textWrappingMode = TextWrappingModes.NoWrap;
-            txtDate.overflowMode = TextOverflowModes.Ellipsis;
-            UIFactory.SetWidth(txtDate.rectTransform, 300f, 1f);
-
             // Ligne 2 : argent + réputation
             RectTransform row2 = UIFactory.CreateRow(bar, 52f, 12f);
             txtMoney = UIFactory.CreateText(row2, "", 38f, UIFactory.TextOnDark, TextAlignmentOptions.MidlineLeft, true);
             txtMoney.textWrappingMode = TextWrappingModes.NoWrap;
             txtReputation = UIFactory.CreateText(row2, "", 22f, UIFactory.TextOnDarkMuted, TextAlignmentOptions.MidlineRight);
+        }
+
+        /// <summary>
+        /// Ouvre l'accueil. Le temps est arrêté ; « Continuer » n'est proposé que si une partie
+        /// est en cours (pas encore de sauvegarde : la partie n'existe que pendant la session).
+        /// </summary>
+        private void ShowMainMenu()
+        {
+            if (mainMenu != null) return;
+            bool inProgress = GM.IsInitialized && !GM.IsGameOver;
+            if (inProgress) GM.SetPause(true);
+
+            mainMenu = MainMenu.Show(canvas.transform,
+                onNewStory: () => { mainMenu = null; HideOverlay(); GM.StartNewGame(difficulty); },
+                onContinue: inProgress ? () => { mainMenu = null; GM.SetPause(false); MarkDirty(); } : (System.Action)null,
+                onOptions: () => OptionsPanel.Show(canvas.transform, MarkDirty));
         }
 
         /// <summary>Libellé court d'un bouton de temps : « +1m », « +3m », « +6m », « +1an »</summary>
@@ -618,7 +639,7 @@ namespace CoasterInc.UI
             }
 
             if (!any)
-                Muted("Tout est en route ! Faites avancer le temps avec les boutons en haut à gauche (+1 mois, +3, +6, +1 an).");
+                Muted("Tout est en route ! Faites avancer le temps avec les boutons en haut à droite (+1 mois, +3, +6, +1 an).");
 
             // Chantiers en cours
             if (cm.Projects.Count > 0)
@@ -1102,6 +1123,9 @@ namespace CoasterInc.UI
                 UIFactory.CreateText(content, line, UIFactory.FONT_SMALL);
 
             UIFactory.CreateSpacer(content, 30f);
+            RectTransform menuRow = UIFactory.CreateRow(content, 100f, 16f);
+            UIFactory.CreateButton(menuRow, "Accueil", ShowMainMenu, UIFactory.Ink, 100f);
+            UIFactory.CreateButton(menuRow, "Options", () => OptionsPanel.Show(canvas.transform, MarkDirty), UIFactory.Primary, 100f);
             UIFactory.CreateButton(content, "Revoir la présentation", OpenIntro, UIFactory.Primary, 100f);
             UIFactory.CreateButton(content, "Recommencer une partie", () => GM.StartNewGame(difficulty), UIFactory.Danger, 100f);
         }
@@ -1147,6 +1171,7 @@ namespace CoasterInc.UI
             UIFactory.Stretch(scoreText.rectTransform);
             scoreText.textWrappingMode = TextWrappingModes.NoWrap;
             UIEffects.Pulse((RectTransform)disc.transform, 0.3f);
+            AudioManager.Play(score >= 5f ? Sfx.Success : Sfx.Fail);
 
             UIFactory.CreateText(box, verdict, UIFactory.FONT_BODY, UIFactory.TextMain, TextAlignmentOptions.Center, true);
 
@@ -1236,7 +1261,9 @@ namespace CoasterInc.UI
             UIFactory.CreateText(box, message, UIFactory.FONT_BODY, align: TextAlignmentOptions.Center);
             UIFactory.CreateText(box, $"{GameManager.Coasters.BuiltCoasters.Count} coasters livrés · réputation {GameManager.Reputation.CurrentReputation:F0}",
                                  UIFactory.FONT_SMALL, UIFactory.TextMuted, TextAlignmentOptions.Center);
-            UIFactory.CreateButton(box, "Nouvelle partie", () => GM.StartNewGame(difficulty), UIFactory.Primary, 120f);
+            RectTransform endRow = UIFactory.CreateRow(box, 120f, 16f);
+            UIFactory.CreateButton(endRow, "Accueil", () => { HideOverlay(); ShowMainMenu(); }, UIFactory.Ink, 120f);
+            UIFactory.CreateButton(endRow, "Nouvelle partie", () => GM.StartNewGame(difficulty), UIFactory.Primary, 120f);
         }
 
         private void HideOverlay()

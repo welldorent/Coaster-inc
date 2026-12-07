@@ -105,7 +105,7 @@ namespace CoasterInc.UI
         private bool bound;
 
         // Durée d'affichage d'un mois joué : les bulles du mois s'envolent pendant ce temps
-        private static float MonthSeconds => GameConstants.MONTH_STEP_SECONDS;
+        private static float MonthSeconds => GameSettings.MonthStepSeconds;
         private float lastTickClock = -100f;
         private readonly Dictionary<int, float> shownProgress = new Dictionary<int, float>();
 
@@ -588,6 +588,7 @@ namespace CoasterInc.UI
             {
                 Apply(v, b.kind, b.value);
                 UIEffects.Pulse(target, 0.45f);
+                AudioManager.Play(Sfx.Pop);
             });
         }
 
@@ -726,7 +727,7 @@ namespace CoasterInc.UI
         }
 
         /// <summary>Point du circuit (u de 0 à 1) en coordonnées locales centrées de trackRoot</summary>
-        private static Vector2 TrackPoint(float u, Vector2 size)
+        internal static Vector2 TrackPoint(float u, Vector2 size)
         {
             u = Mathf.Clamp01(u);
             int i = 0;
@@ -774,7 +775,7 @@ namespace CoasterInc.UI
         }
 
         /// <summary>Trait entre deux points (coordonnées centrées de parent)</summary>
-        private static Image Line(Transform parent, Vector2 a, Vector2 b, float thickness, Color color)
+        internal static Image Line(Transform parent, Vector2 a, Vector2 b, float thickness, Color color)
         {
             RectTransform rt = UIFactory.CreatePanel(parent, "Line", color);
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
