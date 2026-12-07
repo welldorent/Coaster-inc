@@ -1,0 +1,355 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using CoasterInc.Data;
+
+namespace CoasterInc.Systems
+{
+    /// <summary>
+    /// Plan d'un coaster conçu par le joueur : un type et quelques paramètres.
+    /// C'est ce qui est envoyé en production puis livré au client.
+    /// </summary>
+    [Serializable]
+    public class CoasterDesign
+    {
+        [Tooltip("Identifiant du type de coaster (CoasterData.id)")]
+        public string coasterId = "wooden";
+
+        [Tooltip("Longueur du circuit (m)")]
+        public float trackLength = 300f;
+
+        [Tooltip("Vitesse maximale visée (km/h)")]
+        public float maxSpeed = 60f;
+
+        [Tooltip("Nombre d'inversions")]
+        public int inversions = 0;
+
+        [Tooltip("Technologies optionnelles cochées (éléments, thème…)")]
+        public List<string> optionTechIds = new List<string>();
+
+        /// <summary>Copie indépendante du plan</summary>
+        public CoasterDesign Clone() => new CoasterDesign
+        {
+            coasterId    = coasterId,
+            trackLength  = trackLength,
+            maxSpeed     = maxSpeed,
+            inversions   = inversions,
+            optionTechIds = new List<string>(optionTechIds)
+        };
+    }
+
+    /// <summary>
+    /// Résultat de l'évaluation d'un plan : coûts, délais, scores et problèmes éventuels.
+    /// </summary>
+    [Serializable]
+    public class CoasterStats
+    {
+        public bool  isValid;
+        public List<string> errors   = new List<string>();   // bloquants
+        public List<string> warnings = new List<string>();   // informatifs
+
+        // Limites du type avec les technologies disponibles
+        public float speedCap;
+        public float minLength;
+        public float maxLength;
+        public int   inversionCap;
+
+        // Résultats
+        public float cost;                  // € de l'année courante
+        public int   buildMonths;
+        public float durationSeconds;
+        public int   hourlyCapacity;
+        public float yearlyMaintenance;
+        public float innovation;            // 0–100
+        public float pleasure;              // 0–100
+        public float synergy;               // -0,5 à +1
+        public float quality;               // 0–1
+        public bool  meetsRequirements = true;
+        public List<string> appliedTechIds = new List<string>();
+    }
+
+    /// <summary>
+    /// Formules de calcul des coasters (coûts, délais, plaisir, qualité) et
+    /// estimation du niveau technologique historique d'une époque.
+    /// Classe sans état : toutes les fonctions sont pures, faciles à tester et à rééquilibrer.
+    /// </summary>
+    public static class CalculationSystem
+    {
+        // ===================================================================
+        // PARAMÈTRES DES FORMULES
+        // ===================================================================
+
+        /// <summary>Surcoût max lié à la vitesse (part du coût de base, au maximum du type)</summary>
+        private const float SPEED_COST_FACTOR = 0.5f;
+
+        /// <summary>Longueur de référence pour l'allongement des délais (m)</summary>
+        private const float BUILD_LENGTH_REFERENCE = 1500f;
+
+        /// <summary>Mois supplémentaires par inversion</summary>
+        private const float BUILD_MONTHS_PER_INVERSION = 0.25f;
+
+        /// <summary>Réduction maximale des délais par les technologies</summary>
+        private const float MAX_PRODUCTION_REDUCTION = 0.5f;
+
+        /// <summary>Plaisir attendu par le client selon la difficulté (Easy → Expert)</summary>
+        private static readonly float[] EXPECTED_PLEASURE = { 18f, 28f, 40f, 55f };
+
+        /// <summary>Qualité obtenue quand le plaisir égale exactement l'attente</summary>
+        private const float BASE_QUALITY = 0.6f;
+
+        /// <summary>Écart de plaisir qui fait varier la qualité de 1 point entier</summary>
+        private const float QUALITY_PLEASURE_SCALE = 40f;
+
+        /// <summary>Bonus d'innovation quand une technologie précède l'histoire réelle</summary>
+        private const float AHEAD_OF_HISTORY_FACTOR = 1.5f;
+
+        /// <summary>Part de l'innovation du type dans l'innovation totale</summary>
+        private const float TYPE_INNOVATION_WEIGHT = 0.6f;
+
+        // ===================================================================
+        // INFLATION
+        // ===================================================================
+
+        /// <summary>Multiplicateur de prix d'une année par rapport à 1950</summary>
+        public static float Inflation(int year) =>
+            Mathf.Pow(1f + GameConstants.ANNUAL_INFLATION, Mathf.Max(0, year - GameConstants.STARTING_YEAR));
+
+        // ===================================================================
+        // ÉVALUATION D'UN PLAN
+        // ===================================================================
+
+        /// <summary>
+        /// Évalue un plan de coaster.
+        /// </summary>
+        /// <param name="design">Le plan</param>
+        /// <param name="unlockedTechIds">Technologies débloquées par le joueur</param>
+        /// <param name="year">Année courante (inflation et innovation)</param>
+        /// <param name="contract">Contrat visé (facultatif) pour vérifier les exigences et la qualité</param>
+        public static CoasterStats Evaluate(CoasterDesign design, ICollection<string> unlockedTechIds, int year, Contract contract = null)
+        {
+            var stats = new CoasterStats();
+            CoasterData type = GameDatabase.GetCoaster(design?.coasterId);
+
+            if (type == null)
+            {
+                stats.errors.Add("Type de coaster inconnu.");
+                return stats;
+            }
+
+            // --- Type débloqué ? ---
+            foreach (var req in type.requiredTechnologies)
+                if (!unlockedTechIds.Contains(req.id))
+                    stats.errors.Add($"Type verrouillé : recherchez « {req.technologyName} ».");
+
+            // --- Technologies appliquées : passives débloquées + options cochées ---
+            List<TechnologyData> applied = GetAppliedTechnologies(type, design.optionTechIds, unlockedTechIds, stats);
+            foreach (var t in applied) stats.appliedTechIds.Add(t.id);
+
+            // --- Limites ---
+            stats.speedCap     = type.maxSpeed;
+            stats.minLength    = type.minTrackLength;
+            stats.maxLength    = type.maxTrackLength;
+            int inversionBonus = 0;
+            float capacityBonus = 0f, maintenanceReduction = 0f, pleasureBonus = 0f, productionReduction = 0f;
+            float implementationCost = 0f, implementationDays = 0f;
+
+            foreach (var t in applied)
+            {
+                stats.speedCap       += t.speedBonus;
+                inversionBonus       += t.inversionsBonus;
+                capacityBonus        += t.capacityBonus;
+                maintenanceReduction += t.maintenanceReduction;
+                pleasureBonus        += t.pleasureBonus;
+                productionReduction  += t.productionTimeReduction;
+                implementationCost   += t.implementationCost * t.costMultiplier;
+                implementationDays   += t.implementationTimeDays;
+            }
+            stats.inversionCap = Mathf.Min(type.maxInversions, inversionBonus);
+
+            // --- Vérifications des paramètres ---
+            if (design.maxSpeed > stats.speedCap + 0.01f)
+                stats.errors.Add($"Vitesse trop élevée : {stats.speedCap:F0} km/h maximum.");
+            if (design.maxSpeed < 20f)
+                stats.errors.Add("Vitesse trop faible (20 km/h minimum).");
+            if (design.trackLength < stats.minLength || design.trackLength > stats.maxLength)
+                stats.errors.Add($"Longueur hors limites : {stats.minLength:F0} à {stats.maxLength:F0} m.");
+            if (design.inversions > stats.inversionCap)
+                stats.errors.Add(stats.inversionCap == 0
+                    ? "Aucune inversion possible : il faut un élément d'inversion (looping, corkscrew…)."
+                    : $"Trop d'inversions : {stats.inversionCap} maximum.");
+            if (design.inversions < 0)
+                stats.errors.Add("Nombre d'inversions invalide.");
+
+            // --- Coût ---
+            float speedRatio = Mathf.Clamp01(design.maxSpeed / Mathf.Max(1f, type.maxSpeed));
+            float cost = type.baseProductionCost * type.costMultiplier
+                       + design.trackLength * type.costPerMeter
+                       + design.inversions * type.costPerInversion
+                       + type.baseProductionCost * SPEED_COST_FACTOR * speedRatio * speedRatio
+                       + implementationCost;
+            stats.cost = Mathf.Round(cost * Inflation(year) / 100f) * 100f;
+
+            // --- Délai ---
+            float months = type.baseBuildMonths * (1f + design.trackLength / BUILD_LENGTH_REFERENCE)
+                         + design.inversions * BUILD_MONTHS_PER_INVERSION
+                         + implementationDays / 30f;
+            months *= 1f - Mathf.Min(MAX_PRODUCTION_REDUCTION, productionReduction);
+            stats.buildMonths = Mathf.Max(1, Mathf.CeilToInt(months));
+
+            // --- Durée du tour et capacité ---
+            float avgSpeedMs = Mathf.Max(1f, design.maxSpeed / 3.6f * GameConstants.AVERAGE_SPEED_RATIO);
+            stats.durationSeconds = design.trackLength / avgSpeedMs;
+            float cycle = stats.durationSeconds + GameConstants.STATION_CYCLE_SECONDS;
+            stats.hourlyCapacity = Mathf.RoundToInt(
+                type.numberOfTrains * type.maxCapacityPerTrain * (3600f / cycle) * (1f + capacityBonus));
+
+            // --- Maintenance annuelle ---
+            stats.yearlyMaintenance = stats.cost * type.maintenanceRate * (1f - Mathf.Min(0.8f, maintenanceReduction));
+
+            // --- Innovation ---
+            float innovation = type.baseInnovation * Freshness(year - type.yearInvented) * TYPE_INNOVATION_WEIGHT;
+            foreach (var t in applied)
+                innovation += t.innovationBonus * Freshness(year - t.historicalFirstYear);
+            stats.innovation = Mathf.Clamp(innovation, 0f, 100f);
+
+            // --- Synergies et plaisir ---
+            stats.synergy = type.CalculateSynergyBonus(applied);
+            float pleasure = type.CalculatePleasureScore(design.maxSpeed, design.inversions, stats.durationSeconds, stats.innovation);
+            pleasure = pleasure * (1f + stats.synergy) + pleasureBonus;
+            stats.pleasure = Mathf.Clamp(pleasure, 0f, 100f);
+
+            if (stats.synergy > 0.01f) stats.warnings.Add($"Synergie : +{stats.synergy * 100f:F0} % de plaisir.");
+            if (stats.synergy < -0.01f) stats.warnings.Add($"Mauvais mélange : {stats.synergy * 100f:F0} % de plaisir.");
+
+            // --- Exigences du contrat et qualité ---
+            float expected = EXPECTED_PLEASURE[1];
+            if (contract != null)
+            {
+                expected = EXPECTED_PLEASURE[Mathf.Clamp((int)contract.difficulty, 0, EXPECTED_PLEASURE.Length - 1)];
+                var req = contract.requirements;
+
+                if (type.coasterType != contract.coasterType)
+                { stats.meetsRequirements = false; stats.errors.Add($"Le client veut : {GetTypeName(contract.coasterType)}."); }
+                if (design.maxSpeed < req.minSpeed)
+                { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : vitesse min. {req.minSpeed:F0} km/h."); }
+                if (design.trackLength < req.minTrackLength)
+                { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : longueur min. {req.minTrackLength:F0} m."); }
+                if (design.inversions < req.minInversions)
+                { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : {req.minInversions} inversion(s) minimum."); }
+                if (stats.buildMonths > contract.monthsRemaining)
+                    stats.warnings.Add($"Délai trop long : {stats.buildMonths} mois de construction pour {contract.monthsRemaining} restant(s).");
+            }
+            stats.quality = Mathf.Clamp01(BASE_QUALITY + (stats.pleasure - expected) / QUALITY_PLEASURE_SCALE);
+
+            stats.isValid = stats.errors.Count == 0;
+            return stats;
+        }
+
+        /// <summary>
+        /// Technologies qui s'appliquent à un plan : toutes les technologies passives débloquées
+        /// et compatibles, plus les options cochées (si débloquées et compatibles).
+        /// </summary>
+        private static List<TechnologyData> GetAppliedTechnologies(CoasterData type, List<string> options,
+                                                                   ICollection<string> unlocked, CoasterStats stats)
+        {
+            var applied = new List<TechnologyData>();
+            foreach (var t in GameDatabase.Technologies)
+            {
+                if (!unlocked.Contains(t.id) || !t.IsCompatibleWith(type.coasterType)) continue;
+                if (!t.isOptional) { applied.Add(t); continue; }
+                if (options != null && options.Contains(t.id)) applied.Add(t);
+            }
+
+            // Signaler les options cochées mais inutilisables
+            if (options != null && stats != null)
+                foreach (string id in options)
+                {
+                    var t = GameDatabase.GetTechnology(id);
+                    if (t == null) continue;
+                    if (!unlocked.Contains(id)) stats.errors.Add($"Option non recherchée : {t.technologyName}.");
+                    else if (!t.IsCompatibleWith(type.coasterType)) stats.errors.Add($"Option incompatible avec ce type : {t.technologyName}.");
+                }
+            return applied;
+        }
+
+        /// <summary>
+        /// Fraîcheur d'une innovation selon son âge (en années depuis sa première apparition réelle).
+        /// Négatif = le joueur est en avance sur l'histoire.
+        /// </summary>
+        private static float Freshness(int ageYears)
+        {
+            if (ageYears < 0) return AHEAD_OF_HISTORY_FACTOR;
+            return Mathf.Max(0.2f, 1f - ageYears / (float)GameConstants.INNOVATION_DECAY_YEARS);
+        }
+
+        // ===================================================================
+        // NIVEAU TECHNOLOGIQUE D'UNE ÉPOQUE (pour générer des contrats réalistes)
+        // ===================================================================
+
+        /// <summary>
+        /// Ce que le monde sait construire avec un type de coaster à une année donnée
+        /// (technologies apparues historiquement avant cette année).
+        /// </summary>
+        public static void GetEraCapability(CoasterData type, int year, out float speedCap, out int inversionCap)
+        {
+            speedCap = type.maxSpeed;
+            int inversions = 0;
+            foreach (var t in GameDatabase.Technologies)
+            {
+                bool known = t.unlockedAtStart || t.historicalFirstYear <= year;
+                if (!known || !t.IsCompatibleWith(type.coasterType)) continue;
+                speedCap   += t.speedBonus;
+                inversions += t.inversionsBonus;
+            }
+            inversionCap = Mathf.Min(type.maxInversions, inversions);
+        }
+
+        /// <summary>
+        /// Coût estimé d'un coaster minimal respectant des exigences (sans options), en € de l'année.
+        /// Sert à fixer des budgets de contrats cohérents.
+        /// </summary>
+        public static float EstimateCost(CoasterData type, float speed, float length, int inversions, int year)
+        {
+            float speedRatio = Mathf.Clamp01(speed / Mathf.Max(1f, type.maxSpeed));
+            float cost = type.baseProductionCost * type.costMultiplier
+                       + length * type.costPerMeter
+                       + inversions * type.costPerInversion
+                       + type.baseProductionCost * SPEED_COST_FACTOR * speedRatio * speedRatio;
+            return cost * Inflation(year);
+        }
+
+        /// <summary>Délai estimé (mois) d'un coaster minimal respectant des exigences</summary>
+        public static int EstimateBuildMonths(CoasterData type, float length, int inversions)
+        {
+            float months = type.baseBuildMonths * (1f + length / BUILD_LENGTH_REFERENCE)
+                         + inversions * BUILD_MONTHS_PER_INVERSION;
+            return Mathf.Max(1, Mathf.CeilToInt(months));
+        }
+
+        // ===================================================================
+        // TEXTES
+        // ===================================================================
+
+        /// <summary>Nom affichable d'une catégorie de coaster</summary>
+        public static string GetTypeName(CoasterType type)
+        {
+            var data = GameDatabase.GetCoaster(type);
+            if (data != null) return data.coasterName;
+            return type switch
+            {
+                CoasterType.Wooden   => "Montagne russe en bois",
+                CoasterType.Steel    => "Montagne russe en acier",
+                CoasterType.Inverted => "Coaster inversé",
+                CoasterType.Launched => "Coaster à propulsion",
+                CoasterType.Flying   => "Coaster volant",
+                CoasterType.Spinning => "Coaster à wagons rotatifs",
+                CoasterType.Dive     => "Dive coaster",
+                CoasterType.Wing     => "Wing coaster",
+                CoasterType.Hybrid   => "Coaster hybride",
+                CoasterType.Bobsled  => "Bobsleigh",
+                CoasterType.WildMouse => "Souris folle",
+                _ => "Attraction"
+            };
+        }
+    }
+}

@@ -21,7 +21,7 @@ namespace CoasterInc.Core
             get
             {
                 if (_instance == null)
-                    _instance = FindFirstObjectByType<TimeManager>();
+                    _instance = FindAnyObjectByType<TimeManager>();
                 return _instance;
             }
         }

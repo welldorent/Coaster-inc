@@ -11,7 +11,10 @@ namespace CoasterInc.Data
     public class CoasterData : ScriptableObject
     {
         [Header("=== INFORMATIONS GÉNÉRALES ===")]
-        
+
+        [Tooltip("Identifiant unique (utilisé par les fichiers JSON et les sauvegardes)")]
+        public string id = "";
+
         [Tooltip("Nom du coaster")]
         public string coasterName = "Nouveau Coaster";
         
@@ -78,6 +81,16 @@ namespace CoasterInc.Data
         [Tooltip("Nombre de trains possibles")]
         [Range(1, 5)]
         public int numberOfTrains = 2;
+
+        [Tooltip("Coût par mètre de circuit (€ de 1950)")]
+        public float costPerMeter = 30f;
+
+        [Tooltip("Coût par inversion (€ de 1950)")]
+        public float costPerInversion = 8000f;
+
+        [Tooltip("Durée de construction de base (mois), avant longueur et options")]
+        [Range(1, 24)]
+        public float baseBuildMonths = 2f;
 
         // ===================================================================
         // PARAMÈTRES CLIENT (visibles au public, marketing)

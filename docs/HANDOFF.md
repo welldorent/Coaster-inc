@@ -541,6 +541,12 @@ Ils viennent de la structure cible de février :
 | D18 | `CLAUDE.md` + `docs/HANDOFF.md` mis à jour **à chaque fin de session** (journal au § 12) — 07/12/2026 | Arnaud oublie les correctifs d'une session à l'autre ; garder une source de contexte fiable |
 | D19 | Environnement : Unity 6000.6.8f1 + MCP for Unity piloté par Claude Code — 07/12/2026 | Accès direct à l'éditeur, moins de manipulations manuelles |
 | D20 | **La racine du projet Unity devient le repo Git** (même dépôt GitHub, historique conservé), `.gitignore` Unity standard + `.gitattributes`. **Claude Code commite et pousse lui-même après chaque amélioration validée.** Remplace D9, D10 et les `.bat` — 07/12/2026 | Scènes et assets enfin versionnés, plus de double arborescence ni de synchronisation manuelle |
+| D21 | **Mobile en portrait**, UI de référence 1080×1920 (CanvasScaler *Scale With Screen Size*, match 0,5, zone sûre respectée) — choix de Claude, Arnaud l'ayant laissé libre, 07/12/2026 | Usage à une main, listes longues (contrats, recherche) ; réversible tant que la vraie UI n'existe pas |
+| D22 | **Argent manquant = découvert** pour les dépenses obligatoires (bureau, construction, pénalités), agios 1 %/mois ; **faillite** après 6 mois d'affilée à découvert ou sous −100 k€ (inflatés). Les dépenses volontaires (recherche) exigent les fonds — 07/12/2026 | Pas de blocage silencieux (ancien bug § 10-6), tension financière sans mort subite |
+| D23 | **Données en JSON** (`Assets/_Project/Resources/Data/`), converties en ScriptableObjects au démarrage par `GameDatabase` ; références par identifiant texte — 07/12/2026 | Format préféré d'Arnaud, éditable sans l'éditeur Unity, prêt pour la base historique (P3) ; les ScriptableObjects restent le modèle en mémoire |
+| D24 | **`GameManager` distribue le tick mensuel** dans un ordre fixe (production → recherche → contrats → finances → réputation) ; les systèmes n'écoutent plus le `TimeManager` — 07/12/2026 | Corrige les abonnements fragiles (§ 10-10) et garantit qu'un coaster terminé est livré avant le contrôle du délai |
+| D25 | **Contrats réalistes** : exigences calées sur la technologie historique de l'époque, budget = coût estimé × marge, type de coaster imposé par le client ; recherche possible avant la date historique (plus chère) avec **brevet** (+15 réputation, +20 % sur les contrats qui l'utilisent pendant 5 ans) — 07/12/2026 | Contrats toujours réalisables et rentables pour qui a les bonnes technologies ; met en jeu le « réécrire l'histoire » du cahier des charges |
+| D26 | UI prototype **construite entièrement en code** (`UIFactory`, `TestGameplayUI`), sans prefab ni câblage dans l'éditeur ; pause = temps du jeu seulement (`Time.timeScale` n'est plus touché) — 07/12/2026 | Testable sans manipulation Unity ; jetable quand la vraie UI (étape 6) arrivera |
 
 ---
 
@@ -839,3 +845,44 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 - État sauvegardé sur GitHub et marqué par le tag **`reprise-2026-12-07`** (`git checkout reprise-2026-12-07` pour revoir cet état exact).
 - Feuille de route rappelée à Arnaud et acceptée dans son principe : 1 stabilisation → 2 conception de coaster + livraison de contrat → 3 contenu (5 coasters, ~20 technologies) + `TechnologyManager` → 4 sauvegarde JSON → 5 employés → 6 vraie UI mobile → 7 build Android → 8 histoire et événements → 9 concurrence et prix → 10 parcs.
 - **À la reprise** : demander d'abord à Arnaud « portrait ou paysage ? », puis commencer l'étape 1 par la migration de la touche Échap vers l'Input System et l'unification de la pause.
+
+### Session du 7 décembre 2026 (suite) : étapes 1 à 3 codées
+
+**Demande d'Arnaud.** « Lance les 3 premières étapes, jusqu'au premier contenu et arbre de recherche. Je te laisse libre des choix. » Décisions prises par Claude en conséquence : D21 à D26 (§ 7).
+
+**Branche.** Tout est sur `dev/etapes-1-3` (pas encore dans `main`, en attente du test d'Arnaud). Compilation vérifiée avec `dotnet build` : 0 erreur, 0 avertissement. JSON vérifiés : 22 technologies, 5 coasters, aucune référence cassée, toutes atteignables. **Pas encore lancé dans Unity** (les outils MCP for Unity n'étaient pas connectés à la session).
+
+**Étape 1 — Stabilisation (fait).**
+- `GameManager` : Échap via `Keyboard.current` (le bouton retour Android arrive comme Échap), pause unique (`SetPause`, synchronisée par `OnTimeSpeedChanged`), `SetSpeed`, tick mensuel orchestré (D24), fin de partie (faillite ou décembre 2030) avec `OnGameOver`, création de `TechnologyManager` et `CoasterManager`.
+- `FinanceManager` : frais de bureau prélevés chaque mois (2 500 € de 1950, inflatés), découvert et faillite (D22), transactions datées avec la date du jeu, `GetSaveData/LoadFromSaveData`.
+- `ReputationManager` : plus d'abonnement dans `OnEnable` ; `OnMonthTick/OnYearTick` ; gain de réputation propre à chaque contrat.
+- `ContractSystem` : constantes au lieu des nombres magiques, statut `Expired` (nouveau dans `ContractStatus`), `reputationReward` enfin utilisé, pénalité appliquée même sans fonds, `AbandonContract`, sauvegarde.
+- `FindFirstObjectByType` (obsolète en Unity 6.6) remplacé par `FindAnyObjectByType`.
+- UI : `TestGameplayUI` réécrite en code (D26), portrait (D21), liste défilante, boutons fonctionnels.
+- Dette § 10 résolue : 1, 2, 3, 4, 5, 6, 7, 8, 9 (en partie : il manque le `SaveManager`), 10, 12, 13, 16 ; § 12 : 21, 22, 23, 24.
+
+**Étape 2 — Conception et livraison (fait).**
+- `CalculationSystem` : coût (base + longueur + inversions + vitesse + options, inflaté), délai, durée du tour, capacité, maintenance, innovation (fraîcheur selon l'âge de la technologie, bonus si en avance sur l'histoire), plaisir (formule de `CoasterData` + synergies + bonus), qualité (plaisir comparé à l'attente selon la difficulté).
+- `CoasterManager` : projet lancé depuis l'Atelier, payé chaque mois, livré automatiquement au client à la fin. Primes : +10 % du budget si qualité ≥ 80 %, +20 % si une technologie brevetée active est utilisée. Un contrat échoué arrête son projet.
+- Contraintes : 2 constructions en parallèle, 3 contrats acceptés au maximum, le type de coaster est imposé par le client.
+
+**Étape 3 — Contenu et recherche (fait).**
+- `Resources/Data/coasters.json` : bois (1950), souris folle (1958), acier tubulaire (1959), inversé (1992), propulsion (1996).
+- `Resources/Data/technologies.json` : 22 technologies (3 de départ), de la barre ventrale au lancement hydraulique, avec premières réelles (Matterhorn Bobsleds 1959, Corkscrew 1975, Revolution 1976, Magnum XL-200 1989, Batman: The Ride 1992, Flight of Fear 1996, Millennium Force 2000, Xcelerator 2002). Les dates marquées « [à vérifier] » restent à recouper sur RCDB.
+- `TechnologyManager` : une recherche à la fois, payée au lancement ; recherche possible avant la date historique (`availableFromYear`) avec +10 % de coût par année d'avance ; brevet si terminée avant la date réelle.
+
+**Procédure de test pour Arnaud (à faire à la reprise).**
+1. Revenir sur Unity et attendre la fin de l'import (barre de progression en bas à droite).
+2. Ouvrir `Assets/Scenes/SampleScene.unity` et passer la vue **Game** en résolution portrait (menu déroulant en haut de la vue Game, par exemple 1080×1920).
+3. Lancer **Play**. L'ancien Canvas se désactive tout seul (un log l'indique ; il peut être supprimé de la Hierarchy).
+4. Boucle à tester : onglet Contrats → *Accepter* une offre [Facile] → *Concevoir* → dans l'Atelier, ajuster longueur, vitesse et options → *Lancer la construction* → attendre (×3) → le contrat passe en « réussi » dans le Journal.
+5. Onglet Recherche : lancer « Barre de maintien ventrale », puis « Collines d'airtime », et vérifier que l'option apparaît dans l'Atelier (avec « (synergie) » sur le bois).
+6. Tenter « Rails en acier compacts » avant 1958 pour obtenir un brevet.
+7. Pause (bouton II ou Échap), vitesses ×1/×2/×3, et la console ne doit afficher aucune erreur rouge.
+8. Rapporter à Claude : erreurs de la console, problèmes d'affichage, impressions sur l'équilibrage (trop facile, trop dur).
+
+**Points d'équilibrage à surveiller.** Qualité d'un coaster en bois « nu » en 1950 : environ 60 % (pas de prime) ; avec barre ventrale + airtime + thématisation, proche de 100 % (sans doute trop généreux, à rééquilibrer après le test). Marge d'un contrat facile : environ 35 à 70 % du coût. Frais fixes : 2 500 €/mois en 1950. Rentrer dans ses frais demande environ un contrat facile tous les 2 mois.
+
+**Décisions en attente.** Aucune bloquante. Monétisation toujours non tranchée (D17).
+
+**Prochaine étape.** Validation du test → fusion dans `main` → étape 4 (`SaveManager` JSON local, 10 emplacements, sauvegarde automatique), puis 5 (employés).

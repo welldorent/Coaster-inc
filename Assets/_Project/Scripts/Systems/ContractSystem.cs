@@ -1,13 +1,20 @@
 using UnityEngine;
 using System;
 using System.Collections.Generic;
+using CoasterInc.Core;
+using CoasterInc.Data;
 
 namespace CoasterInc.Systems
 {
     /// <summary>
-    /// Système de gestion des contrats
+    /// Système de gestion des contrats.
     /// Génère, gère et résout les contrats de conception de montagnes russes.
     /// C'est le cœur du gameplay de la Partie 1 du jeu.
+    ///
+    /// Les exigences d'un contrat suivent le niveau technologique réel de l'époque
+    /// (CalculationSystem.GetEraCapability) et son budget découle du coût estimé
+    /// d'un coaster qui y répond : un contrat est donc toujours réalisable et rentable
+    /// pour qui possède les bonnes technologies.
     /// </summary>
     public class ContractSystem : MonoBehaviour
     {
@@ -21,10 +28,35 @@ namespace CoasterInc.Systems
             get
             {
                 if (_instance == null)
-                    _instance = FindFirstObjectByType<ContractSystem>();
+                    _instance = FindAnyObjectByType<ContractSystem>();
                 return _instance;
             }
         }
+
+        // ===================================================================
+        // PARAMÈTRES DE GÉNÉRATION (indexés par difficulté : Easy, Medium, Hard, Expert)
+        // ===================================================================
+
+        /// <summary>Vitesse exigée, en part de la vitesse maximale de l'époque (min, max)</summary>
+        private static readonly Vector2[] SPEED_RATIO   = { new(0.55f, 0.75f), new(0.70f, 0.88f), new(0.85f, 0.97f), new(0.95f, 1.08f) };
+
+        /// <summary>Longueur exigée, en position dans la plage du type (min, max)</summary>
+        private static readonly Vector2[] LENGTH_RATIO  = { new(0.00f, 0.20f), new(0.15f, 0.45f), new(0.40f, 0.70f), new(0.65f, 1.00f) };
+
+        /// <summary>Marge du budget sur le coût estimé (min, max)</summary>
+        private static readonly Vector2[] BUDGET_MARGIN = { new(1.35f, 1.70f), new(1.40f, 1.80f), new(1.50f, 1.90f), new(1.60f, 2.00f) };
+
+        /// <summary>Mois de marge sur le délai de construction estimé (min, max inclus)</summary>
+        private static readonly Vector2Int[] DEADLINE_SLACK = { new(1, 3), new(2, 4), new(3, 6), new(4, 8) };
+
+        /// <summary>Multiplicateur de récompense de réputation</summary>
+        private static readonly float[] REPUTATION_MULTIPLIER = { 1f, 2f, 4f, 8f };
+
+        /// <summary>Types de contrats générés pour l'instant</summary>
+        private static readonly ContractType[] GENERATED_TYPES = { ContractType.BidContract, ContractType.DirectOrder, ContractType.Partnership };
+
+        /// <summary>Poids d'un type de coaster que le joueur sait déjà construire</summary>
+        private const float UNLOCKED_TYPE_WEIGHT = 2f;
 
         // ===================================================================
         // ÉTAT DES CONTRATS
@@ -41,39 +73,26 @@ namespace CoasterInc.Systems
         [Tooltip("Historique des contrats terminés")]
         [SerializeField] private List<Contract> completedContracts = new List<Contract>();
 
-        // Propriétés publiques
+        [Tooltip("Compteur pour générer des IDs uniques")]
+        [SerializeField] private int nextContractId = 1;
+
         public IReadOnlyList<Contract> AvailableContracts => availableContracts;
         public IReadOnlyList<Contract> ActiveContracts    => activeContracts;
         public IReadOnlyList<Contract> CompletedContracts => completedContracts;
 
-        public int TotalContractsWon  => completedContracts.FindAll(c => c.status == ContractStatus.Completed).Count;
+        public int TotalContractsWon    => completedContracts.FindAll(c => c.status == ContractStatus.Completed).Count;
         public int TotalContractsFailed => completedContracts.FindAll(c => c.status == ContractStatus.Failed).Count;
+        public bool CanAcceptMore       => activeContracts.Count < GameConstants.MAX_ACTIVE_CONTRACTS;
 
         // ===================================================================
         // ÉVÉNEMENTS
         // ===================================================================
 
-        /// <summary>Déclenché quand de nouveaux contrats sont générés</summary>
         public event Action<List<Contract>> OnContractsGenerated;
-
-        /// <summary>Déclenché quand un contrat est accepté</summary>
         public event Action<Contract> OnContractAccepted;
-
-        /// <summary>Déclenché quand un contrat est réussi</summary>
         public event Action<Contract> OnContractCompleted;
-
-        /// <summary>Déclenché quand un contrat est échoué</summary>
         public event Action<Contract> OnContractFailed;
-
-        /// <summary>Déclenché quand un contrat expire (non accepté à temps)</summary>
         public event Action<Contract> OnContractExpired;
-
-        // ===================================================================
-        // DONNÉES INTERNES
-        // ===================================================================
-
-        /// <summary>Compteur pour générer des IDs uniques</summary>
-        private int nextContractId = 1;
 
         // ===================================================================
         // LIFECYCLE UNITY
@@ -81,20 +100,8 @@ namespace CoasterInc.Systems
 
         private void Awake()
         {
-            if (_instance != null && _instance != this) { Destroy(gameObject); return; }
+            if (_instance != null && _instance != this) { Destroy(this); return; }
             _instance = this;
-        }
-
-        private void OnEnable()
-        {
-            if (CoasterInc.Core.TimeManager.Instance != null)
-                CoasterInc.Core.TimeManager.Instance.OnMonthPassed += HandleMonthPassed;
-        }
-
-        private void OnDisable()
-        {
-            if (CoasterInc.Core.TimeManager.Instance != null)
-                CoasterInc.Core.TimeManager.Instance.OnMonthPassed -= HandleMonthPassed;
         }
 
         // ===================================================================
@@ -108,8 +115,9 @@ namespace CoasterInc.Systems
             completedContracts.Clear();
             nextContractId = 1;
 
-            // Générer les premiers contrats au démarrage
-            GenerateMonthlyContracts(GameConstants.STARTING_YEAR, 1);
+            int year  = GameManager.Time != null ? GameManager.Time.CurrentYear  : GameConstants.STARTING_YEAR;
+            int month = GameManager.Time != null ? GameManager.Time.CurrentMonth : 1;
+            GenerateMonthlyContracts(year, month);
 
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[ContractSystem] Initialisé — {availableContracts.Count} contrats disponibles");
@@ -118,18 +126,13 @@ namespace CoasterInc.Systems
         public void Reset() => Initialize();
 
         // ===================================================================
-        // TICK MENSUEL
+        // TICK MENSUEL (appelé par le GameManager, APRÈS la production)
         // ===================================================================
 
-        private void HandleMonthPassed(int year, int month)
+        public void OnMonthTick(int year, int month)
         {
-            // 1. Faire expirer les vieux contrats disponibles
             ExpireOldContracts(year, month);
-
-            // 2. Faire avancer les contrats actifs
             AdvanceActiveContracts();
-
-            // 3. Générer de nouveaux contrats
             GenerateMonthlyContracts(year, month);
         }
 
@@ -142,25 +145,26 @@ namespace CoasterInc.Systems
         /// </summary>
         private void GenerateMonthlyContracts(int year, int month)
         {
-            // Ne pas dépasser le max de contrats disponibles
-            if (availableContracts.Count >= 6) return;
+            int room = GameConstants.MAX_AVAILABLE_CONTRACTS - availableContracts.Count;
+            if (room <= 0) return;
 
-            int toGenerate = UnityEngine.Random.Range(
+            int toGenerate = Mathf.Min(room, UnityEngine.Random.Range(
                 GameConstants.CONTRACTS_PER_MONTH_AVG - GameConstants.CONTRACTS_VARIANCE,
-                GameConstants.CONTRACTS_PER_MONTH_AVG + GameConstants.CONTRACTS_VARIANCE + 1
-            );
+                GameConstants.CONTRACTS_PER_MONTH_AVG + GameConstants.CONTRACTS_VARIANCE + 1));
 
-            float reputation = CoasterInc.Core.GameManager.Reputation?.CurrentReputation ?? GameConstants.STARTING_REPUTATION;
+            float reputation = GameManager.Reputation != null ? GameManager.Reputation.CurrentReputation : GameConstants.STARTING_REPUTATION;
             List<Contract> newContracts = new List<Contract>();
 
             for (int i = 0; i < toGenerate; i++)
             {
                 Contract contract = GenerateContract(year, month, reputation);
+                if (contract == null) break;
                 availableContracts.Add(contract);
                 newContracts.Add(contract);
             }
 
-            OnContractsGenerated?.Invoke(newContracts);
+            if (newContracts.Count > 0)
+                OnContractsGenerated?.Invoke(newContracts);
 
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[ContractSystem] {newContracts.Count} nouveaux contrats générés ({year})");
@@ -171,47 +175,46 @@ namespace CoasterInc.Systems
         /// </summary>
         private Contract GenerateContract(int year, int month, float reputation)
         {
-            // Déterminer la difficulté selon la réputation
+            CoasterData coaster = PickCoasterType(year);
+            if (coaster == null) return null;
+
             ContractDifficulty difficulty = GetDifficultyForReputation(reputation);
+            int d = (int)difficulty;
+            ContractType type = GENERATED_TYPES[UnityEngine.Random.Range(0, reputation < 35f ? 2 : GENERATED_TYPES.Length)];
 
-            // Choisir un type de contrat
-            ContractType type = GetRandomContractType(reputation);
+            ContractRequirements requirements = GenerateRequirements(difficulty, coaster, year);
 
-            // Choisir un type de coaster selon l'époque
-            CoasterType coasterType = GetAvailableCoasterType(year);
+            // Budget : coût estimé d'un coaster conforme × marge
+            float estimatedCost = CalculationSystem.EstimateCost(coaster, requirements.minSpeed, requirements.minTrackLength, requirements.minInversions, year);
+            float budget = estimatedCost * UnityEngine.Random.Range(BUDGET_MARGIN[d].x, BUDGET_MARGIN[d].y);
+            budget = Mathf.Max(1000f, Mathf.Round(budget / 1000f) * 1000f);
 
-            // Calculer le budget selon la difficulté et l'époque
-            float budget = CalculateBudget(difficulty, year);
+            // Délai : construction estimée + marge
+            int buildMonths = CalculationSystem.EstimateBuildMonths(coaster, requirements.minTrackLength, requirements.minInversions);
+            int duration = buildMonths + UnityEngine.Random.Range(DEADLINE_SLACK[d].x, DEADLINE_SLACK[d].y + 1);
 
-            // Calculer le délai de réalisation en mois
-            int durationMonths = CalculateDuration(difficulty);
-
-            // Calculer la date d'expiration (contrat valide 2 mois)
-            int expiryMonth = month + 2;
+            int expiryMonth = month + GameConstants.CONTRACT_VALIDITY_MONTHS;
             int expiryYear  = year;
-            if (expiryMonth > 12) { expiryMonth -= 12; expiryYear++; }
-
-            // Générer les exigences minimales
-            ContractRequirements requirements = GenerateRequirements(difficulty, coasterType, year);
+            while (expiryMonth > 12) { expiryMonth -= 12; expiryYear++; }
 
             return new Contract
             {
                 id              = nextContractId++,
                 clientName      = GenerateClientName(type, year),
-                title           = GenerateTitle(coasterType, type),
-                description     = GenerateDescription(coasterType, difficulty),
+                title           = GenerateTitle(coaster.coasterType, type),
+                description     = GenerateDescription(difficulty),
                 type            = type,
-                coasterType     = coasterType,
+                coasterType     = coaster.coasterType,
                 difficulty      = difficulty,
                 status          = ContractStatus.Available,
                 budget          = budget,
-                advancePayment  = budget * 0.3f,        // 30% à la signature
-                durationMonths  = durationMonths,
-                monthsRemaining = durationMonths,
+                advancePayment  = Mathf.Round(budget * GameConstants.CONTRACT_ADVANCE_RATE),
+                durationMonths  = duration,
+                monthsRemaining = duration,
                 expiryYear      = expiryYear,
                 expiryMonth     = expiryMonth,
                 requirements    = requirements,
-                reputationReward = GetReputationReward(difficulty),
+                reputationReward = GameConstants.REPUTATION_GAIN_CONTRACT * REPUTATION_MULTIPLIER[d],
                 creationYear    = year,
                 creationMonth   = month
             };
@@ -222,7 +225,7 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         /// <summary>
-        /// Accepte un contrat disponible
+        /// Accepte un contrat disponible (l'avance est versée immédiatement)
         /// </summary>
         public bool AcceptContract(int contractId)
         {
@@ -233,24 +236,17 @@ namespace CoasterInc.Systems
                 return false;
             }
 
-            // Vérifier qu'on n'a pas trop de contrats actifs
-            if (activeContracts.Count >= 3)
+            if (!CanAcceptMore)
             {
-                Debug.LogWarning("[ContractSystem] Trop de contrats actifs (max 3)");
+                Debug.LogWarning($"[ContractSystem] Trop de contrats actifs (max {GameConstants.MAX_ACTIVE_CONTRACTS})");
                 return false;
             }
 
-            // Déplacer vers les contrats actifs
             availableContracts.Remove(contract);
             contract.status = ContractStatus.InProgress;
             activeContracts.Add(contract);
 
-            // Verser l'avance
-            CoasterInc.Core.GameManager.Finance?.AddMoney(
-                contract.advancePayment,
-                $"Avance contrat : {contract.title}"
-            );
-
+            GameManager.Finance?.AddMoney(contract.advancePayment, $"Avance contrat : {contract.title}");
             OnContractAccepted?.Invoke(contract);
 
             if (GameConstants.DEBUG_MODE)
@@ -260,19 +256,26 @@ namespace CoasterInc.Systems
         }
 
         /// <summary>
-        /// Termine manuellement un contrat actif (le joueur déclare la livraison)
+        /// Abandonne un contrat accepté (traité comme un échec)
+        /// </summary>
+        public void AbandonContract(int contractId)
+        {
+            Contract contract = activeContracts.Find(c => c.id == contractId);
+            if (contract != null) FailContract(contract, "Abandon");
+        }
+
+        /// <summary>
+        /// Livre un coaster pour un contrat actif (appelé par le CoasterManager)
         /// </summary>
         public void DeliverContract(int contractId, ContractDelivery delivery)
         {
             Contract contract = activeContracts.Find(c => c.id == contractId);
             if (contract == null) return;
 
-            bool success = EvaluateDelivery(contract, delivery);
-
-            if (success)
+            if (EvaluateDelivery(contract, delivery))
                 CompleteContract(contract, delivery);
             else
-                FailContract(contract, "Livraison insuffisante");
+                FailContract(contract, "Livraison non conforme");
         }
 
         // ===================================================================
@@ -288,24 +291,23 @@ namespace CoasterInc.Systems
             {
                 Contract contract = activeContracts[i];
                 contract.monthsRemaining--;
-                activeContracts[i] = contract;
 
-                // Délai dépassé → échec automatique
                 if (contract.monthsRemaining <= 0)
                     FailContract(contract, "Délai dépassé");
             }
         }
 
         /// <summary>
-        /// Évalue si la livraison satisfait les exigences du contrat
+        /// Vérifie que la livraison satisfait les exigences du contrat
         /// </summary>
         private bool EvaluateDelivery(Contract contract, ContractDelivery delivery)
         {
             ContractRequirements req = contract.requirements;
 
-            if (delivery.maxSpeed    < req.minSpeed)       return false;
-            if (delivery.trackLength < req.minTrackLength) return false;
-            if (delivery.inversions  < req.minInversions)  return false;
+            if (delivery.coasterType != contract.coasterType) return false;
+            if (delivery.maxSpeed    < req.minSpeed)          return false;
+            if (delivery.trackLength < req.minTrackLength)    return false;
+            if (delivery.inversions  < req.minInversions)     return false;
 
             return true;
         }
@@ -317,44 +319,44 @@ namespace CoasterInc.Systems
         {
             activeContracts.Remove(contract);
             contract.status = ContractStatus.Completed;
+            contract.deliveredQuality = delivery.qualityScore;
             completedContracts.Add(contract);
 
-            // Paiement du solde (budget - avance déjà versée)
-            float finalPayment = contract.budget - contract.advancePayment;
-            CoasterInc.Core.GameManager.Finance?.AddMoney(
-                finalPayment,
-                $"Solde contrat : {contract.title}"
-            );
+            // Solde (budget - avance) + primes
+            float payment = contract.budget - contract.advancePayment;
+            if (delivery.qualityScore >= GameConstants.QUALITY_BONUS_THRESHOLD)
+                payment += contract.budget * GameConstants.QUALITY_BONUS_RATE;
+            if (delivery.usesActivePatent)
+                payment += contract.budget * GameConstants.PATENT_REVENUE_BONUS;
+            payment = Mathf.Round(payment);
+            contract.finalPayment = payment;
 
-            // Récompense réputation
-            bool isExceptional = delivery.qualityScore >= 0.9f;
-            CoasterInc.Core.GameManager.Reputation?.OnContractCompleted(isExceptional);
+            GameManager.Finance?.AddMoney(payment, $"Solde contrat : {contract.title}");
+
+            bool isExceptional = delivery.qualityScore >= GameConstants.QUALITY_EXCEPTIONAL_THRESHOLD;
+            GameManager.Reputation?.OnContractCompleted(contract.reputationReward, isExceptional);
 
             OnContractCompleted?.Invoke(contract);
 
             if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[ContractSystem] ✓ Contrat réussi : {contract.title} (+{finalPayment:N0}€)");
+                Debug.Log($"[ContractSystem] ✓ Contrat réussi : {contract.title} (+{payment:N0}€, qualité {delivery.qualityScore:P0})");
         }
 
         /// <summary>
-        /// Marque un contrat comme échoué et applique les pénalités
+        /// Marque un contrat comme échoué et applique les pénalités (le découvert est possible)
         /// </summary>
         private void FailContract(Contract contract, string reason)
         {
             activeContracts.Remove(contract);
             contract.status = ContractStatus.Failed;
+            contract.failureReason = reason;
             completedContracts.Add(contract);
 
-            // Pénalité financière (50% de l'avance à rembourser)
-            float penalty = contract.advancePayment * GameConstants.CONTRACT_FAILURE_PENALTY;
-            CoasterInc.Core.GameManager.Finance?.RemoveMoney(
-                penalty,
-                $"Pénalité contrat échoué : {contract.title}"
-            );
+            float penalty = Mathf.Round(contract.advancePayment * GameConstants.CONTRACT_FAILURE_PENALTY);
+            if (penalty > 0f)
+                GameManager.Finance?.RemoveMoney(penalty, $"Pénalité contrat échoué : {contract.title}", allowDebt: true);
 
-            // Perte de réputation
-            CoasterInc.Core.GameManager.Reputation?.OnContractFailed();
-
+            GameManager.Reputation?.OnContractFailed();
             OnContractFailed?.Invoke(contract);
 
             if (GameConstants.DEBUG_MODE)
@@ -362,25 +364,22 @@ namespace CoasterInc.Systems
         }
 
         /// <summary>
-        /// Expire les contrats disponibles trop vieux
+        /// Retire les offres non acceptées arrivées à expiration
         /// </summary>
         private void ExpireOldContracts(int year, int month)
         {
             for (int i = availableContracts.Count - 1; i >= 0; i--)
             {
                 Contract c = availableContracts[i];
-                bool expired = (year > c.expiryYear) ||
-                               (year == c.expiryYear && month >= c.expiryMonth);
+                bool expired = (year > c.expiryYear) || (year == c.expiryYear && month >= c.expiryMonth);
+                if (!expired) continue;
 
-                if (expired)
-                {
-                    availableContracts.RemoveAt(i);
-                    c.status = ContractStatus.Lost;
-                    OnContractExpired?.Invoke(c);
+                availableContracts.RemoveAt(i);
+                c.status = ContractStatus.Expired;
+                OnContractExpired?.Invoke(c);
 
-                    if (GameConstants.DEBUG_MODE)
-                        Debug.Log($"[ContractSystem] Contrat expiré : {c.title}");
-                }
+                if (GameConstants.DEBUG_MODE)
+                    Debug.Log($"[ContractSystem] Contrat expiré : {c.title}");
             }
         }
 
@@ -399,107 +398,67 @@ namespace CoasterInc.Systems
         private ContractDifficulty GetWeightedDifficulty(float easy, float medium, float hard, float expert)
         {
             float r = UnityEngine.Random.value;
-            if (r < easy)               return ContractDifficulty.Easy;
-            if (r < easy + medium)      return ContractDifficulty.Medium;
+            if (r < easy)                 return ContractDifficulty.Easy;
+            if (r < easy + medium)        return ContractDifficulty.Medium;
             if (r < easy + medium + hard) return ContractDifficulty.Hard;
             return ContractDifficulty.Expert;
         }
 
-        private ContractType GetRandomContractType(float reputation)
+        /// <summary>
+        /// Choisit un type de coaster demandé par les clients : ceux qui existent
+        /// historiquement à cette date, plus ceux que le joueur a inventés en avance.
+        /// Les types que le joueur sait construire sont plus fréquents.
+        /// </summary>
+        private CoasterData PickCoasterType(int year)
         {
-            // Au début surtout des appels d'offres, partenariats débloqués plus tard
-            if (reputation < 35f)
-                return UnityEngine.Random.value < 0.7f ? ContractType.BidContract : ContractType.DirectOrder;
-            return (ContractType)UnityEngine.Random.Range(0, 3);
-        }
+            var candidates = new List<CoasterData>();
+            var weights = new List<float>();
+            var unlocked = CoasterManager.Instance != null ? CoasterManager.Instance.GetUnlockedCoasterTypes() : new List<CoasterData>();
 
-        private CoasterType GetAvailableCoasterType(int year)
-        {
-            // Coasters disponibles selon l'époque historique
-            List<CoasterType> available = new List<CoasterType> { CoasterType.Wooden, CoasterType.Steel };
-
-            if (year >= 1959) available.Add(CoasterType.Spinning);
-            if (year >= 1966) available.Add(CoasterType.Bobsled);
-            if (year >= 1975) available.Add(CoasterType.Inverted);
-            if (year >= 1990) available.Add(CoasterType.Launched);
-            if (year >= 1993) available.Add(CoasterType.Flying);
-            if (year >= 1996) available.Add(CoasterType.Dive);
-            if (year >= 2002) available.Add(CoasterType.Wing);
-            if (year >= 2010) available.Add(CoasterType.Hybrid);
-
-            return available[UnityEngine.Random.Range(0, available.Count)];
-        }
-
-        private float CalculateBudget(ContractDifficulty difficulty, int year)
-        {
-            // Budget de base selon la difficulté
-            float baseBudget = difficulty switch
+            foreach (var c in GameDatabase.Coasters)
             {
-                ContractDifficulty.Easy   => UnityEngine.Random.Range(20000f,  80000f),
-                ContractDifficulty.Medium => UnityEngine.Random.Range(80000f,  300000f),
-                ContractDifficulty.Hard   => UnityEngine.Random.Range(300000f, 1000000f),
-                ContractDifficulty.Expert => UnityEngine.Random.Range(1000000f, 5000000f),
-                _ => 50000f
+                bool playerCanBuild = unlocked.Contains(c);
+                if (c.yearInvented > year && !playerCanBuild) continue;
+                candidates.Add(c);
+                weights.Add(playerCanBuild ? UNLOCKED_TYPE_WEIGHT : 1f);
+            }
+            if (candidates.Count == 0) return null;
+
+            float total = 0f;
+            foreach (float w in weights) total += w;
+            float r = UnityEngine.Random.value * total;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                r -= weights[i];
+                if (r <= 0f) return candidates[i];
+            }
+            return candidates[candidates.Count - 1];
+        }
+
+        /// <summary>
+        /// Exigences calées sur ce que l'époque sait faire avec ce type de coaster
+        /// </summary>
+        private ContractRequirements GenerateRequirements(ContractDifficulty difficulty, CoasterData coaster, int year)
+        {
+            int d = (int)difficulty;
+            CalculationSystem.GetEraCapability(coaster, year, out float eraSpeed, out int eraInversions);
+
+            float speed = eraSpeed * UnityEngine.Random.Range(SPEED_RATIO[d].x, SPEED_RATIO[d].y);
+            speed = Mathf.Max(25f, Mathf.Round(speed / 5f) * 5f);
+
+            float lengthT = UnityEngine.Random.Range(LENGTH_RATIO[d].x, LENGTH_RATIO[d].y);
+            float length = Mathf.Lerp(coaster.minTrackLength, coaster.maxTrackLength, lengthT);
+            length = Mathf.Round(length / 50f) * 50f;
+
+            int inversions = difficulty switch
+            {
+                ContractDifficulty.Easy   => 0,
+                ContractDifficulty.Medium => UnityEngine.Random.Range(0, Mathf.Min(2, eraInversions) + 1),
+                ContractDifficulty.Hard   => UnityEngine.Random.Range(Mathf.Min(1, eraInversions), Mathf.Min(4, eraInversions) + 1),
+                _                         => UnityEngine.Random.Range(Mathf.Min(3, eraInversions), eraInversions + 1)
             };
 
-            // Inflation historique : +2% par an depuis 1950
-            float inflationFactor = Mathf.Pow(1.02f, year - GameConstants.STARTING_YEAR);
-            return Mathf.Round(baseBudget * inflationFactor / 1000f) * 1000f; // Arrondi au millier
-        }
-
-        private int CalculateDuration(ContractDifficulty difficulty)
-        {
-            return difficulty switch
-            {
-                ContractDifficulty.Easy   => UnityEngine.Random.Range(3, 6),
-                ContractDifficulty.Medium => UnityEngine.Random.Range(6, 12),
-                ContractDifficulty.Hard   => UnityEngine.Random.Range(12, 24),
-                ContractDifficulty.Expert => UnityEngine.Random.Range(24, 48),
-                _ => 6
-            };
-        }
-
-        private ContractRequirements GenerateRequirements(ContractDifficulty difficulty, CoasterType type, int year)
-        {
-            return new ContractRequirements
-            {
-                minSpeed = difficulty switch
-                {
-                    ContractDifficulty.Easy   => UnityEngine.Random.Range(40f, 70f),
-                    ContractDifficulty.Medium => UnityEngine.Random.Range(70f, 100f),
-                    ContractDifficulty.Hard   => UnityEngine.Random.Range(100f, 130f),
-                    ContractDifficulty.Expert => UnityEngine.Random.Range(130f, 160f),
-                    _ => 50f
-                },
-                minTrackLength = difficulty switch
-                {
-                    ContractDifficulty.Easy   => UnityEngine.Random.Range(200f, 500f),
-                    ContractDifficulty.Medium => UnityEngine.Random.Range(500f, 1000f),
-                    ContractDifficulty.Hard   => UnityEngine.Random.Range(1000f, 1500f),
-                    ContractDifficulty.Expert => UnityEngine.Random.Range(1500f, 2500f),
-                    _ => 300f
-                },
-                minInversions = difficulty switch
-                {
-                    ContractDifficulty.Easy   => 0,
-                    ContractDifficulty.Medium => UnityEngine.Random.Range(0, 3),
-                    ContractDifficulty.Hard   => UnityEngine.Random.Range(2, 6),
-                    ContractDifficulty.Expert => UnityEngine.Random.Range(5, 10),
-                    _ => 0
-                }
-            };
-        }
-
-        private float GetReputationReward(ContractDifficulty difficulty)
-        {
-            return difficulty switch
-            {
-                ContractDifficulty.Easy   => GameConstants.REPUTATION_GAIN_CONTRACT,
-                ContractDifficulty.Medium => GameConstants.REPUTATION_GAIN_CONTRACT * 2f,
-                ContractDifficulty.Hard   => GameConstants.REPUTATION_GAIN_CONTRACT * 4f,
-                ContractDifficulty.Expert => GameConstants.REPUTATION_GAIN_CONTRACT * 8f,
-                _ => GameConstants.REPUTATION_GAIN_CONTRACT
-            };
+            return new ContractRequirements { minSpeed = speed, minTrackLength = length, minInversions = inversions };
         }
 
         // ===================================================================
@@ -508,12 +467,14 @@ namespace CoasterInc.Systems
 
         private string GenerateClientName(ContractType type, int year)
         {
-            string[] smallParks  = { "Parc des Lilas", "Fun Valley", "Wonder Land", "Star Park", "Happy Gardens" };
-            string[] bigParks    = { "Euroland Entertainment", "Pacific Parks Inc.", "Global Thrills Corp.", "Atlantic Leisure Group" };
-            string[] fairs       = { "Fête Foraine de Lyon", "Grand Cirque Mobile", "Carnival Express", "Foire du Midi" };
+            string[] smallParks = { "Parc des Lilas", "Fun Valley", "Wonder Land", "Star Park", "Happy Gardens" };
+            string[] bigParks   = { "Euroland Entertainment", "Pacific Parks Inc.", "Global Thrills Corp.", "Atlantic Leisure Group" };
+            string[] fairs      = { "Fête Foraine de Lyon", "Grand Cirque Mobile", "Carnival Express", "Foire du Midi" };
 
-            if (year < 1970) return smallParks[UnityEngine.Random.Range(0, smallParks.Length)];
-            if (type == ContractType.FairPresentation) return fairs[UnityEngine.Random.Range(0, fairs.Length)];
+            if (year < 1970)
+                return UnityEngine.Random.value < 0.3f
+                    ? fairs[UnityEngine.Random.Range(0, fairs.Length)]
+                    : smallParks[UnityEngine.Random.Range(0, smallParks.Length)];
             return UnityEngine.Random.value < 0.6f
                 ? smallParks[UnityEngine.Random.Range(0, smallParks.Length)]
                 : bigParks[UnityEngine.Random.Range(0, bigParks.Length)];
@@ -521,41 +482,59 @@ namespace CoasterInc.Systems
 
         private string GenerateTitle(CoasterType type, ContractType contractType)
         {
-            string coasterName = type switch
+            string coasterName = CalculationSystem.GetTypeName(type);
+            return contractType switch
             {
-                CoasterType.Wooden   => "Montagne Russe en Bois",
-                CoasterType.Steel    => "Montagne Russe en Acier",
-                CoasterType.Inverted => "Coaster Inversé",
-                CoasterType.Launched => "Coaster à Propulsion",
-                CoasterType.Flying   => "Coaster Flying",
-                CoasterType.Spinning => "Coaster Spinning",
-                CoasterType.Dive     => "Dive Coaster",
-                CoasterType.Wing     => "Wing Coaster",
-                CoasterType.Hybrid   => "Coaster Hybride",
-                CoasterType.Bobsled  => "Bob Luge",
-                _ => "Attraction"
+                ContractType.BidContract => $"Appel d'offres — {coasterName}",
+                ContractType.Partnership => $"Partenariat — {coasterName}",
+                _                        => $"Commande — {coasterName}"
             };
-
-            return contractType == ContractType.BidContract
-                ? $"Appel d'offres — {coasterName}"
-                : $"Commande — {coasterName}";
         }
 
-        private string GenerateDescription(CoasterType type, ContractDifficulty difficulty)
+        private string GenerateDescription(ContractDifficulty difficulty)
         {
             string[] easyDesc   = { "Attraction familiale pour un public jeune.", "Coaster accessible pour tous les âges.", "Manège doux pour familles avec enfants." };
             string[] mediumDesc = { "Attraction grand public avec quelques sensations.", "Coaster équilibré entre plaisir et accessibilité.", "Attraction polyvalente pour tout public." };
             string[] hardDesc   = { "Attraction à sensations fortes pour amateurs.", "Coaster intense nécessitant une expertise technique.", "Attraction de haute performance." };
-            string[] expertDesc = { "Chef-d'œuvre technique de renommée mondiale.", "Coaster record-breaking d'exception.", "Attraction iconique destinée à marquer l'histoire." };
+            string[] expertDesc = { "Chef-d'œuvre technique de renommée mondiale.", "Coaster record d'exception.", "Attraction iconique destinée à marquer l'histoire." };
 
-            return difficulty switch
+            string[] pool = difficulty switch
             {
-                ContractDifficulty.Easy   => easyDesc[UnityEngine.Random.Range(0, easyDesc.Length)],
-                ContractDifficulty.Medium => mediumDesc[UnityEngine.Random.Range(0, mediumDesc.Length)],
-                ContractDifficulty.Hard   => hardDesc[UnityEngine.Random.Range(0, hardDesc.Length)],
-                ContractDifficulty.Expert => expertDesc[UnityEngine.Random.Range(0, expertDesc.Length)],
-                _ => ""
+                ContractDifficulty.Easy   => easyDesc,
+                ContractDifficulty.Medium => mediumDesc,
+                ContractDifficulty.Hard   => hardDesc,
+                _                         => expertDesc
             };
+            return pool[UnityEngine.Random.Range(0, pool.Length)];
+        }
+
+        /// <summary>Nom français d'une difficulté</summary>
+        public static string GetDifficultyName(ContractDifficulty d) => d switch
+        {
+            ContractDifficulty.Easy   => "Facile",
+            ContractDifficulty.Medium => "Moyen",
+            ContractDifficulty.Hard   => "Difficile",
+            _                         => "Expert"
+        };
+
+        // ===================================================================
+        // SÉRIALISATION
+        // ===================================================================
+
+        public ContractSaveData GetSaveData() => new ContractSaveData
+        {
+            availableContracts = new List<Contract>(availableContracts),
+            activeContracts    = new List<Contract>(activeContracts),
+            completedContracts = new List<Contract>(completedContracts),
+            nextContractId     = nextContractId
+        };
+
+        public void LoadFromSaveData(ContractSaveData data)
+        {
+            availableContracts = new List<Contract>(data.availableContracts);
+            activeContracts    = new List<Contract>(data.activeContracts);
+            completedContracts = new List<Contract>(data.completedContracts);
+            nextContractId     = data.nextContractId;
         }
 
         // ===================================================================
@@ -565,9 +544,8 @@ namespace CoasterInc.Systems
 #if UNITY_EDITOR
         [ContextMenu("Forcer génération contrats")]
         private void DebugGenerate() => GenerateMonthlyContracts(
-            CoasterInc.Core.TimeManager.Instance?.CurrentYear ?? 1950,
-            CoasterInc.Core.TimeManager.Instance?.CurrentMonth ?? 1
-        );
+            GameManager.Time?.CurrentYear ?? GameConstants.STARTING_YEAR,
+            GameManager.Time?.CurrentMonth ?? 1);
 
         [ContextMenu("Accepter premier contrat")]
         private void DebugAcceptFirst()
@@ -609,6 +587,7 @@ namespace CoasterInc.Systems
         [Header("Finances")]
         public float budget;
         public float advancePayment;
+        public float finalPayment;
 
         [Header("Délais")]
         public int durationMonths;
@@ -621,6 +600,10 @@ namespace CoasterInc.Systems
 
         [Header("Récompenses")]
         public float reputationReward;
+
+        [Header("Résultat")]
+        public float deliveredQuality;
+        public string failureReason;
 
         [Header("Métadonnées")]
         public int creationYear;
@@ -644,11 +627,14 @@ namespace CoasterInc.Systems
     }
 
     /// <summary>
-    /// Données de livraison fournies par le joueur pour évaluer un contrat
+    /// Coaster livré au client, évalué par rapport au contrat
     /// </summary>
     [Serializable]
     public struct ContractDelivery
     {
+        [Tooltip("Type du coaster livré")]
+        public CoasterType coasterType;
+
         [Tooltip("Vitesse maximale du coaster livré (km/h)")]
         public float maxSpeed;
 
@@ -658,8 +644,21 @@ namespace CoasterInc.Systems
         [Tooltip("Nombre d'inversions du coaster livré")]
         public int inversions;
 
-        [Tooltip("Score de qualité global entre 0 et 1 (influence les bonus)")]
+        [Tooltip("Score de qualité global entre 0 et 1 (primes et réputation)")]
         [Range(0f, 1f)]
         public float qualityScore;
+
+        [Tooltip("Le coaster utilise une technologie brevetée par le joueur")]
+        public bool usesActivePatent;
+    }
+
+    /// <summary>Données de sauvegarde du ContractSystem</summary>
+    [Serializable]
+    public class ContractSaveData
+    {
+        public List<Contract> availableContracts = new List<Contract>();
+        public List<Contract> activeContracts    = new List<Contract>();
+        public List<Contract> completedContracts = new List<Contract>();
+        public int nextContractId = 1;
     }
 }

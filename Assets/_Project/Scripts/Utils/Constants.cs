@@ -259,6 +259,61 @@ namespace CoasterInc
         public const float PATENT_REPUTATION_BONUS = 15f;
 
         // ===================================================================
+        // ÉQUILIBRAGE DU PROTOTYPE (étapes 1 à 3, décembre 2026)
+        // ===================================================================
+
+        /// <summary>Inflation annuelle appliquée aux prix (budgets, coûts, salaires)</summary>
+        public const float ANNUAL_INFLATION = 0.02f;
+
+        /// <summary>Frais de bureau mensuels de départ (€ de 1950, inflatés ensuite)</summary>
+        public const float OFFICE_BASE_MONTHLY_COST = 2500f;
+
+        /// <summary>Taux d'agios mensuels appliqués quand la trésorerie est négative</summary>
+        public const float OVERDRAFT_MONTHLY_RATE = 0.01f;
+
+        /// <summary>Nombre de mois consécutifs à découvert avant la faillite</summary>
+        public const int BANKRUPTCY_MONTHS_IN_DEBT = 6;
+
+        /// <summary>Découvert maximal (€ de 1950) : en dessous, faillite immédiate</summary>
+        public const float BANKRUPTCY_DEBT_LIMIT = 100000f;
+
+        /// <summary>Nombre maximum de contrats proposés simultanément</summary>
+        public const int MAX_AVAILABLE_CONTRACTS = 6;
+
+        /// <summary>Nombre maximum de contrats acceptés simultanément</summary>
+        public const int MAX_ACTIVE_CONTRACTS = 3;
+
+        /// <summary>Part du budget versée à la signature</summary>
+        public const float CONTRACT_ADVANCE_RATE = 0.3f;
+
+        /// <summary>Durée de validité d'une offre non acceptée (mois)</summary>
+        public const int CONTRACT_VALIDITY_MONTHS = 2;
+
+        /// <summary>Qualité à partir de laquelle le client verse une prime</summary>
+        public const float QUALITY_BONUS_THRESHOLD = 0.8f;
+
+        /// <summary>Prime versée en cas de qualité élevée (% du budget)</summary>
+        public const float QUALITY_BONUS_RATE = 0.1f;
+
+        /// <summary>Qualité à partir de laquelle une livraison est « exceptionnelle »</summary>
+        public const float QUALITY_EXCEPTIONAL_THRESHOLD = 0.9f;
+
+        /// <summary>Nombre de projets de construction menés en parallèle</summary>
+        public const int MAX_CONCURRENT_PROJECTS = 2;
+
+        /// <summary>Vitesse moyenne d'un tour, en part de la vitesse maximale</summary>
+        public const float AVERAGE_SPEED_RATIO = 0.55f;
+
+        /// <summary>Temps fixe d'un cycle hors circuit (gare, lift) en secondes</summary>
+        public const float STATION_CYCLE_SECONDS = 45f;
+
+        /// <summary>Surcoût de recherche par année d'avance sur l'histoire</summary>
+        public const float EARLY_RESEARCH_COST_PER_YEAR = 0.1f;
+
+        /// <summary>Nombre d'années après lesquelles une innovation n'en est plus une</summary>
+        public const int INNOVATION_DECAY_YEARS = 15;
+
+        // ===================================================================
         // UI & FEEDBACK
         // ===================================================================
         

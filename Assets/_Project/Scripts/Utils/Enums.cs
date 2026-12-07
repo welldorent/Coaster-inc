@@ -99,7 +99,8 @@ namespace CoasterInc
         Lost,            // Perdu au profit d'un concurrent
         InProgress,      // En cours de réalisation
         Completed,       // Terminé avec succès
-        Failed           // Échoué
+        Failed,          // Échoué
+        Expired          // Offre non acceptée à temps
     }
 
     /// <summary>

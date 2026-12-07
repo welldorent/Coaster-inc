@@ -1,19 +1,24 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using System;
+using CoasterInc.Systems;
 
 namespace CoasterInc.Core
 {
     /// <summary>
-    /// Manager principal du jeu - Pattern Singleton
-    /// Orchestre tous les autres managers et gère l'état global
-    /// Point d'entrée central pour accéder aux systèmes du jeu
+    /// Manager principal du jeu - Pattern Singleton.
+    /// Orchestre tous les autres managers et gère l'état global.
+    ///
+    /// C'est lui qui distribue le tick mensuel du TimeManager à chaque système,
+    /// dans un ordre fixe et documenté (voir HandleMonthPassed). Les systèmes
+    /// ne s'abonnent donc plus eux-mêmes au temps.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
         // ===================================================================
         // SINGLETON
         // ===================================================================
-        
+
         private static GameManager _instance;
         public static GameManager Instance
         {
@@ -21,8 +26,8 @@ namespace CoasterInc.Core
             {
                 if (_instance == null)
                 {
-                    _instance = FindFirstObjectByType<GameManager>();
-                    
+                    _instance = FindAnyObjectByType<GameManager>();
+
                     if (_instance == null)
                     {
                         GameObject go = new GameObject("GameManager");
@@ -36,42 +41,48 @@ namespace CoasterInc.Core
         // ===================================================================
         // RÉFÉRENCES AUX MANAGERS
         // ===================================================================
-        
+
         [Header("=== MANAGERS ===")]
-        
+
         [SerializeField] private FinanceManager    financeManager;
         [SerializeField] private TimeManager       timeManager;
         [SerializeField] private ReputationManager reputationManager;
 
         [Header("=== SYSTEMS ===")]
 
-        [SerializeField] private CoasterInc.Systems.ContractSystem contractSystem;
+        [SerializeField] private ContractSystem    contractSystem;
+        [SerializeField] private TechnologyManager technologyManager;
+        [SerializeField] private CoasterManager    coasterManager;
 
         // Accesseurs publics statiques
-        public static FinanceManager    Finance    => Instance.financeManager;
-        public static TimeManager       Time       => Instance.timeManager;
-        public static ReputationManager Reputation => Instance.reputationManager;
-        public static CoasterInc.Systems.ContractSystem Contracts => Instance.contractSystem;
+        public static FinanceManager    Finance      => Instance.financeManager;
+        public static TimeManager       Time         => Instance.timeManager;   // ⚠️ masque UnityEngine.Time ici
+        public static ReputationManager Reputation   => Instance.reputationManager;
+        public static ContractSystem    Contracts    => Instance.contractSystem;
+        public static TechnologyManager Technologies => Instance.technologyManager;
+        public static CoasterManager    Coasters     => Instance.coasterManager;
 
         // ===================================================================
         // ÉTAT DU JEU
         // ===================================================================
-        
+
         [Header("=== ÉTAT DU JEU ===")]
-        
+
         [SerializeField] private GameDifficulty gameDifficulty = GameDifficulty.Normal;
         [SerializeField] private bool isPaused = false;
-        
+        [SerializeField] private bool isGameOver = false;
+
         private bool isInitialized = false;
-        
+
         public GameDifficulty Difficulty    => gameDifficulty;
         public bool           IsPaused      => isPaused;
         public bool           IsInitialized => isInitialized;
+        public bool           IsGameOver    => isGameOver;
 
         // ===================================================================
         // ÉVÉNEMENTS
         // ===================================================================
-        
+
         public event Action OnGamePaused;
         public event Action OnGameResumed;
         public event Action OnNewGameStarted;
@@ -79,10 +90,16 @@ namespace CoasterInc.Core
         public event Action OnBeforeSave;
         public event Action OnAfterSave;
 
+        /// <summary>Déclenché après que TOUS les systèmes ont traité le mois (idéal pour rafraîchir l'UI)</summary>
+        public event Action<int, int> OnMonthProcessed;
+
+        /// <summary>Fin de partie (faillite, fin de la chronologie) avec un message</summary>
+        public event Action<string> OnGameOver;
+
         // ===================================================================
         // LIFECYCLE UNITY
         // ===================================================================
-        
+
         private void Awake()
         {
             if (_instance != null && _instance != this)
@@ -90,49 +107,73 @@ namespace CoasterInc.Core
                 Destroy(gameObject);
                 return;
             }
-            
+
             _instance = this;
             DontDestroyOnLoad(gameObject);
-            
+
             InitializeManagerReferences();
-            
+            WireEvents();
+
             if (GameConstants.DEBUG_MODE)
                 Debug.Log("[GameManager] Singleton créé et persistant entre les scènes");
         }
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
+            // Échap (clavier) ou bouton retour (Android, remonté comme Échap par l'Input System)
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
                 TogglePause();
         }
 
         private void OnDestroy()
         {
-            if (_instance == this)
-                _instance = null;
+            if (_instance != this) return;
+            UnwireEvents();
+            _instance = null;
         }
 
         // ===================================================================
         // INITIALISATION
         // ===================================================================
-        
+
         private void InitializeManagerReferences()
         {
-            if (financeManager == null)
-                financeManager = GetComponentInChildren<FinanceManager>()
-                                 ?? gameObject.AddComponent<FinanceManager>();
+            // (pas d'opérateur ??= : il ignore le « faux null » des objets Unity)
+            Ensure(ref financeManager);
+            Ensure(ref timeManager);
+            Ensure(ref reputationManager);
+            Ensure(ref contractSystem);
+            Ensure(ref technologyManager);
+            Ensure(ref coasterManager);
+        }
 
-            if (timeManager == null)
-                timeManager = GetComponentInChildren<TimeManager>()
-                              ?? gameObject.AddComponent<TimeManager>();
+        private void Ensure<T>(ref T field) where T : Component
+        {
+            if (field != null) return;
+            field = GetComponentInChildren<T>();
+            if (field == null) field = gameObject.AddComponent<T>();
+        }
 
-            if (reputationManager == null)
-                reputationManager = GetComponentInChildren<ReputationManager>()
-                                    ?? gameObject.AddComponent<ReputationManager>();
+        /// <summary>Abonnements centralisés (une seule fois, sans dépendre de l'ordre d'Awake)</summary>
+        private void WireEvents()
+        {
+            timeManager.OnMonthPassed      += HandleMonthPassed;
+            timeManager.OnYearPassed       += HandleYearPassed;
+            timeManager.OnTimeSpeedChanged += HandleTimeSpeedChanged;
+            financeManager.OnBankruptcy    += HandleBankruptcy;
+        }
 
-            if (contractSystem == null)
-                contractSystem = GetComponentInChildren<CoasterInc.Systems.ContractSystem>()
-                                 ?? gameObject.AddComponent<CoasterInc.Systems.ContractSystem>();
+        private void UnwireEvents()
+        {
+            if (timeManager != null)
+            {
+                timeManager.OnMonthPassed      -= HandleMonthPassed;
+                timeManager.OnYearPassed       -= HandleYearPassed;
+                timeManager.OnTimeSpeedChanged -= HandleTimeSpeedChanged;
+            }
+            if (financeManager != null)
+                financeManager.OnBankruptcy -= HandleBankruptcy;
         }
 
         private void InitializeAllManagers()
@@ -140,33 +181,95 @@ namespace CoasterInc.Core
             if (GameConstants.DEBUG_MODE)
                 Debug.Log("[GameManager] Initialisation de tous les managers...");
 
-            // Ordre important : Time en premier (les autres s'y abonnent dans OnEnable)
-            financeManager?.Initialize();
-            timeManager?.Initialize();
-            reputationManager?.Initialize();
-            contractSystem?.Initialize();
-            
+            // Ordre : le temps d'abord (date de départ), la technologie avant les contrats
+            // (les contrats regardent ce que le joueur sait construire).
+            timeManager.Initialize();
+            financeManager.Initialize();
+            reputationManager.Initialize();
+            technologyManager.Initialize();
+            coasterManager.Initialize();
+            contractSystem.Initialize();
+
             isInitialized = true;
-            
+
             if (GameConstants.DEBUG_MODE)
                 Debug.Log("[GameManager] Tous les managers initialisés avec succès");
         }
 
         // ===================================================================
+        // TICKS DE TEMPS (ordre fixe)
+        // ===================================================================
+
+        /// <summary>
+        /// Tick mensuel distribué dans cet ordre :
+        /// 1. Production (les coasters terminés sont livrés AVANT le contrôle des délais)
+        /// 2. Recherche
+        /// 3. Contrats (expiration, délais, nouvelles offres)
+        /// 4. Finances (frais fixes, prêts, agios, faillite)
+        /// 5. Réputation (modificateurs temporaires)
+        /// </summary>
+        private void HandleMonthPassed(int year, int month)
+        {
+            if (!isInitialized || isGameOver) return;
+
+            coasterManager.OnMonthTick(year, month);
+            technologyManager.OnMonthTick(year, month);
+            contractSystem.OnMonthTick(year, month);
+            financeManager.OnMonthTick(year, month);
+            reputationManager.OnMonthTick(year, month);
+
+            OnMonthProcessed?.Invoke(year, month);
+
+            if (year >= GameConstants.ENDING_YEAR && month == 12)
+                TriggerGameOver($"Fin de la chronologie : votre carrière s'achève en {GameConstants.ENDING_YEAR}.");
+        }
+
+        private void HandleYearPassed(int year)
+        {
+            if (!isInitialized || isGameOver) return;
+            reputationManager.OnYearTick(year);
+        }
+
+        private void HandleTimeSpeedChanged(float speed, bool paused)
+        {
+            // Garde GameManager.IsPaused synchronisé, quelle que soit l'origine de la pause
+            if (paused == isPaused) return;
+            isPaused = paused;
+            if (paused) OnGamePaused?.Invoke();
+            else        OnGameResumed?.Invoke();
+        }
+
+        private void HandleBankruptcy()
+        {
+            TriggerGameOver("Faillite : la banque a fermé vos comptes après un découvert prolongé.");
+        }
+
+        private void TriggerGameOver(string message)
+        {
+            if (isGameOver) return;
+            isGameOver = true;
+            SetPause(true);
+            OnGameOver?.Invoke(message);
+            Debug.Log($"[GameManager] Fin de partie — {message}");
+        }
+
+        // ===================================================================
         // GESTION DE PARTIE
         // ===================================================================
-        
+
         public void StartNewGame(GameDifficulty difficulty = GameDifficulty.Normal)
         {
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[GameManager] Démarrage d'une nouvelle partie (Difficulté: {difficulty})");
-            
+
             gameDifficulty = difficulty;
-            ResetAllManagers();
+            isGameOver = false;
+            isInitialized = false;
             InitializeAllManagers();
             ApplyDifficultyModifiers();
+            SetPause(false);
             OnNewGameStarted?.Invoke();
-            
+
             if (GameConstants.DEBUG_MODE)
                 Debug.Log("[GameManager] Nouvelle partie démarrée avec succès");
         }
@@ -175,8 +278,8 @@ namespace CoasterInc.Core
         {
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[GameManager] Chargement depuis le slot: {saveSlot}");
-            
-            // TODO: Implémenter le système de sauvegarde
+
+            // TODO (étape 4) : SaveManager — agréger les GetSaveData() de chaque manager
             InitializeAllManagers();
             OnGameLoaded?.Invoke();
         }
@@ -188,22 +291,13 @@ namespace CoasterInc.Core
                 Debug.LogWarning("[GameManager] Impossible de sauvegarder : jeu non initialisé");
                 return;
             }
-            
+
             OnBeforeSave?.Invoke();
-            // TODO: Implémenter le système de sauvegarde
+            // TODO (étape 4) : SaveManager — écrire les GetSaveData() de chaque manager en JSON
             OnAfterSave?.Invoke();
-            
+
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[GameManager] Partie sauvegardée dans le slot: {saveSlot}");
-        }
-
-        private void ResetAllManagers()
-        {
-            financeManager?.Reset();
-            timeManager?.Reset();
-            reputationManager?.Reset();
-            contractSystem?.Reset();
-            isInitialized = false;
         }
 
         private void ApplyDifficultyModifiers()
@@ -211,42 +305,48 @@ namespace CoasterInc.Core
             switch (gameDifficulty)
             {
                 case GameDifficulty.Easy:
-                    financeManager.AddMoney(GameConstants.STARTING_MONEY * 0.5f);
+                    financeManager.AddMoney(GameConstants.STARTING_MONEY * 0.5f, "Bonus de difficulté");
                     break;
                 case GameDifficulty.Hard:
-                    financeManager.RemoveMoney(GameConstants.STARTING_MONEY * 0.3f);
+                    financeManager.RemoveMoney(GameConstants.STARTING_MONEY * 0.3f, "Malus de difficulté");
                     break;
                 case GameDifficulty.Expert:
-                    financeManager.RemoveMoney(GameConstants.STARTING_MONEY * 0.5f);
+                    financeManager.RemoveMoney(GameConstants.STARTING_MONEY * 0.5f, "Malus de difficulté");
                     break;
             }
         }
 
         // ===================================================================
-        // PAUSE & VITESSE
+        // PAUSE & VITESSE (point d'entrée unique)
         // ===================================================================
-        
+
         public void TogglePause() => SetPause(!isPaused);
 
+        /// <summary>
+        /// Met le jeu en pause ou le reprend. Seul le temps du jeu s'arrête :
+        /// l'interface reste animée et utilisable (Time.timeScale n'est plus modifié).
+        /// </summary>
         public void SetPause(bool pause)
         {
-            isPaused = pause;
+            if (!pause && isGameOver) return;   // pas de reprise après une fin de partie
 
-            // Pause Unity (animations etc.) + pause du TimeManager
-            UnityEngine.Time.timeScale = pause ? 0f : 1f;
-            timeManager?.SetPaused(pause);
-
-            if (pause) OnGamePaused?.Invoke();
-            else       OnGameResumed?.Invoke();
+            timeManager.SetPaused(pause);       // déclenche HandleTimeSpeedChanged → isPaused + événements
 
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[GameManager] {(pause ? "Pause" : "Reprise")}");
         }
 
+        /// <summary>Change la vitesse du temps (1, 2 ou 3) et reprend le jeu</summary>
+        public void SetSpeed(float speed)
+        {
+            timeManager.SetTimeSpeed(speed);
+            SetPause(false);
+        }
+
         // ===================================================================
         // UTILITAIRES
         // ===================================================================
-        
+
         public void QuitGame()
         {
             SaveGame("autosave");
@@ -276,7 +376,7 @@ namespace CoasterInc.Core
         private void DebugStartNewGame() => StartNewGame(GameDifficulty.Normal);
 
         [ContextMenu("Ajouter 100k€")]
-        private void DebugAddMoney() => financeManager?.AddMoney(100000f);
+        private void DebugAddMoney() => financeManager?.AddMoney(100000f, "Debug");
 
         [ContextMenu("Avancer de 12 mois")]
         private void DebugAdvanceYear() => timeManager?.AdvanceMonths(12);

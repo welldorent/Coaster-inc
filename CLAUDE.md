@@ -3,77 +3,81 @@
 ## Le projet
 Jeu Unity de simulation d'entreprise : le joueur dirige une société de conception de montagnes russes.
 Chronologie historique de 1950 à 2030, avec conception de coasters puis gestion de parcs.
-Cible : mobile (Android d'abord), PC plus tard. Objectif : passer de l'architecture actuelle à un jeu complet jouable.
+Cible : mobile (Android d'abord, **portrait**), PC plus tard. Objectif : passer de l'architecture actuelle à un jeu complet jouable.
 Principe du cahier des charges : « une base de données avec une belle interface » (UI épurée, référence Console Tycoon).
 
 ## Documentation de référence
-- `docs/HANDOFF.md` : historique, décisions, dette technique et feuille de route (**à lire en début de tâche importante**).
+- `docs/HANDOFF.md` : historique, décisions, dette technique et feuille de route (**à lire en début de tâche importante** ; § 12 = journal des sessions).
 - `Coaster Inc - Cahier des charges.docx` (racine) : vision et spécifications du jeu.
 - `docs/GDD_Coaster_Inc_v1.1.md` (source de vérité du GDD), `docs/CHANGELOG.md`, `docs/README_GDD_Workflow.md`.
 - `Pour unity\` : notes d'architecture cible de février 2026 (structure de dossiers prévue), non à jour.
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
 ## Point de reprise (dernière session : 7 décembre 2026)
-- Fait : état des lieux, documentation à jour, projet Unity complet versionné sur GitHub (tag `reprise-2026-12-07`). **Aucun code de jeu modifié depuis avril 2026.**
-- **Question en attente pour Arnaud : écran mobile en portrait ou en paysage ?** (nécessaire pour le Canvas Scaler et l'UI)
-- Autres décisions en attente : règle quand l'argent manque (découvert, dette ou faillite).
-- Prochaine étape validée : **étape 1, stabilisation**, puis 2 (conception de coaster + livraison de contrat) et 3 (contenu + recherche). Détail dans `docs/HANDOFF.md` § 12.
+- Étapes 1 à 3 de la feuille de route **codées** sur la branche `dev/etapes-1-3` : stabilisation, conception de coaster + livraison de contrat, 5 coasters + 22 technologies + recherche. Compile sans erreur ni avertissement (vérifié avec `dotnet build`), **pas encore testé dans Unity**.
+- **À la reprise** : demander à Arnaud le résultat de son test en Play (procédure dans HANDOFF § 12). Corriger, puis fusionner `dev/etapes-1-3` dans `main` une fois validé.
+- Ensuite : étape 4 (SaveManager JSON), puis 5 (employés), 6 (vraie UI), 7 (build Android).
 
 ## Emplacements
-- Projet Unity = **repo Git** (depuis le 7 décembre 2026) : `C:\Users\avxb4\Desktop\Programation\Projets\Unity\Coaster Inc\`, remote `origin` = https://github.com/welldorent/Coaster-inc, branche `main`.
+- Projet Unity = **repo Git** : `C:\Users\avxb4\Desktop\Programation\Projets\Unity\Coaster Inc\`, remote `origin` = https://github.com/welldorent/Coaster-inc, branche principale `main`.
 - Versionné : `Assets/` (scènes, scripts, `.meta`), `Packages/`, `ProjectSettings/`, `docs/`, `Pour unity/`, `CLAUDE.md`, `README.md`, cahier des charges. Exclu (`.gitignore`) : `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Build*/`, `.csproj`/`.sln`.
 - L'ancienne copie `Git\Coaster-inc\` et ses `sync-*.bat` ont été supprimés le 07/12/2026 (tout leur contenu est dans l'historique du dépôt).
 
-## Workflow Git (décision D20)
-- **Claude Code commite et pousse lui-même** sur `main` **après chaque amélioration validée par Arnaud** (testée dans Unity), sans redemander à chaque fois.
-- Ne pas commiter du travail non validé ; ne jamais forcer un push (`--force`) ni réécrire l'historique sans accord explicite.
-- Vérifier `git status` avant de commiter : pas de fichiers parasites (builds, `Library/`), toujours le `.meta` avec son fichier.
+## Workflow Git (décision D20, précisée le 07/12/2026)
+- Le travail en cours se fait sur une branche `dev/<sujet>` (commits de sauvegarde autorisés, poussés sur GitHub).
+- **Après validation par Arnaud** (testé dans Unity), Claude Code fusionne dans `main` et pousse lui-même, sans redemander.
+- Ne jamais forcer un push (`--force`) ni réécrire l'historique sans accord explicite.
+- Vérifier `git status` avant de commiter : pas de fichiers parasites (builds, `Library/`), toujours le `.meta` avec son fichier. Les `.meta` des nouveaux fichiers n'existent qu'après qu'Unity les a importés : les commiter ensuite.
 - Messages : Conventional Commits en français, terminés par la ligne `Co-Authored-By` demandée par Claude Code.
 
 ## Environnement
-- **Unity 6000.6.8f1** (Unity 6), template **2D URP**. Mis à jour depuis 6000.2.5f1 le 7 décembre 2026.
-- Packages notables : Input System 1.20.1, URP 17.6, uGUI 2.6 (TextMeshPro inclus), **MCP for Unity** (`com.coplaydev.unity-mcp` v10) pour piloter l'éditeur depuis Claude Code.
-- Active Input Handling = **Both**.
+- **Unity 6000.6.8f1** (Unity 6), template **2D URP**.
+- Packages notables : Input System 1.20.1, URP 17.6, uGUI 2.6 (TextMeshPro inclus), **MCP for Unity** (`com.coplaydev.unity-mcp` v10) — ses outils n'étaient pas connectés à Claude Code le 07/12/2026.
+- Active Input Handling = **Both** (le code n'utilise plus l'ancien `Input`).
+- **Vérifier la compilation sans Unity** : le SDK .NET 9 est installé. Copier `Assembly-CSharp.csproj` en remplaçant les `<Compile Include>` par `Assets/_Project/Scripts/**/*.cs` (chemins absolus en `/`), puis `dotnet build`. Le `.csproj` d'origine ne liste que les fichiers connus d'Unity.
 
-## État actuel du code (vérifié le 7 décembre 2026)
-Rien n'a changé dans le code depuis le 7 avril 2026. 10 scripts, ~4 000 lignes, dans `Assets/_Project/Scripts/` :
+## État actuel du code (7 décembre 2026, branche `dev/etapes-1-3`)
+`Assets/_Project/Scripts/` :
 
-| Dossier | Script | Namespace |
+| Dossier | Script | Rôle |
 |---|---|---|
-| Core | `GameManager` (orchestrateur, accès `GameManager.Finance/Time/Reputation/Contracts`) | `CoasterInc.Core` |
-| Core | `FinanceManager`, `TimeManager`, `ReputationManager` | `CoasterInc.Core` |
-| Systems | `ContractSystem` (+ `Contract`, `ContractRequirements`, `ContractDelivery`, `ContractDifficulty`) | `CoasterInc.Systems` |
-| Data | `CoasterData`, `TechnologyData` (ScriptableObjects, **aucun asset créé**) | `CoasterInc.Data` |
-| UI | `TestGameplayUI` (UI de test) | `CoasterInc.UI` |
-| Utils | `Enums`, `Constants` (`GameConstants`…) | `CoasterInc` |
+| Core | `GameManager` | Orchestrateur. Crée les managers, **distribue le tick mensuel dans un ordre fixe**, pause unique, Échap/retour Android (Input System), fin de partie (`OnGameOver`). Accès `GameManager.Finance/Time/Reputation/Contracts/Technologies/Coasters` |
+| Core | `TimeManager` | 1950–2030, 5 s réelles par mois, vitesses ×1/×2/×3 |
+| Core | `FinanceManager` | Frais de bureau mensuels, découvert + agios, faillite, prêts, transactions à la date du jeu, sauvegarde |
+| Core | `ReputationManager` | 0–100, six niveaux, décroissance annuelle |
+| Systems | `ContractSystem` | Contrats calés sur la technologie réelle de l'époque, budget = coût estimé × marge, primes qualité/brevet, sauvegarde |
+| Systems | `CalculationSystem` (statique) + `CoasterDesign`, `CoasterStats` | Formules : coût, délai, plaisir, innovation, qualité, capacité ; niveau technologique d'une époque |
+| Managers | `TechnologyManager` | Recherche (une à la fois, payée au lancement), surcoût si en avance sur l'histoire, brevets |
+| Managers | `CoasterManager` | Projets de construction (payés au mois), livraison automatique du contrat à la fin |
+| Data | `CoasterData`, `TechnologyData` (ScriptableObjects), `GameDatabase` (statique) | `GameDatabase` lit `Assets/_Project/Resources/Data/coasters.json` et `technologies.json` et crée les ScriptableObjects en mémoire |
+| UI | `UIFactory`, `TestGameplayUI` | UI prototype construite en code (portrait 1080×1920) : onglets Contrats / Atelier / Recherche / Journal ; désactive l'ancien Canvas de la scène |
+| Utils | `Enums`, `Constants` | `GameConstants` (section « Équilibrage du prototype ») |
 
-- Dossiers vides : `Scripts/Managers`, `Scripts/Save`, `_Project/Scenes`, `_Project/Prefabs`, `_Project/ScriptableObjects`, `_Project/StreamingAssets`.
-- **Scène de test = `Assets/Scenes/SampleScene.unity`** (seule scène du build) : GameObject `GameManager`, Canvas (TextDate, TextMoney, TextReputation, TextRepLevel, TextLog, ContractList, BtnPause, BtnSpeed1/2/3), GameObject `UI` avec `TestGameplayUI`, qui lance `StartNewGame(Normal)` dans `Start()`.
-- Boucle actuelle : le temps avance (5 s réelles par mois), la réputation évolue, les contrats se génèrent et s'acceptent (avance de 30 %). **Aucun contrat ne peut réussir** : rien n'appelle `ContractSystem.DeliverContract`.
-- Lacunes principales (détail dans HANDOFF § 10) : `FinanceManager` et `ContractSystem` sans `GetSaveData/LoadFromSaveData` ; `ProcessMonthlyFinances()` jamais appelé ; transactions datées avec `DateTime.Now` ; `Input.GetKeyDown` legacy dans `GameManager.Update` ; deux pauses non synchronisées (Échap → `GameManager.SetPause`, bouton → `TimeManager.TogglePause`) ; `ContractList` sans Layout Group ; Canvas Scaler en taille de pixel constante (800×600), pas adapté au mobile.
+- Namespaces : `CoasterInc.Core` (Core), `CoasterInc.Systems` (Systems **et** Managers), `CoasterInc.Data`, `CoasterInc.UI`, `CoasterInc` (Utils).
+- **Ordre du tick mensuel** (`GameManager.HandleMonthPassed`) : production → recherche → contrats → finances → réputation, puis `OnMonthProcessed` (rafraîchissement UI). Les systèmes ne s'abonnent plus eux-mêmes au temps.
+- Scène de test : `Assets/Scenes/SampleScene.unity` (GameObject `GameManager` + GameObject `UI` avec `TestGameplayUI`). L'ancien Canvas posé à la main est désactivé au lancement ; il peut être supprimé.
+- Reste à faire côté données : `SaveManager` (étape 4) ; `GameManager.SaveGame/LoadGame` sont encore des TODO. Tous les managers ont déjà `GetSaveData/LoadFromSaveData`.
 
 ## Conventions de code
-- Namespaces : `CoasterInc.Core` (managers centraux), `CoasterInc.Systems` (systèmes de gameplay), `CoasterInc.Data` (ScriptableObjects), `CoasterInc.UI` (interface), `CoasterInc` (enums et constantes globales).
-- Tous les managers et systèmes sont des singletons avec `Initialize()`, `Reset()`, `GetSaveData()`, `LoadFromSaveData()` (+ classe `[Serializable] XData` dans le même fichier). Ils sont créés par `GameManager` sur son GameObject.
-- Communication par `event Action<…>` ; `TimeManager.OnMonthPassed` est le tick de gameplay principal.
-- Architecture de type MVC : données (ScriptableObjects), logique (Managers/Systems), UI (couche séparée).
-- Équilibrage : aucune valeur magique dans la logique, tout dans `GameConstants`.
+- Tous les managers et systèmes sont des singletons avec `Initialize()`, `Reset()`, `GetSaveData()`, `LoadFromSaveData()` (+ classe `[Serializable] XData` dans le même fichier). Ils sont créés par `GameManager` sur son GameObject ; un doublon détruit le composant (`Destroy(this)`), pas le GameObject.
+- Temps : exposer `OnMonthTick(year, month)` (et `OnYearTick` si besoin), appelés par `GameManager`. Pas d'abonnement direct au `TimeManager` dans les systèmes.
+- Communication par `event Action<…>`. Les singletons utilisent `FindAnyObjectByType` (`FindFirstObjectByType` est obsolète dans Unity 6.6).
+- Données de jeu : JSON dans `Resources/Data/` (identifiants texte, références par `id`), converties en ScriptableObjects par `GameDatabase`. Ajouter un champ = l'ajouter au ScriptableObject, à la classe JSON de `GameDatabase` et à la conversion.
+- Prix en « € de 1950 » dans les données, multipliés par `CalculationSystem.Inflation(year)` (2 %/an).
+- Équilibrage : pas de valeur magique dans la logique, tout dans `GameConstants` (les paramètres de formules propres à un système sont des `const` nommées en tête de fichier).
 - Logs : `if (GameConstants.DEBUG_MODE) Debug.Log("[NomDuScript] …")` ; outils de test via `[ContextMenu]` sous `#if UNITY_EDITOR`.
-- TextMeshPro partout : toujours `TMPro.TMP_Text`, jamais `UnityEngine.UI.Text`.
-- `FindFirstObjectByType`, jamais `FindObjectOfType`. Dans `GameManager`, écrire `UnityEngine.Time` (car `GameManager.Time` = `TimeManager`).
-- Nouveau code : Input System (`UnityEngine.InputSystem`), pas l'API `Input.*`.
+- TextMeshPro partout (`TMP_Text` / `TextMeshProUGUI`). Éviter les symboles absents de la police par défaut LiberationSans (≥, ✓, emojis…).
+- Dans `GameManager`, écrire `UnityEngine.Time` (car `GameManager.Time` = `TimeManager`). Ne pas utiliser `??` / `??=` sur des objets Unity (faux null).
+- Input : `UnityEngine.InputSystem` uniquement.
 - Commentaires, logs et textes en **français** ; identifiants en anglais.
-- Commits : Conventional Commits en français (`feat(contracts): …`, `fix(…)`, `docs(…)`).
-- Développer les systèmes un par un et les valider dans la scène de test avant de passer au suivant.
 
 ## Travailler avec Arnaud
-- Tout en français. Proposer une prochaine étape claire et justifiée, puis agir.
-- Indiquer le chemin exact de chaque fichier, s'il remplace l'ancien, et **toutes les manipulations à faire dans l'éditeur Unity, pas à pas** (sauf si faites via MCP for Unity).
+- Tout en français. Proposer une prochaine étape claire et justifiée, puis agir. Il laisse Claude libre des choix techniques mais veut un résultat jouable vite.
+- Indiquer le chemin exact de chaque fichier, s'il remplace l'ancien, et **toutes les manipulations à faire dans l'éditeur Unity, pas à pas**.
 - Commandes PowerShell avec les vrais chemins, entre guillemets (le dossier contient un espace).
-- Une fois l'étape validée par Arnaud : commit + push par Claude Code (voir Workflow Git).
+- Il a activé la dictée vocale de Claude Code : ses messages peuvent contenir des erreurs de transcription.
 
 ## Pièges connus
-- `Input.GetKeyDown(...)` (ancien Input) en conflit avec le package Input System : Project Settings → Player → Other Settings → Active Input Handling → **Both** (déjà réglé localement). Correctif durable : migrer vers Input System.
 - Fins de ligne : `.gitattributes` normalise (`text=auto`) ; les avertissements « LF will be replaced by CRLF » sont sans gravité.
 - Fermer un `.docx` dans Word avant de commiter (sinon un fichier temporaire `~$…` existe ; il est ignoré).
-- Boutons UI non cliquables si un Panel est dessiné par-dessus : dans la Hierarchy, plus bas = au-dessus.
+- Les fichiers ajoutés hors de l'éditeur ne sont importés (et leurs `.meta` créés) qu'au retour du focus sur Unity.

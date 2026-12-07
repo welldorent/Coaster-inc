@@ -11,7 +11,20 @@ namespace CoasterInc.Data
     public class TechnologyData : ScriptableObject
     {
         [Header("=== INFORMATIONS GÉNÉRALES ===")]
-        
+
+        [Tooltip("Identifiant unique (utilisé par les fichiers JSON et les sauvegardes)")]
+        public string id = "";
+
+        [Tooltip("Option à cocher lors de la conception (élément, thème…) ; sinon appliquée automatiquement")]
+        public bool isOptional = false;
+
+        [Tooltip("Débloquée gratuitement en début de partie")]
+        public bool unlockedAtStart = false;
+
+        [Tooltip("Nombre d'inversions supplémentaires permises par cette technologie")]
+        [Range(0, 7)]
+        public int inversionsBonus = 0;
+
         [Tooltip("Nom de la technologie")]
         public string technologyName = "Nouvelle Technologie";
         
