@@ -5,7 +5,7 @@
       "description": "Le grand classique : charpente en bois, bosses et virages. Bon marché mais limité en vitesse, sans inversion.",
       "requiredTechnologies": [], "recommendedTechnologies": ["airtime_1", "airtime_2", "theming"], "incompatibleTechnologies": [],
       "maxSpeed": 70, "minTrackLength": 200, "maxTrackLength": 1500, "maxInversions": 0,
-      "baseProductionCost": 12000, "costPerMeter": 25, "costPerInversion": 0, "baseBuildMonths": 2,
+      "baseProductionCost": 12000, "costPerMeter": 25, "costPerInversion": 0, "baseBuildMonths": 2, "idealSensationShare": 0.7,
       "maintenanceRate": 0.1, "baseInnovation": 20, "numberOfTrains": 2, "maxCapacityPerTrain": 24,
       "thrillLevel": 5, "excitementLevel": 6, "fearLevel": 4
     },
@@ -14,7 +14,7 @@
       "description": "Petits wagons de 4 places, virages en épingle à cheveux. Rapide à construire, idéale pour les fêtes foraines.",
       "requiredTechnologies": ["steel_compact"], "recommendedTechnologies": ["block_system", "theming"], "incompatibleTechnologies": [],
       "maxSpeed": 50, "minTrackLength": 250, "maxTrackLength": 500, "maxInversions": 0,
-      "baseProductionCost": 8000, "costPerMeter": 30, "costPerInversion": 0, "baseBuildMonths": 1,
+      "baseProductionCost": 8000, "costPerMeter": 30, "costPerInversion": 0, "baseBuildMonths": 1, "idealSensationShare": 0.65,
       "maintenanceRate": 0.08, "baseInnovation": 40, "numberOfTrains": 6, "maxCapacityPerTrain": 4,
       "thrillLevel": 4, "excitementLevel": 6, "fearLevel": 3
     },
@@ -23,7 +23,7 @@
       "description": "Rails tubulaires en acier : plus rapide, plus long, et capable d'inversions avec les bonnes technologies.",
       "requiredTechnologies": ["tubular_steel"], "recommendedTechnologies": ["vertical_loop", "corkscrew", "pu_wheels", "airtime_2"], "incompatibleTechnologies": [],
       "maxSpeed": 85, "minTrackLength": 300, "maxTrackLength": 2000, "maxInversions": 7,
-      "baseProductionCost": 20000, "costPerMeter": 40, "costPerInversion": 8000, "baseBuildMonths": 3,
+      "baseProductionCost": 20000, "costPerMeter": 40, "costPerInversion": 8000, "baseBuildMonths": 3, "idealSensationShare": 0.5,
       "maintenanceRate": 0.08, "baseInnovation": 50, "numberOfTrains": 2, "maxCapacityPerTrain": 28,
       "thrillLevel": 7, "excitementLevel": 7, "fearLevel": 5
     },
@@ -32,7 +32,7 @@
       "description": "Le train est suspendu sous le rail, les jambes dans le vide. Spectaculaire avec des inversions.",
       "requiredTechnologies": ["inverted_train"], "recommendedTechnologies": ["cobra_roll", "vertical_loop", "corkscrew"], "incompatibleTechnologies": ["airtime_2", "airtime_3"],
       "maxSpeed": 90, "minTrackLength": 500, "maxTrackLength": 1500, "maxInversions": 7,
-      "baseProductionCost": 45000, "costPerMeter": 60, "costPerInversion": 10000, "baseBuildMonths": 4,
+      "baseProductionCost": 45000, "costPerMeter": 60, "costPerInversion": 10000, "baseBuildMonths": 4, "idealSensationShare": 0.4,
       "maintenanceRate": 0.09, "baseInnovation": 70, "numberOfTrains": 2, "maxCapacityPerTrain": 32,
       "thrillLevel": 8, "excitementLevel": 8, "fearLevel": 7
     },
@@ -41,7 +41,7 @@
       "description": "Pas de lift : le train est catapulté depuis la gare. Les vitesses les plus élevées du jeu.",
       "requiredTechnologies": ["lim_launch"], "recommendedTechnologies": ["hydraulic_launch", "magnetic_brakes", "airtime_3"], "incompatibleTechnologies": [],
       "maxSpeed": 100, "minTrackLength": 300, "maxTrackLength": 1500, "maxInversions": 5,
-      "baseProductionCost": 60000, "costPerMeter": 60, "costPerInversion": 10000, "baseBuildMonths": 4,
+      "baseProductionCost": 60000, "costPerMeter": 60, "costPerInversion": 10000, "baseBuildMonths": 4, "idealSensationShare": 0.3,
       "maintenanceRate": 0.1, "baseInnovation": 75, "numberOfTrains": 2, "maxCapacityPerTrain": 20,
       "thrillLevel": 9, "excitementLevel": 8, "fearLevel": 7
     }

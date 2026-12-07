@@ -24,6 +24,9 @@ namespace CoasterInc.Systems
         [Tooltip("Nombre d'inversions")]
         public int inversions = 0;
 
+        [Tooltip("Priorité de l'équipe pendant la construction")]
+        public ProjectFocus focus = ProjectFocus.Balanced;
+
         [Tooltip("Technologies optionnelles cochées (éléments, thème…)")]
         public List<string> optionTechIds = new List<string>();
 
@@ -34,6 +37,7 @@ namespace CoasterInc.Systems
             trackLength  = trackLength,
             maxSpeed     = maxSpeed,
             inversions   = inversions,
+            focus        = focus,
             optionTechIds = new List<string>(optionTechIds)
         };
     }

@@ -20,17 +20,42 @@ namespace CoasterInc.UI
 
         public static readonly Vector2 REFERENCE_RESOLUTION = new Vector2(1080f, 1920f);
 
-        public static readonly Color Background = new Color32(0x14, 0x1B, 0x2D, 0xFF);
-        public static readonly Color Surface    = new Color32(0x1F, 0x29, 0x40, 0xFF);
-        public static readonly Color SurfaceAlt = new Color32(0x2A, 0x36, 0x52, 0xFF);
-        public static readonly Color Primary    = new Color32(0x2F, 0x80, 0xED, 0xFF);
-        public static readonly Color Success    = new Color32(0x27, 0xAE, 0x60, 0xFF);
-        public static readonly Color Warning    = new Color32(0xF2, 0x99, 0x4A, 0xFF);
-        public static readonly Color Danger     = new Color32(0xEB, 0x57, 0x57, 0xFF);
-        public static readonly Color Disabled   = new Color32(0x4F, 0x5B, 0x73, 0xFF);
-        public static readonly Color TextMain   = new Color32(0xF2, 0xF4, 0xF8, 0xFF);
-        public static readonly Color TextMuted  = new Color32(0x9A, 0xA5, 0xBD, 0xFF);
-        public static readonly Color Accent     = new Color32(0xF2, 0xC9, 0x4C, 0xFF);
+        // Thème clair et coloré (esprit « tycoon »)
+        public static readonly Color Background = new Color32(0xFF, 0xF4, 0xE0, 0xFF);   // crème
+        public static readonly Color Surface    = new Color32(0xFF, 0xFF, 0xFF, 0xFF);   // cartes
+        public static readonly Color SurfaceAlt = new Color32(0xEF, 0xE7, 0xDA, 0xFF);   // boutons neutres
+        public static readonly Color Primary    = new Color32(0x3A, 0x86, 0xFF, 0xFF);   // bleu
+        public static readonly Color Success    = new Color32(0x2A, 0x9D, 0x8F, 0xFF);   // vert d'eau
+        public static readonly Color Warning    = new Color32(0xE7, 0x6F, 0x51, 0xFF);   // orange brûlé
+        public static readonly Color Danger     = new Color32(0xE6, 0x39, 0x46, 0xFF);   // rouge
+        public static readonly Color Disabled   = new Color32(0xDD, 0xD7, 0xCE, 0xFF);
+        public static readonly Color TextMain   = new Color32(0x2B, 0x2D, 0x42, 0xFF);   // encre
+        public static readonly Color TextMuted  = new Color32(0x7A, 0x7F, 0x91, 0xFF);
+        public static readonly Color Accent     = new Color32(0x83, 0x38, 0xEC, 0xFF);   // violet (titres)
+
+        // Barres (haut et onglets)
+        public static readonly Color Ink        = new Color32(0x26, 0x46, 0x53, 0xFF);   // bleu canard
+        public static readonly Color TextOnDark = new Color32(0xFF, 0xFF, 0xFF, 0xFF);
+        public static readonly Color TextOnDarkMuted = new Color32(0xBF, 0xD9, 0xDE, 0xFF);
+        public static readonly Color Gold       = new Color32(0xFF, 0xB7, 0x03, 0xFF);
+
+        // Points de production (mêmes couleurs partout : scène, Atelier, bilans)
+        public static readonly Color Sensation   = new Color32(0xFB, 0x85, 0x00, 0xFF);  // orange
+        public static readonly Color Engineering = new Color32(0x21, 0x9E, 0xBC, 0xFF);  // bleu ciel
+        public static readonly Color Defect      = new Color32(0xE6, 0x39, 0x46, 0xFF);  // rouge
+        public static readonly Color Research    = new Color32(0x83, 0x38, 0xEC, 0xFF);  // violet
+
+        // Couleur de chaque onglet
+        public static readonly Color[] TabColors =
+        {
+            new Color32(0xFB, 0x85, 0x00, 0xFF),   // Contrats
+            new Color32(0x3A, 0x86, 0xFF, 0xFF),   // Atelier
+            new Color32(0x83, 0x38, 0xEC, 0xFF),   // Recherche
+            new Color32(0x2A, 0x9D, 0x8F, 0xFF)    // Journal
+        };
+
+        public const float CARD_RADIUS = 28f;
+        public const float BUTTON_RADIUS = 22f;
 
         public const float FONT_TITLE = 46f;
         public const float FONT_BODY  = 34f;
@@ -136,6 +161,11 @@ namespace CoasterInc.UI
         public static RectTransform CreateCard(Transform parent, Color? color = null)
         {
             RectTransform card = CreatePanel(parent, "Card", color ?? Surface);
+            Image img = card.GetComponent<Image>();
+            UISprites.MakeRounded(img, CARD_RADIUS);
+            var shadow = card.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.35f, 0.25f, 0.1f, 0.18f);
+            shadow.effectDistance = new Vector2(0f, -5f);
             AddVertical(card.gameObject, 12f, new RectOffset(28, 28, 24, 24), fitHeight: false);
             return card;
         }
@@ -223,7 +253,9 @@ namespace CoasterInc.UI
                                           Color? color = null, float height = 110f, bool interactable = true,
                                           float fontSize = FONT_BODY)
         {
-            RectTransform rt = CreatePanel(parent, $"Btn_{label}", interactable ? (color ?? Primary) : Disabled, raycast: true);
+            Color background = interactable ? (color ?? Primary) : Disabled;
+            RectTransform rt = CreatePanel(parent, "Button", background, raycast: true);
+            UISprites.MakeRounded(rt.GetComponent<Image>(), BUTTON_RADIUS);
             SetHeight(rt, height);
 
             var button = rt.gameObject.AddComponent<Button>();
@@ -234,7 +266,7 @@ namespace CoasterInc.UI
             button.colors = colors;
             if (onClick != null) button.onClick.AddListener(() => onClick());
 
-            TextMeshProUGUI tmp = CreateText(rt, label, fontSize, interactable ? TextMain : TextMuted, TextAlignmentOptions.Center, bold: true);
+            TextMeshProUGUI tmp = CreateText(rt, label, fontSize, interactable ? ContrastText(background) : TextMuted, TextAlignmentOptions.Center, bold: true);
             Stretch(tmp.rectTransform, 12, 12, 6, 6);
             tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.enableAutoSizing = true;
@@ -246,12 +278,57 @@ namespace CoasterInc.UI
         /// <summary>Barre de progression horizontale (0 à 1)</summary>
         public static void CreateProgressBar(Transform parent, float fraction, Color fill, float height = 22f)
         {
+            CreateProgressBarImage(parent, fraction, fill, height);
+        }
+
+        /// <summary>Barre de progression arrondie ; retourne le RectTransform du remplissage (ancre max X = fraction)</summary>
+        public static RectTransform CreateProgressBarImage(Transform parent, float fraction, Color fill, float height = 22f)
+        {
             RectTransform bg = CreatePanel(parent, "ProgressBar", SurfaceAlt);
+            UISprites.MakeRounded(bg.GetComponent<Image>(), height / 2f);
             SetHeight(bg, height);
             RectTransform bar = CreatePanel(bg, "Fill", fill);
+            UISprites.MakeRounded(bar.GetComponent<Image>(), height / 2f);
             bar.anchorMin = Vector2.zero;
             bar.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);
             bar.offsetMin = bar.offsetMax = Vector2.zero;
+            return bar;
+        }
+
+        /// <summary>Disque coloré de taille fixe (icône, pastille)</summary>
+        public static Image CreateCircle(Transform parent, Color color, float size)
+        {
+            RectTransform rt = CreatePanel(parent, "Circle", color);
+            Image img = rt.GetComponent<Image>();
+            UISprites.MakeCircle(img);
+            rt.sizeDelta = new Vector2(size, size);
+            var le = rt.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = size;
+            le.preferredHeight = le.minHeight = size;
+            return img;
+        }
+
+        /// <summary>Pastille « point coloré + nombre » pour les compteurs de points</summary>
+        public static TextMeshProUGUI CreateCounter(Transform parent, Color color, string label, out RectTransform icon, float size = 34f)
+        {
+            RectTransform row = CreateRect(parent, "Counter");
+            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 8f;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+
+            icon = (RectTransform)CreateCircle(row, color, size).transform;
+            TextMeshProUGUI txt = CreateText(row, label, FONT_SMALL, color, TextAlignmentOptions.MidlineLeft, true);
+            txt.textWrappingMode = TextWrappingModes.NoWrap;
+            return txt;
+        }
+
+        /// <summary>Couleur de texte lisible sur un fond donné (encre ou blanc)</summary>
+        public static Color ContrastText(Color background)
+        {
+            float luminance = 0.299f * background.r + 0.587f * background.g + 0.114f * background.b;
+            return luminance > 0.62f ? TextMain : TextOnDark;
         }
 
         /// <summary>Petit espace vertical dans une disposition</summary>

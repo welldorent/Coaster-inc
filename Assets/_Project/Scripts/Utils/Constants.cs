@@ -314,6 +314,53 @@ namespace CoasterInc
         public const int INNOVATION_DECAY_YEARS = 15;
 
         // ===================================================================
+        // CONSTRUCTION : POINTS ET DÉFAUTS (inspiré de Game Dev Tycoon)
+        // ===================================================================
+
+        /// <summary>Points attendus pour tout le projet = plaisir × ce facteur + innovation × POINTS_PER_INNOVATION</summary>
+        public const float POINTS_PER_PLEASURE = 1.5f;
+        public const float POINTS_PER_INNOVATION = 0.5f;
+
+        /// <summary>Variation aléatoire des points produits chaque mois (±)</summary>
+        public const float POINTS_MONTHLY_VARIATION = 0.25f;
+
+        /// <summary>Part des points en Sensations selon la priorité (Sensations, Équilibré, Fiabilité)</summary>
+        public static readonly float[] FOCUS_SENSATION_SHARE = { 0.7f, 0.5f, 0.3f };
+
+        /// <summary>Multiplicateur de défauts selon la priorité (Sensations, Équilibré, Fiabilité)</summary>
+        public static readonly float[] FOCUS_DEFECT_MULTIPLIER = { 1.5f, 1f, 0.6f };
+
+        /// <summary>Défauts attendus sur un projet « moyen » (avant ambition et fiabilité)</summary>
+        public const float DEFECTS_BASE_TOTAL = 4f;
+
+        /// <summary>Réduction de défauts par technologie de sécurité ou de freinage appliquée</summary>
+        public const float DEFECT_REDUCTION_PER_SAFETY_TECH = 0.1f;
+
+        /// <summary>Réduction maximale des défauts apportée par les technologies</summary>
+        public const float MAX_DEFECT_REDUCTION = 0.6f;
+
+        /// <summary>Défauts corrigés par mois d'essais (avant bonus d'ingénierie)</summary>
+        public const int DEFECTS_FIXED_PER_TEST_MONTH = 2;
+
+        /// <summary>Défauts corrigés en plus par mois d'essais, à 100 % d'Ingénierie</summary>
+        public const int DEFECTS_FIXED_ENGINEERING_BONUS = 3;
+
+        /// <summary>Perte de qualité par défaut restant à la livraison</summary>
+        public const float DEFECT_QUALITY_PENALTY = 0.04f;
+
+        /// <summary>Perte de qualité par point d'écart au profil idéal (0,2 d'écart = -10 %)</summary>
+        public const float PROFILE_MISMATCH_PENALTY = 0.5f;
+
+        /// <summary>Écart au profil idéal toléré sans commentaire du public</summary>
+        public const float PROFILE_TOLERANCE = 0.1f;
+
+        /// <summary>Part finale de la construction consacrée aux essais (projets de 3 mois et plus)</summary>
+        public const float TEST_PHASE_SHARE = 0.34f;
+
+        /// <summary>Part initiale de la construction consacrée aux plans</summary>
+        public const float DESIGN_PHASE_SHARE = 0.25f;
+
+        // ===================================================================
         // UI & FEEDBACK
         // ===================================================================
         

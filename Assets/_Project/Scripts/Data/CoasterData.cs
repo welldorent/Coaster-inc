@@ -92,6 +92,10 @@ namespace CoasterInc.Data
         [Range(1, 24)]
         public float baseBuildMonths = 2f;
 
+        [Tooltip("Part idéale de points Sensations (le reste en Ingénierie). Cachée au joueur jusqu'à son premier coaster de ce type")]
+        [Range(0f, 1f)]
+        public float idealSensationShare = 0.5f;
+
         // ===================================================================
         // PARAMÈTRES CLIENT (visibles au public, marketing)
         // ===================================================================

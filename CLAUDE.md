@@ -14,7 +14,8 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
 ## Point de reprise (dernière session : 7 décembre 2026)
-- **⚠ VÉRIFICATION À FAIRE PAR ARNAUD** : le code des étapes 1 à 3 n'a jamais été lancé dans Unity. Tant que ce test n'est pas fait, ne pas fusionner dans `main` et ne pas commencer l'étape 4. Après le premier import dans Unity, commiter les `.meta` créés (`Resources/`, `Managers/`, `GameDatabase.cs`, `CalculationSystem.cs`, `UIFactory.cs`).
+- **⚠ VÉRIFICATION À FAIRE PAR ARNAUD** : il a vu l'interface des étapes 1 à 3 fonctionner (07/12), mais la boucle complète (contrat livré, recherche) et la nouvelle mise en scène n'ont pas encore été testées dans Unity. Ne pas fusionner dans `main` avant son retour.
+- Session du 07/12 (suite) : interface « esprit Game Dev Tycoon » demandée par Arnaud : thème clair et coloré, scène animée du bureau, bulles de points Sensations / Ingénierie / défauts pendant la construction, note du public à l'inauguration, présentation du jeu en début de partie (HANDOFF § 12, D27 à D29).
 - Étapes 1 à 3 de la feuille de route **codées** sur la branche `dev/etapes-1-3` : stabilisation, conception de coaster + livraison de contrat, 5 coasters + 22 technologies + recherche. Compile sans erreur ni avertissement (vérifié avec `dotnet build`), **pas encore testé dans Unity**.
 - **À la reprise** : demander à Arnaud le résultat de son test en Play (procédure dans HANDOFF § 12). Corriger, puis fusionner `dev/etapes-1-3` dans `main` une fois validé.
 - Ensuite : étape 4 (SaveManager JSON), puis 5 (employés), 6 (vraie UI), 7 (build Android).
@@ -49,9 +50,9 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 | Systems | `ContractSystem` | Contrats calés sur la technologie réelle de l'époque, budget = coût estimé × marge, primes qualité/brevet, sauvegarde |
 | Systems | `CalculationSystem` (statique) + `CoasterDesign`, `CoasterStats` | Formules : coût, délai, plaisir, innovation, qualité, capacité ; niveau technologique d'une époque |
 | Managers | `TechnologyManager` | Recherche (une à la fois, payée au lancement), surcoût si en avance sur l'histoire, brevets |
-| Managers | `CoasterManager` | Projets de construction (payés au mois), livraison automatique du contrat à la fin |
+| Managers | `CoasterManager` | Projets de construction (payés au mois) en 3 phases (Plans, Chantier, Essais) ; chaque mois produit des points Sensations / Ingénierie et des défauts (priorité choisie dans l'Atelier) ; qualité finale = plan × points × écart au profil idéal du type − défauts ; livraison automatique du contrat |
 | Data | `CoasterData`, `TechnologyData` (ScriptableObjects), `GameDatabase` (statique) | `GameDatabase` lit `Assets/_Project/Resources/Data/coasters.json` et `technologies.json` et crée les ScriptableObjects en mémoire |
-| UI | `UIFactory`, `TestGameplayUI` | UI prototype construite en code (portrait 1080×1920) : onglets Contrats / Atelier / Recherche / Journal ; désactive l'ancien Canvas de la scène |
+| UI | `UIFactory`, `UIEffects` (+ `UISprites`), `OfficeScene`, `IntroPanel`, `TestGameplayUI` | UI prototype construite en code (portrait 1080×1920, thème clair) : barre du haut, **scène animée du bureau** (bulles de points, chantier vu par la fenêtre), onglets Contrats / Atelier / Recherche / Journal, présentation en début de partie, fenêtre d'inauguration (note sur 10), bandeaux de notification ; désactive l'ancien Canvas de la scène |
 | Utils | `Enums`, `Constants` | `GameConstants` (section « Équilibrage du prototype ») |
 
 - Namespaces : `CoasterInc.Core` (Core), `CoasterInc.Systems` (Systems **et** Managers), `CoasterInc.Data`, `CoasterInc.UI`, `CoasterInc` (Utils).

@@ -222,6 +222,7 @@ namespace CoasterInc.Data
             c.costPerMeter = j.costPerMeter;
             c.costPerInversion = j.costPerInversion;
             c.baseBuildMonths = Mathf.Max(1f, j.baseBuildMonths);
+            c.idealSensationShare = Mathf.Clamp01(j.idealSensationShare);
             c.maintenanceRate = j.maintenanceRate;
             c.baseInnovation = j.baseInnovation;
             c.numberOfTrains = Mathf.Max(1, j.numberOfTrains);
@@ -268,7 +269,7 @@ namespace CoasterInc.Data
             public string[] requiredTechnologies, recommendedTechnologies, incompatibleTechnologies;
             public float maxSpeed, minTrackLength, maxTrackLength;
             public int maxInversions;
-            public float baseProductionCost, costPerMeter, costPerInversion, baseBuildMonths;
+            public float baseProductionCost, costPerMeter, costPerInversion, baseBuildMonths, idealSensationShare;
             public float maintenanceRate, baseInnovation;
             public int numberOfTrains, maxCapacityPerTrain;
             public int thrillLevel, excitementLevel, fearLevel;

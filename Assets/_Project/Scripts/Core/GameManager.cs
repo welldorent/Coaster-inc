@@ -79,6 +79,16 @@ namespace CoasterInc.Core
         public bool           IsInitialized => isInitialized;
         public bool           IsGameOver    => isGameOver;
 
+        /// <summary>Nom de la société du joueur (choisi au début de la partie)</summary>
+        public string CompanyName { get; private set; } = DEFAULT_COMPANY_NAME;
+        public const string DEFAULT_COMPANY_NAME = "Coaster Inc";
+
+        /// <summary>Renomme la société (nom vide = nom par défaut)</summary>
+        public void SetCompanyName(string name)
+        {
+            CompanyName = string.IsNullOrWhiteSpace(name) ? DEFAULT_COMPANY_NAME : name.Trim();
+        }
+
         // ===================================================================
         // ÉVÉNEMENTS
         // ===================================================================
@@ -264,6 +274,7 @@ namespace CoasterInc.Core
 
             gameDifficulty = difficulty;
             isGameOver = false;
+            CompanyName = DEFAULT_COMPANY_NAME;
             isInitialized = false;
             InitializeAllManagers();
             ApplyDifficultyModifiers();

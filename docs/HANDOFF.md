@@ -547,6 +547,9 @@ Ils viennent de la structure cible de février :
 | D24 | **`GameManager` distribue le tick mensuel** dans un ordre fixe (production → recherche → contrats → finances → réputation) ; les systèmes n'écoutent plus le `TimeManager` — 07/12/2026 | Corrige les abonnements fragiles (§ 10-10) et garantit qu'un coaster terminé est livré avant le contrôle du délai |
 | D25 | **Contrats réalistes** : exigences calées sur la technologie historique de l'époque, budget = coût estimé × marge, type de coaster imposé par le client ; recherche possible avant la date historique (plus chère) avec **brevet** (+15 réputation, +20 % sur les contrats qui l'utilisent pendant 5 ans) — 07/12/2026 | Contrats toujours réalisables et rentables pour qui a les bonnes technologies ; met en jeu le « réécrire l'histoire » du cahier des charges |
 | D26 | UI prototype **construite entièrement en code** (`UIFactory`, `TestGameplayUI`), sans prefab ni câblage dans l'éditeur ; pause = temps du jeu seulement (`Time.timeScale` n'est plus touché) — 07/12/2026 | Testable sans manipulation Unity ; jetable quand la vraie UI (étape 6) arrivera |
+| D27 | **Mécanique de points façon Game Dev Tycoon** pour la construction : points Sensations (orange) et Ingénierie (bleu), défauts (rouge) corrigés pendant les essais ; priorité de l'équipe (Sensations, Équilibré, Fiabilité) ; chaque type de coaster a un **profil idéal caché**, révélé après en avoir livré un ; note du public sur 10 à l'inauguration — 07/12/2026 | Demande d'Arnaud (aspect dynamique). Les points sont calculés au début de chaque mois par `CoasterManager` et seulement animés par l'UI : la logique reste testable et sauvegardable |
+| D28 | **Thème clair et coloré** et **scène du bureau** dessinée en code (formes générées, pas d'images) : le décor évolue avec la réputation (couleur des murs) et les saisons, le chantier se construit dans la fenêtre — 07/12/2026 | Ludique sans attendre de graphiste ; remplaçable par de vrais sprites plus tard |
+| D29 | **Présentation du mode de jeu** en 8 pages au début de chaque partie (nom de la société, contrats, Atelier, chantier, inauguration, recherche, argent), jeu en pause pendant la lecture, revisible depuis le Journal ; conseils ponctuels en bandeau — 07/12/2026 | Demande d'Arnaud |
 
 ---
 
@@ -888,3 +891,25 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 **Décisions en attente.** Aucune bloquante. Monétisation toujours non tranchée (D17).
 
 **Prochaine étape.** Validation du test → fusion dans `main` → étape 4 (`SaveManager` JSON local, 10 emplacements, sauvegarde automatique), puis 5 (employés).
+
+### Session du 7 décembre 2026 (suite 2) : interface ludique « esprit Game Dev Tycoon »
+
+**Retour d'Arnaud.** L'interface des étapes 1 à 3 s'affiche bien dans Unity. Il demande une interface plus ludique et colorée, une petite mise en scène adaptée au jeu, un aspect dynamique comme les bulles de points de Game Dev Tycoon, et une présentation du mode de jeu en début de partie.
+
+**Recherche sur Game Dev Tycoon** (avis et guides de joueurs, pas de source officielle sur les formules) : pendant le développement, l'équipe produit des points de *Design* et de *Technologie*, affichés en bulles qui volent vers le jeu en cours ; des *bugs* apparaissent et pèsent sur la qualité ; l'équilibre Design / Technologie idéal dépend du genre, sans que le jeu le dise ; la note de la presse est relative aux jeux précédents. Transposition retenue : décisions D27 à D29 (§ 7).
+
+**Fait (branche `dev/etapes-1-3`, compile sans erreur ni avertissement).**
+- `CoasterManager` : 3 phases (Plans, Chantier, Essais), production mensuelle de points et de défauts calculée au **début** de chaque mois (`OnProjectMonthReport`), correction des défauts pendant les essais, qualité finale, avis du public (`feedback`), note sur 10 (`PublicScore`), profil idéal connu après une livraison (`IsProfileKnown`).
+- Données : `idealSensationShare` par type de coaster (bois 0,7 ; souris folle 0,65 ; acier 0,5 ; inversé 0,4 ; propulsion 0,3), `focus` dans `CoasterDesign`, constantes « CONSTRUCTION : POINTS ET DÉFAUTS » dans `GameConstants`.
+- `GameManager.CompanyName` (choisi dans la présentation, pas encore sauvegardé : étape 4).
+- UI : `UIEffects.cs` (formes arrondies générées, animations : vol de bulles, textes flottants, pulsation, bandeaux), `OfficeScene.cs` (scène animée), `IntroPanel.cs` (présentation), `TestGameplayUI` (thème clair, scène sous la barre du haut, montants flottants sur la trésorerie, fenêtre d'inauguration, conseils ponctuels, choix de la priorité, profil et risque de défauts dans l'Atelier).
+
+**À tester par Arnaud (en plus de la procédure de la session précédente).**
+1. Au lancement : la présentation s'affiche, le jeu est en pause. Saisir un nom de société, puis le retrouver en haut de l'écran.
+2. Lancer une construction : des bulles orange (Sensations) et bleues (Ingénierie) sortent de la tête du personnage et volent vers les compteurs ; des bulles rouges (défauts) apparaissent ; pendant les essais, des pastilles vertes « OK » les font baisser. Le circuit se construit dans la fenêtre.
+3. À la fin : fenêtre « Inauguration ! » avec la note sur 10, le bilan des points, l'avis du public et le paiement.
+4. Relancer un coaster du même type : l'Atelier affiche maintenant son profil idéal.
+5. Vérifier les montants flottants près de la trésorerie, l'ampoule R&D et les bulles violettes pendant une recherche, les saisons dans la fenêtre.
+6. Remonter tout ce qui déborde ou se chevauche (la mise en page n'a été vérifiée que par le calcul, sans écran).
+
+**Équilibrage à surveiller.** Un coaster en bois « nu » à vitesse maximale en priorité Équilibré devrait obtenir environ 5/10 (profil idéal plutôt Sensations, quelques défauts restants). Avec les options et la bonne priorité, 8 à 9/10. La prime de qualité (80 %) est donc plus difficile à obtenir qu'avant.

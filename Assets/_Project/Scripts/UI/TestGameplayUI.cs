@@ -31,9 +31,16 @@ namespace CoasterInc.UI
         [Tooltip("Difficulté de la partie lancée automatiquement")]
         [SerializeField] private GameDifficulty difficulty = GameDifficulty.Normal;
 
+        [Tooltip("Afficher la présentation du jeu au début de chaque nouvelle partie")]
+        [SerializeField] private bool showIntro = true;
+
         private const int MAX_LOG_LINES = 60;
-        private const float TOP_BAR_HEIGHT = 330f;
+        private const float TOP_BAR_HEIGHT = 230f;
+        private const float SCENE_HEIGHT = 600f;
         private const float TAB_BAR_HEIGHT = 150f;
+        private const float TOAST_SECONDS = 3f;
+
+        private static readonly Color TopButton = new Color32(0x3B, 0x63, 0x70, 0xFF);
 
         // ===================================================================
         // ÉTAT INTERNE
@@ -45,15 +52,28 @@ namespace CoasterInc.UI
         private RectTransform safeRoot;
         private Rect lastSafeArea;
 
-        private TextMeshProUGUI txtDate, txtMoney, txtReputation, txtStatus;
+        private TextMeshProUGUI txtDate, txtMoney, txtReputation;
         private Image pauseImage;
         private TextMeshProUGUI pauseLabel;
         private readonly Image[] speedImages = new Image[3];
+        private readonly TextMeshProUGUI[] speedLabels = new TextMeshProUGUI[3];
         private readonly Image[] tabImages = new Image[4];
+        private readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[4];
 
         private RectTransform content;
         private ScrollRect scroll;
         private RectTransform overlay;
+        private RectTransform popup;
+        private RectTransform fxLayer;
+        private OfficeScene scene;
+        private IntroPanel intro;
+
+        private float lastMoney = float.NaN;
+
+        // Inaugurations à présenter (le résultat du contrat arrive juste après la fin du chantier)
+        private readonly Queue<CoasterProject> deliveries = new Queue<CoasterProject>();
+        private readonly Dictionary<int, Contract> contractResults = new Dictionary<int, Contract>();
+        private bool firstContractTip, firstProjectTip;
 
         private Tab currentTab = Tab.Contracts;
         private Tab lastBuiltTab = Tab.Contracts;
@@ -80,6 +100,7 @@ namespace CoasterInc.UI
             BuildLayout();
             DisableLegacyCanvases();
             Subscribe();
+            scene.Bind();
 
             if (autoStartGame)
                 GM.StartNewGame(difficulty);
@@ -87,7 +108,11 @@ namespace CoasterInc.UI
             MarkDirty();
         }
 
-        private void OnDestroy() => Unsubscribe();
+        private void OnDestroy()
+        {
+            Unsubscribe();
+            if (scene != null) scene.Unbind();
+        }
 
         private void Update()
         {
@@ -96,6 +121,10 @@ namespace CoasterInc.UI
 
         private void LateUpdate()
         {
+            // Inauguration à présenter (une à la fois, jamais par-dessus la présentation)
+            if (deliveries.Count > 0 && popup == null && intro == null && overlay == null)
+                ShowInauguration(deliveries.Dequeue());
+
             if (!dirty) return;
             dirty = false;
             Refresh();
@@ -188,7 +217,28 @@ namespace CoasterInc.UI
         // ===================================================================
 
         private void HandleMonth(int year, int month) => MarkDirty();
-        private void HandleMoney(float money) => MarkDirty();
+        private void HandleMoney(float money)
+        {
+            // Montant flottant « +12 000 € » / « -2 500 € » au-dessus de la trésorerie
+            if (!float.IsNaN(lastMoney) && txtMoney != null)
+            {
+                float delta = money - lastMoney;
+                if (Mathf.Abs(delta) >= 1f)
+                {
+                    TextMeshProUGUI t = UIFactory.CreateText(fxLayer, (delta > 0 ? "+" : "") + UIFactory.Money(delta), 36f,
+                                                             delta > 0 ? UIFactory.Gold : new Color32(0xFF, 0x8A, 0x8A, 0xFF),
+                                                             TextAlignmentOptions.Left, true);
+                    t.textWrappingMode = TextWrappingModes.NoWrap;
+                    t.rectTransform.sizeDelta = new Vector2(400f, 50f);
+                    t.rectTransform.pivot = new Vector2(0f, 0.5f);
+                    t.rectTransform.position = txtMoney.rectTransform.position
+                                             + new Vector3(Random.Range(0f, 80f), 10f, 0f) * canvas.transform.lossyScale.x;
+                    UIEffects.FloatUp(t.rectTransform, 80f, 1.6f);
+                }
+            }
+            lastMoney = money;
+            MarkDirty();
+        }
         private void HandleSpeedChanged(float speed, bool paused) => MarkDirty();
         private void HandleYear(int year) => Log($"<b>Nouvelle année : {year}</b>");
         private void HandleLevel(ReputationLevel level) => Log($"<color={UIFactory.Hex(UIFactory.Accent)}>Nouveau niveau de réputation : {ReputationManager.GetLevelName(level)} !</color>");
@@ -199,30 +249,87 @@ namespace CoasterInc.UI
             workshopContractId = -1;
             draft = null;
             HideOverlay();
+            HidePopup();
+            deliveries.Clear();
+            contractResults.Clear();
+            firstContractTip = firstProjectTip = false;
+            lastMoney = GameManager.Finance.CurrentMoney;
+            scene.ResetScene();
             currentTab = Tab.Contracts;
             Log($"Votre société ouvre ses portes en {GameManager.Time.FormattedDate}. Acceptez un premier contrat !");
+
+            if (showIntro) OpenIntro();
+        }
+
+        /// <summary>Ouvre la présentation du jeu (le temps est arrêté pendant la lecture)</summary>
+        private void OpenIntro()
+        {
+            if (intro != null) return;
+            bool wasPaused = GM.IsPaused;
+            GM.SetPause(true);
+            intro = IntroPanel.Show(canvas.transform, () =>
+            {
+                intro = null;
+                if (!wasPaused) GM.SetPause(false);
+                Log($"Bienvenue chez <b>{GM.CompanyName}</b> !");
+                MarkDirty();
+            });
         }
 
         private void HandleContractsGenerated(List<Contract> list) => MarkDirty();
-        private void HandleContractAccepted(Contract c) => Log($"Contrat accepté : {c.title} ({c.clientName}), avance de {UIFactory.Money(c.advancePayment)}.");
         private void HandleContractExpired(Contract c) => MarkDirty();
+
+        private void HandleContractAccepted(Contract c)
+        {
+            Log($"Contrat accepté : {c.title} ({c.clientName}), avance de {UIFactory.Money(c.advancePayment)}.");
+            if (!firstContractTip)
+            {
+                firstContractTip = true;
+                Toast("Contrat signé ! Touchez « Concevoir » pour dessiner le coaster dans l'Atelier.", UIFactory.TabColors[1]);
+            }
+        }
 
         private void HandleContractCompleted(Contract c)
         {
+            contractResults[c.id] = c;
             Log($"<color={UIFactory.Hex(UIFactory.Success)}>Contrat réussi : {c.title} ! Solde versé : {UIFactory.Money(c.finalPayment)} (qualité {c.deliveredQuality:P0}).</color>");
         }
 
         private void HandleContractFailed(Contract c)
         {
+            contractResults[c.id] = c;
             Log($"<color={UIFactory.Hex(UIFactory.Danger)}>Contrat échoué : {c.title} ({c.failureReason}).</color>");
+            Toast($"Contrat perdu : {c.title}", UIFactory.Danger);
         }
 
         private void HandleResearchStarted(TechnologyData t) => Log($"Recherche lancée : {t.technologyName}.");
-        private void HandleResearchCompleted(TechnologyData t) => Log($"<color={UIFactory.Hex(UIFactory.Success)}>Recherche terminée : {t.technologyName} !</color>");
-        private void HandlePatent(TechnologyData t) => Log($"<color={UIFactory.Hex(UIFactory.Accent)}>Brevet obtenu : {t.technologyName}, avant l'histoire réelle ({t.historicalFirstYear}) !</color>");
+        private void HandleResearchCompleted(TechnologyData t)
+        {
+            Log($"<color={UIFactory.Hex(UIFactory.Success)}>Recherche terminée : {t.technologyName} !</color>");
+            Toast($"Nouvelle technologie : {t.technologyName} !", UIFactory.Research);
+        }
 
-        private void HandleProjectStarted(CoasterProject p) => Log($"Construction lancée : {p.name} ({p.monthsTotal} mois, {UIFactory.Money(p.totalCost)}).");
-        private void HandleProjectCompleted(CoasterProject p) => Log($"Coaster terminé : {p.name}.");
+        private void HandlePatent(TechnologyData t)
+        {
+            Log($"<color={UIFactory.Hex(UIFactory.Accent)}>Brevet obtenu : {t.technologyName}, avant l'histoire réelle ({t.historicalFirstYear}) !</color>");
+            Toast($"Brevet ! Vous devancez l'histoire ({t.historicalFirstYear}).", UIFactory.Gold);
+        }
+
+        private void HandleProjectStarted(CoasterProject p)
+        {
+            Log($"Construction lancée : {p.name} ({p.monthsTotal} mois, {UIFactory.Money(p.totalCost)}).");
+            if (!firstProjectTip)
+            {
+                firstProjectTip = true;
+                Toast("Le chantier démarre ! Regardez les points de Sensations et d'Ingénierie s'accumuler.", UIFactory.Sensation);
+            }
+        }
+
+        private void HandleProjectCompleted(CoasterProject p)
+        {
+            Log($"Coaster terminé : {p.name}, note du public {p.PublicScore:0.0}/10.");
+            deliveries.Enqueue(p);
+        }
         private void HandleProjectCancelled(CoasterProject p) => Log($"<color={UIFactory.Hex(UIFactory.Warning)}>Construction arrêtée : {p.name}.</color>");
 
         private void HandleGameOver(string message)
@@ -262,10 +369,24 @@ namespace CoasterInc.UI
             BuildTopBar();
             BuildTabBar();
 
+            // Mise en scène du bureau, sous la barre du haut
+            RectTransform sceneRect = UIFactory.CreateRect(safeRoot, "SceneArea");
+            sceneRect.anchorMin = new Vector2(0, 1);
+            sceneRect.anchorMax = new Vector2(1, 1);
+            sceneRect.pivot = new Vector2(0.5f, 1);
+            sceneRect.sizeDelta = new Vector2(0, SCENE_HEIGHT);
+            sceneRect.anchoredPosition = new Vector2(0, -TOP_BAR_HEIGHT);
+            scene = sceneRect.gameObject.AddComponent<OfficeScene>();
+            scene.Build(sceneRect);
+
             RectTransform middle = UIFactory.CreateRect(safeRoot, "Middle");
-            UIFactory.Stretch(middle, 0, 0, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
+            UIFactory.Stretch(middle, 0, 0, TOP_BAR_HEIGHT + SCENE_HEIGHT, TAB_BAR_HEIGHT);
             content = UIFactory.CreateScrollView(middle, out scroll);
             UIFactory.Stretch((RectTransform)scroll.transform);
+
+            // Couche des effets (textes flottants, notifications), au-dessus de tout le reste
+            fxLayer = UIFactory.CreateRect(safeRoot, "FX");
+            UIFactory.Stretch(fxLayer);
         }
 
         private void ApplySafeArea()
@@ -281,20 +402,22 @@ namespace CoasterInc.UI
 
         private void BuildTopBar()
         {
-            RectTransform bar = UIFactory.CreatePanel(safeRoot, "TopBar", UIFactory.Surface);
+            RectTransform bar = UIFactory.CreatePanel(safeRoot, "TopBar", UIFactory.Ink);
             bar.anchorMin = new Vector2(0, 1);
             bar.anchorMax = new Vector2(1, 1);
             bar.pivot = new Vector2(0.5f, 1);
             bar.sizeDelta = new Vector2(0, TOP_BAR_HEIGHT);
             bar.anchoredPosition = Vector2.zero;
-            UIFactory.AddVertical(bar.gameObject, 10f, new RectOffset(28, 28, 20, 16), fitHeight: false);
+            UIFactory.AddVertical(bar.gameObject, 8f, new RectOffset(28, 28, 18, 14), fitHeight: false);
 
-            // Ligne 1 : date + contrôle du temps
+            // Ligne 1 : société et date + contrôle du temps
             RectTransform row1 = UIFactory.CreateRow(bar, 110f, 12f);
-            txtDate = UIFactory.CreateText(row1, "", UIFactory.FONT_TITLE, bold: true, align: TextAlignmentOptions.MidlineLeft);
+            txtDate = UIFactory.CreateText(row1, "", UIFactory.FONT_TITLE, UIFactory.TextOnDark, TextAlignmentOptions.MidlineLeft, true);
+            txtDate.textWrappingMode = TextWrappingModes.NoWrap;
+            txtDate.overflowMode = TextOverflowModes.Ellipsis;
             UIFactory.SetWidth(txtDate.rectTransform, 380f, 1f);
 
-            Button pause = UIFactory.CreateButton(row1, "II", () => GM.TogglePause(), UIFactory.SurfaceAlt, 100f);
+            Button pause = UIFactory.CreateButton(row1, "II", () => GM.TogglePause(), TopButton, 100f);
             UIFactory.SetWidth((RectTransform)pause.transform, 120f);
             pauseImage = pause.GetComponent<Image>();
             pauseLabel = pause.GetComponentInChildren<TextMeshProUGUI>();
@@ -302,19 +425,17 @@ namespace CoasterInc.UI
             for (int i = 0; i < SPEEDS.Length; i++)
             {
                 float s = SPEEDS[i];
-                Button b = UIFactory.CreateButton(row1, $"x{s:F0}", () => GM.SetSpeed(s), UIFactory.SurfaceAlt, 100f);
+                Button b = UIFactory.CreateButton(row1, $"x{s:F0}", () => GM.SetSpeed(s), TopButton, 100f);
                 UIFactory.SetWidth((RectTransform)b.transform, 110f);
                 speedImages[i] = b.GetComponent<Image>();
+                speedLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
             }
 
             // Ligne 2 : argent + réputation
-            RectTransform row2 = UIFactory.CreateRow(bar, 60f, 12f);
-            txtMoney = UIFactory.CreateText(row2, "", 40f, bold: true, align: TextAlignmentOptions.MidlineLeft);
-            txtReputation = UIFactory.CreateText(row2, "", UIFactory.FONT_SMALL, UIFactory.TextMuted, TextAlignmentOptions.MidlineRight);
-
-            // Ligne 3 : état (recherche, atelier, pause)
-            txtStatus = UIFactory.CreateText(bar, "", UIFactory.FONT_SMALL, UIFactory.TextMuted);
-            UIFactory.SetHeight(txtStatus.rectTransform, 90f);
+            RectTransform row2 = UIFactory.CreateRow(bar, 70f, 12f);
+            txtMoney = UIFactory.CreateText(row2, "", 44f, UIFactory.TextOnDark, TextAlignmentOptions.MidlineLeft, true);
+            txtMoney.textWrappingMode = TextWrappingModes.NoWrap;
+            txtReputation = UIFactory.CreateText(row2, "", UIFactory.FONT_SMALL, UIFactory.TextOnDarkMuted, TextAlignmentOptions.MidlineRight);
         }
 
         private void BuildTabBar()
@@ -333,6 +454,7 @@ namespace CoasterInc.UI
                 Tab tab = (Tab)i;
                 Button b = UIFactory.CreateButton(bar, labels[i], () => SwitchTab(tab), UIFactory.SurfaceAlt, 118f, fontSize: 32f);
                 tabImages[i] = b.GetComponent<Image>();
+                tabLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
             }
         }
 
@@ -365,7 +487,11 @@ namespace CoasterInc.UI
             RefreshTopBar();
 
             for (int i = 0; i < tabImages.Length; i++)
-                tabImages[i].color = (int)currentTab == i ? UIFactory.Primary : UIFactory.SurfaceAlt;
+            {
+                bool selected = (int)currentTab == i;
+                tabImages[i].color = selected ? UIFactory.TabColors[i] : UIFactory.SurfaceAlt;
+                tabLabels[i].color = selected ? UIFactory.TextOnDark : UIFactory.TabColors[i];
+            }
 
             // Conserver la position de défilement si l'on reste sur le même onglet
             Vector2 previousPos = content.anchoredPosition;
@@ -397,31 +523,28 @@ namespace CoasterInc.UI
 
         private void RefreshTopBar()
         {
-            txtDate.text = GameManager.Time.FormattedDate;
+            txtDate.text = $"<size=26><color={UIFactory.Hex(UIFactory.Gold)}>{GM.CompanyName.ToUpperInvariant()}</color></size>\n{GameManager.Time.FormattedDate}" +
+                           (GM.IsPaused ? $" <size=26><color={UIFactory.Hex(UIFactory.Gold)}>(pause)</color></size>" : "");
 
             FinanceManager f = GameManager.Finance;
             string money = UIFactory.Money(f.CurrentMoney);
             txtMoney.text = f.IsInDebt
-                ? $"<color={UIFactory.Hex(UIFactory.Danger)}>{money}</color> <size=26>découvert {f.MonthsInDebt}/{GameConstants.BANKRUPTCY_MONTHS_IN_DEBT} mois</size>"
+                ? $"<color=#FF8A8A>{money}</color> <size=24>découvert {f.MonthsInDebt}/{GameConstants.BANKRUPTCY_MONTHS_IN_DEBT} mois</size>"
                 : money;
 
             ReputationManager r = GameManager.Reputation;
-            txtReputation.text = $"Réputation {r.CurrentReputation:F1} · {ReputationManager.GetLevelName(r.CurrentLevel)}";
+            txtReputation.text = $"Réputation <b>{r.CurrentReputation:F0}</b> · {ReputationManager.GetLevelName(r.CurrentLevel)}\n" +
+                                 $"<size=22>Frais fixes {UIFactory.Money(f.MonthlyExpenses)}/mois</size>";
 
-            var status = new StringBuilder();
-            if (GM.IsPaused) status.Append($"<color={UIFactory.Hex(UIFactory.Warning)}>EN PAUSE</color>   ");
-            TechnologyManager tm = GameManager.Technologies;
-            status.Append(tm.IsResearching
-                ? $"Recherche : {tm.CurrentResearch.technologyName} ({tm.ResearchMonthsRemaining} mois)"
-                : "Aucune recherche en cours");
-            status.Append($"\nAtelier : {GameManager.Coasters.Projects.Count}/{GameConstants.MAX_CONCURRENT_PROJECTS} projets · Frais fixes {UIFactory.Money(f.MonthlyExpenses)}/mois");
-            txtStatus.text = status.ToString();
-
-            pauseImage.color = GM.IsPaused ? UIFactory.Warning : UIFactory.SurfaceAlt;
+            pauseImage.color = GM.IsPaused ? UIFactory.Gold : TopButton;
             pauseLabel.text = GM.IsPaused ? ">" : "II";
+            pauseLabel.color = GM.IsPaused ? UIFactory.TextMain : UIFactory.TextOnDark;
             for (int i = 0; i < SPEEDS.Length; i++)
-                speedImages[i].color = !GM.IsPaused && Mathf.Approximately(GameManager.Time.TimeSpeed, SPEEDS[i])
-                    ? UIFactory.Primary : UIFactory.SurfaceAlt;
+            {
+                bool active = !GM.IsPaused && Mathf.Approximately(GameManager.Time.TimeSpeed, SPEEDS[i]);
+                speedImages[i].color = active ? UIFactory.Gold : TopButton;
+                speedLabels[i].color = active ? UIFactory.TextMain : UIFactory.TextOnDark;
+            }
         }
 
         // ===================================================================
@@ -441,9 +564,10 @@ namespace CoasterInc.UI
                 {
                     RectTransform card = UIFactory.CreateCard(content);
                     UIFactory.CreateText(card, p.name, UIFactory.FONT_BODY, bold: true);
-                    UIFactory.CreateText(card, $"{p.monthsDone}/{p.monthsTotal} mois · {UIFactory.Money(p.totalCost)} (payé {UIFactory.Money(p.paidSoFar)}) · qualité prévue {p.quality:P0}",
+                    UIFactory.CreateText(card, $"{CoasterManager.GetPhaseName(p.phase)} · mois {p.monthsDone + 1}/{p.monthsTotal} · {UIFactory.Money(p.totalCost)} (payé {UIFactory.Money(p.paidSoFar)}) · priorité {CoasterManager.GetFocusName(p.design.focus)}",
                                          UIFactory.FONT_SMALL, UIFactory.TextMuted);
                     UIFactory.CreateProgressBar(card, p.Progress, UIFactory.Success);
+                    UIFactory.CreateText(card, "Les points s'accumulent en direct dans la bulle du bureau, en haut de l'écran.", UIFactory.FONT_SMALL, UIFactory.TextMuted);
                 }
             }
 
@@ -596,8 +720,9 @@ namespace CoasterInc.UI
                 if (!t.isOptional || !GameManager.Technologies.IsUnlocked(t.id) || !t.IsCompatibleWith(type.coasterType)) continue;
                 anyOption = true;
                 bool on = draft.optionTechIds.Contains(t.id);
-                string tag = type.recommendedTechnologies.Contains(t) ? "  <color=#F2C94C>(synergie)</color>"
-                           : type.incompatibleTechnologies.Contains(t) ? "  <color=#EB5757>(mauvais mélange)</color>" : "";
+                Color tagColor = on ? UIFactory.TextOnDark : UIFactory.Accent;
+                string tag = type.recommendedTechnologies.Contains(t) ? $"  <color={UIFactory.Hex(tagColor)}>(synergie)</color>"
+                           : type.incompatibleTechnologies.Contains(t) ? $"  <color={UIFactory.Hex(UIFactory.Danger)}>(mauvais mélange)</color>" : "";
                 string label = $"{(on ? "[x]" : "[  ]")} {t.technologyName}{tag}\n<size=24>+{t.pleasureBonus:F0} plaisir" +
                                (t.inversionsBonus > 0 ? $", jusqu'à {t.inversionsBonus} inversion(s)" : "") +
                                $", +{UIFactory.Money(t.implementationCost * CalculationSystem.Inflation(Year))}</size>";
@@ -610,7 +735,37 @@ namespace CoasterInc.UI
                 }, on ? UIFactory.Success : UIFactory.SurfaceAlt, 120f, fontSize: 30f);
             }
             if (!anyOption)
-                Muted("Aucune option disponible pour ce type. Recherchez des éléments (airtime, thématisation, looping…).", optionsCard);
+                Muted("Aucune option disponible pour ce type. Recherchez des éléments (airtime, thématisation, looping...).", optionsCard);
+
+            // --- Priorité de l'équipe (mécanique de points) ---
+            RectTransform focusCard = UIFactory.CreateCard(content);
+            UIFactory.CreateText(focusCard, "Priorité de l'équipe", UIFactory.FONT_BODY, bold: true);
+            RectTransform focusRow = UIFactory.CreateRow(focusCard, 100f, 12f);
+            ProjectFocus[] focuses = { ProjectFocus.Sensations, ProjectFocus.Balanced, ProjectFocus.Reliability };
+            Color[] focusColors = { UIFactory.Sensation, UIFactory.Success, UIFactory.Engineering };
+            for (int i = 0; i < focuses.Length; i++)
+            {
+                ProjectFocus f = focuses[i];
+                bool selected = draft.focus == f;
+                UIFactory.CreateButton(focusRow, CoasterManager.GetFocusName(f), () => { draft.focus = f; MarkDirty(); },
+                                       selected ? focusColors[i] : UIFactory.SurfaceAlt, 100f, fontSize: 30f);
+            }
+
+            float share = GameConstants.FOCUS_SENSATION_SHARE[(int)draft.focus];
+            float defects = CoasterManager.EstimateDefects(draft, stats);
+            string risk = defects < 2.5f ? "faible" : defects < 5f ? "moyen" : "élevé";
+            Color riskColor = defects < 2.5f ? UIFactory.Success : defects < 5f ? UIFactory.Warning : UIFactory.Danger;
+            UIFactory.CreateText(focusCard,
+                $"Points prévus : environ <b>{CoasterManager.EstimatePoints(stats):F0}</b>, dont " +
+                $"<color={UIFactory.Hex(UIFactory.Sensation)}><b>{share:P0} Sensations</b></color> et " +
+                $"<color={UIFactory.Hex(UIFactory.Engineering)}><b>{1f - share:P0} Ingénierie</b></color>\n" +
+                $"Risque de défauts : <color={UIFactory.Hex(riskColor)}><b>{risk}</b></color> (environ {defects:F0})",
+                UIFactory.FONT_SMALL);
+
+            string profile = cm.IsProfileKnown(type.id)
+                ? $"Profil idéal pour un {type.coasterName.ToLowerInvariant()} : <b>{CoasterManager.GetProfileName(type.idealSensationShare)}</b> (appris sur vos chantiers)"
+                : "Profil idéal de ce type : <b>inconnu</b>. Livrez-en un pour que le public vous le révèle !";
+            UIFactory.CreateText(focusCard, profile, UIFactory.FONT_SMALL, UIFactory.Accent);
 
             // --- Résultat ---
             RectTransform result = UIFactory.CreateCard(content);
@@ -626,8 +781,8 @@ namespace CoasterInc.UI
             sb.AppendLine($"Marge prévue : <color={UIFactory.Hex(marginColor)}><b>{UIFactory.Money(margin)}</b></color>");
             sb.AppendLine($"Construction : <color={UIFactory.Hex(delayColor)}>{stats.buildMonths} mois</color> pour {contract.monthsRemaining} restant(s)");
             sb.AppendLine($"Plaisir {stats.pleasure:F0}/100 · Innovation {stats.innovation:F0}/100");
-            sb.AppendLine($"Qualité : <color={UIFactory.Hex(qualityColor)}><b>{stats.quality:P0}</b></color>" +
-                          (stats.quality >= GameConstants.QUALITY_BONUS_THRESHOLD ? $" → prime de {GameConstants.QUALITY_BONUS_RATE:P0}" : $" (prime à partir de {GameConstants.QUALITY_BONUS_THRESHOLD:P0})"));
+            sb.AppendLine($"Qualité du plan : <color={UIFactory.Hex(qualityColor)}><b>{stats.quality:P0}</b></color>" +
+                          $" (prime à partir de {GameConstants.QUALITY_BONUS_THRESHOLD:P0} à la livraison ; les points, le profil et les défauts la feront varier)");
             sb.Append($"Durée du tour {stats.durationSeconds:F0} s · {stats.hourlyCapacity} pers./h");
             UIFactory.CreateText(result, sb.ToString(), UIFactory.FONT_SMALL);
 
@@ -642,7 +797,7 @@ namespace CoasterInc.UI
                 Muted($"Atelier complet : {GameConstants.MAX_CONCURRENT_PROJECTS} constructions au maximum en même temps.");
 
             RectTransform actions = UIFactory.CreateRow(content, 120f);
-            UIFactory.CreateButton(actions, "Aux exigences", () => { draft = DraftFromRequirements(type, contract); MarkDirty(); }, UIFactory.SurfaceAlt, 120f);
+            UIFactory.CreateButton(actions, "Aux exigences", () => { ProjectFocus keep = draft.focus; draft = DraftFromRequirements(type, contract); draft.focus = keep; MarkDirty(); }, UIFactory.SurfaceAlt, 120f);
             UIFactory.CreateButton(actions, "Lancer la construction", () => LaunchProject(contract), UIFactory.Success, 120f, canLaunch);
         }
 
@@ -825,7 +980,119 @@ namespace CoasterInc.UI
                 UIFactory.CreateText(content, line, UIFactory.FONT_SMALL);
 
             UIFactory.CreateSpacer(content, 30f);
+            UIFactory.CreateButton(content, "Revoir la présentation", OpenIntro, UIFactory.Primary, 100f);
             UIFactory.CreateButton(content, "Recommencer une partie", () => GM.StartNewGame(difficulty), UIFactory.Danger, 100f);
+        }
+
+        // ===================================================================
+        // INAUGURATION (note du public)
+        // ===================================================================
+
+        private void ShowInauguration(CoasterProject p)
+        {
+            bool wasPaused = GM.IsPaused;
+            GM.SetPause(true);
+
+            popup = UIFactory.CreatePanel(canvas.transform, "Inauguration", new Color(0.1f, 0.12f, 0.2f, 0.7f), raycast: true);
+            UIFactory.Stretch(popup);
+
+            RectTransform box = UIFactory.CreateCard(popup);
+            box.anchorMin = new Vector2(0.06f, 0.16f);
+            box.anchorMax = new Vector2(0.94f, 0.84f);
+            box.offsetMin = box.offsetMax = Vector2.zero;
+            var layout = box.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(44, 44, 40, 36);
+            layout.spacing = 18f;
+            layout.childAlignment = TextAnchor.UpperCenter;
+
+            float score = p.PublicScore;
+            Color scoreColor = score >= 8f ? UIFactory.Success : score >= 5f ? UIFactory.Gold : UIFactory.Danger;
+            string verdict = score >= 9f ? "Triomphe ! La file d'attente fait le tour du parc."
+                           : score >= 8f ? "Un grand succès, le public en redemande."
+                           : score >= 6.5f ? "Le public est conquis."
+                           : score >= 5f ? "Un accueil correct, sans plus."
+                           : "Déception : les visiteurs boudent le manège.";
+
+            UIFactory.CreateText(box, "Inauguration !", 56f, UIFactory.Sensation, TextAlignmentOptions.Center, true);
+            UIFactory.CreateText(box, p.name, UIFactory.FONT_BODY, UIFactory.TextMuted, TextAlignmentOptions.Center);
+
+            // Note du public dans un grand disque
+            RectTransform scoreRow = UIFactory.CreateRow(box, 220f);
+            scoreRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            Image disc = UIFactory.CreateCircle(scoreRow, scoreColor, 210f);
+            TextMeshProUGUI scoreText = UIFactory.CreateText(disc.transform, $"{score:0.0}<size=40>/10</size>", 84f,
+                                                             UIFactory.ContrastText(scoreColor), TextAlignmentOptions.Center, true);
+            UIFactory.Stretch(scoreText.rectTransform);
+            scoreText.textWrappingMode = TextWrappingModes.NoWrap;
+            UIEffects.Pulse((RectTransform)disc.transform, 0.3f);
+
+            UIFactory.CreateText(box, verdict, UIFactory.FONT_BODY, UIFactory.TextMain, TextAlignmentOptions.Center, true);
+
+            // Bilan des points
+            RectTransform counters = UIFactory.CreateRow(box, 50f, 30f);
+            var ch = counters.GetComponent<HorizontalLayoutGroup>();
+            ch.childForceExpandWidth = false;
+            ch.childAlignment = TextAnchor.MiddleCenter;
+            UIFactory.CreateCounter(counters, UIFactory.Sensation, $"{p.sensationPoints} Sensations", out _);
+            UIFactory.CreateCounter(counters, UIFactory.Engineering, $"{p.engineeringPoints} Ingénierie", out _);
+            UIFactory.CreateCounter(counters, UIFactory.Defect, $"{p.defects} défaut(s)", out _);
+
+            UIFactory.CreateText(box, p.feedback, UIFactory.FONT_SMALL, UIFactory.Accent, TextAlignmentOptions.Center);
+
+            // Résultat du contrat
+            if (contractResults.TryGetValue(p.contractId, out Contract c))
+            {
+                string result = c.status == ContractStatus.Completed
+                    ? $"Le client verse le solde : <b>{UIFactory.Money(c.finalPayment)}</b>" +
+                      (c.deliveredQuality >= GameConstants.QUALITY_BONUS_THRESHOLD ? " (prime de qualité comprise)" : "")
+                    : $"<color={UIFactory.Hex(UIFactory.Danger)}>Le client refuse le coaster : {c.failureReason}</color>";
+                UIFactory.CreateText(box, result, UIFactory.FONT_SMALL, UIFactory.TextMain, TextAlignmentOptions.Center);
+            }
+
+            RectTransform flex = UIFactory.CreateRect(box, "Flex");
+            flex.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
+
+            UIFactory.CreateButton(box, "Continuer", () =>
+            {
+                HidePopup();
+                if (!wasPaused && !GM.IsGameOver) GM.SetPause(false);
+            }, UIFactory.Success, 120f);
+        }
+
+        private void HidePopup()
+        {
+            if (popup != null) Destroy(popup.gameObject);
+            popup = null;
+        }
+
+        // ===================================================================
+        // NOTIFICATIONS
+        // ===================================================================
+
+        /// <summary>Bandeau coloré temporaire au-dessus des onglets</summary>
+        private void Toast(string message, Color color)
+        {
+            if (fxLayer == null) return;
+            RectTransform t = UIFactory.CreatePanel(fxLayer, "Toast", color);
+            UISprites.MakeRounded(t.GetComponent<Image>(), UIFactory.BUTTON_RADIUS);
+            t.anchorMin = new Vector2(0.04f, 0f);
+            t.anchorMax = new Vector2(0.96f, 0f);
+            t.pivot = new Vector2(0.5f, 0f);
+            t.sizeDelta = new Vector2(0f, 110f);
+            t.anchoredPosition = new Vector2(0f, TAB_BAR_HEIGHT + 20f);
+            TextMeshProUGUI label = UIFactory.CreateText(t, message, 30f, UIFactory.ContrastText(color), TextAlignmentOptions.Center, true);
+            UIFactory.Stretch(label.rectTransform, 24f, 24f, 8f, 8f);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 20f;
+            label.fontSizeMax = 30f;
+
+            // Un seul bandeau à la fois
+            for (int i = fxLayer.childCount - 1; i >= 0; i--)
+            {
+                Transform child = fxLayer.GetChild(i);
+                if (child != t && child.name == "Toast") Destroy(child.gameObject);
+            }
+            UIEffects.Toast(t, TOAST_SECONDS);
         }
 
         // ===================================================================

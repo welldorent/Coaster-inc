@@ -319,4 +319,20 @@ namespace CoasterInc
         HighSpeed = 1 << 7,          // Très grande vitesse (128)
         Extreme = 1 << 8            // Sensations extrêmes (256)
     }
+
+    /// <summary>Priorité donnée à l'équipe pendant la construction (choisie dans l'Atelier)</summary>
+    public enum ProjectFocus
+    {
+        Sensations,     // plus de points Sensations, plus de défauts
+        Balanced,       // équilibré
+        Reliability     // plus de points Ingénierie, moins de défauts
+    }
+
+    /// <summary>Phase d'un projet de construction</summary>
+    public enum ProjectPhase
+    {
+        Design,         // bureau d'études : plans
+        Construction,   // chantier
+        Testing         // essais et réglages : les défauts sont corrigés
+    }
 }
