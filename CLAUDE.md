@@ -13,6 +13,12 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - `Pour unity\` : notes d'architecture cible de février 2026 (structure de dossiers prévue), non à jour.
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
+## Point de reprise (dernière session : 7 décembre 2026)
+- Fait : état des lieux, documentation à jour, projet Unity complet versionné sur GitHub (tag `reprise-2026-12-07`). **Aucun code de jeu modifié depuis avril 2026.**
+- **Question en attente pour Arnaud : écran mobile en portrait ou en paysage ?** (nécessaire pour le Canvas Scaler et l'UI)
+- Autres décisions en attente : règle quand l'argent manque (découvert, dette ou faillite).
+- Prochaine étape validée : **étape 1, stabilisation**, puis 2 (conception de coaster + livraison de contrat) et 3 (contenu + recherche). Détail dans `docs/HANDOFF.md` § 12.
+
 ## Emplacements
 - Projet Unity = **repo Git** (depuis le 7 décembre 2026) : `C:\Users\avxb4\Desktop\Programation\Projets\Unity\Coaster Inc\`, remote `origin` = https://github.com/welldorent/Coaster-inc, branche `main`.
 - Versionné : `Assets/` (scènes, scripts, `.meta`), `Packages/`, `ProjectSettings/`, `docs/`, `Pour unity/`, `CLAUDE.md`, `README.md`, cahier des charges. Exclu (`.gitignore`) : `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Build*/`, `.csproj`/`.sln`.

@@ -834,3 +834,8 @@ CAPACITÉ HORAIRE   = (NbTrains × PassagersParTrain × 3600) / DuréeCycleSecon
 3. **Premier contenu et recherche (P1-11/12)** : 5 `CoasterData` + ~20 `TechnologyData` datés historiquement (import JSON/CSV) et `TechnologyManager` qui débloque les technologies utilisées par la conception.
 
 Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (P0-8).
+
+**Fin de session (point de reprise).**
+- État sauvegardé sur GitHub et marqué par le tag **`reprise-2026-12-07`** (`git checkout reprise-2026-12-07` pour revoir cet état exact).
+- Feuille de route rappelée à Arnaud et acceptée dans son principe : 1 stabilisation → 2 conception de coaster + livraison de contrat → 3 contenu (5 coasters, ~20 technologies) + `TechnologyManager` → 4 sauvegarde JSON → 5 employés → 6 vraie UI mobile → 7 build Android → 8 histoire et événements → 9 concurrence et prix → 10 parcs.
+- **À la reprise** : demander d'abord à Arnaud « portrait ou paysage ? », puis commencer l'étape 1 par la migration de la touche Échap vers l'Input System et l'unification de la pause.
