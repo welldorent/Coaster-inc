@@ -1,0 +1,836 @@
+# Coaster Inc — Document de passation pour Claude Code
+
+> **À lire en premier.** Ce document est la seule source de contexte sur le projet. Il rassemble le cahier des charges, le GDD, les deux sessions de travail menées dans le Projet claude.ai « Coaster Inc » (1er février 2026 et 5–6 avril 2026), le code produit, les décisions et les problèmes rencontrés.
+>
+> Rédigé le 7 décembre 2026. **Attention : aucune session n'a eu lieu entre le 6 avril et le 7 décembre 2026.** Arnaud a pu modifier le projet seul pendant ces huit mois. Avant toute modification, **vérifie l'état réel du code** dans le projet Unity et dans le repo Git (voir § 9, tâche P0-1).
+>
+> Les éléments marqués **[À VÉRIFIER]** n'ont pas pu être confirmés à partir des conversations.
+>
+> **Mise à jour du 7 décembre 2026 (première session Claude Code)** : l'état des lieux P0-1 a été fait. Le code n'a **pas changé depuis le 7 avril 2026**. Les points vérifiés sont marqués **[VÉRIFIÉ 07/12]** ; le détail et les nouvelles trouvailles sont au **§ 12**. Ce paragraphe et le § 12 priment sur le reste du document en cas de contradiction.
+
+---
+
+## Sommaire
+
+1. [Qui est Arnaud et comment travailler avec lui](#1-qui-est-arnaud-et-comment-travailler-avec-lui)
+2. [Vision du jeu et objectifs](#2-vision-du-jeu-et-objectifs)
+3. [Environnement technique et organisation des dossiers](#3-environnement-technique-et-organisation-des-dossiers)
+4. [Architecture du code](#4-architecture-du-code)
+5. [Rôle détaillé de chaque script](#5-rôle-détaillé-de-chaque-script)
+6. [Conventions de code](#6-conventions-de-code)
+7. [Décisions prises et pourquoi](#7-décisions-prises-et-pourquoi)
+8. [Problèmes rencontrés et solutions](#8-problèmes-rencontrés-et-solutions)
+9. [Ce qui reste à faire, par ordre de priorité](#9-ce-qui-reste-à-faire-par-ordre-de-priorité)
+10. [Dette technique et bugs connus dans le code](#10-dette-technique-et-bugs-connus-dans-le-code)
+11. [Annexes : constantes, enums, formules, données historiques](#11-annexes)
+12. [Journal des sessions Claude Code et état vérifié](#12-journal-des-sessions-claude-code-et-état-vérifié)
+
+---
+
+## 1. Qui est Arnaud et comment travailler avec lui
+
+### Profil
+- Ingénieur aéronautique, solide niveau en programmation, ancien entrepreneur.
+- Travaille beaucoup avec **Unity 3D**, **Android (Java)** et **VS Code**.
+- Sous Windows, avec **PowerShell**. Il utilise désormais **Claude Code sur son PC**, qui a un accès direct à Unity et à son **téléphone Android** pour tester. Il l'a déjà utilisé sur un autre projet (Paper Fly! V2, simulation de pliage d'avions en papier sous Unity). Jusqu'ici, Coaster Inc était travaillé uniquement dans le Projet claude.ai web.
+
+### Préférences de travail (observées et exprimées)
+- **Tout en français** : réponses, commentaires de code, documentation.
+- **Il aime être guidé sur les priorités.** Il a dit : « Je te laisserai me guider sur quoi reprendre en premier. » Propose une prochaine étape claire, justifie-la en une ou deux phrases, puis passe à l'action.
+- **Il veut tester vite.** Il a demandé : « …puis ensuite je veux pouvoir tester le gameplay rapidement. » Chaque nouveau système doit pouvoir être validé dans une scène de test (logs, UI de debug, `[ContextMenu]`).
+- **Développement séquentiel.** On développe un système à la fois et on le valide avant de passer au suivant.
+- **Il sauvegarde dans Git avant de continuer.** Il a dit : « Avant de passer à la suite je veux sauvegarder ces rajouts dans GitHub. » Propose un commit à la fin de chaque étape qui fonctionne.
+- **Il préfère la solution durable** quand on lui présente des options. Il a choisi TextMeshPro plutôt que le Text legacy, l'intégration Git plutôt que l'upload de fichiers, et le GDD en Markdown versionné.
+- **Il veut automatiser le répétitif**, mais **ne veut pas se perdre dans l'outillage**. Après avoir réglé Git, il a dit : « On revient au développement du jeu. » La configuration des VS Code Tasks a été proposée deux fois et reportée deux fois (« Peut-être plus tard »).
+- **Il a besoin d'instructions explicites** :
+  - le chemin exact où placer chaque fichier ;
+  - si un fichier **remplace entièrement** l'ancien ou s'il faut fusionner (il l'a demandé pour `GameManager.cs`) ;
+  - si un extrait de code est **à copier** ou n'est **qu'un exemple** (il l'a demandé pour les appels `Reputation.OnContractCompleted()`) ;
+  - les manipulations dans l'éditeur Unity pas à pas (Hierarchy, Inspector, glisser-déposer), car elles ont été source de friction ;
+  - des commandes PowerShell **avec les vrais chemins**, jamais de chemins génériques comme `cd chemin/vers/ton/projet` (il les a collés tels quels).
+- **Il oublie les correctifs d'une session à l'autre.** Le correctif de l'Input System a dû être réexpliqué. Documente les décisions dans le repo.
+- Il ne lit pas tout le code : il le dépose et teste. Signale clairement tout ce qu'il doit **faire lui-même** dans l'éditeur.
+
+### Instructions permanentes du Projet (à respecter)
+- C# moderne compatible **Unity 2021+** (en pratique, le projet utilise une version récente d'Unity, voir § 3).
+- **ScriptableObjects pour toutes les données de jeu.**
+- **Code commenté en français.**
+- Nommage : `[Nom]Manager`, `[Nom]Data`, `[Nom]Controller`, `[Nom]System`.
+- Séparation claire **Data / Logic / UI**.
+- **Mobile-first** : performance et UI tactile.
+- UI **épurée**, intuitive, inspirée de **Console Tycoon**, sans surcharge d'informations, priorité à l'expérience utilisateur.
+- Formats de livraison préférés : code C# en fichiers `.cs` commentés ; données en **JSON ou CSV** ; documentation en **Markdown** ou DOCX.
+- Réponses toujours structurées clairement.
+
+---
+
+## 2. Vision du jeu et objectifs
+
+### Pitch
+**Coaster Inc** est un jeu mobile de gestion de type tycoon. Le joueur incarne un concepteur de montagnes russes et vit toute sa carrière. Il commence par de petits projets (petits coasters, manèges) et finit à la tête de la meilleure entreprise du secteur. À partir d'un certain stade, il peut aussi ouvrir et gérer ses propres parcs d'attractions dans le monde entier, face à des concurrents parfois déjà implantés.
+
+### Plateformes et rendu
+- **Mobile d'abord** (Android, puis iOS), **version PC** envisagée plus tard.
+- Interface **épurée** et **visuellement évidente**. La référence d'Arnaud est **Console Tycoon**.
+- Principe technique central du cahier des charges : *« le jeu n'est qu'une base de données avec une belle interface »*. Toutes les mécaniques sont des modifications de données, habillées de beaux boutons, d'effets et de représentations.
+
+### Timeline historique
+- Le jeu démarre en **1950**, cinq ans avant Disneyland (1955). La borne de fin actuelle dans le code est **2030**.
+- Le joueur voit l'histoire réelle se dérouler : manèges, coasters, parcs, mais aussi crises (pétrolière, COVID).
+- Il peut **réécrire l'histoire** : ouvrir un parc avant Disneyland, réaliser le premier looping avant 1976, etc.
+- Être le premier à découvrir une technologie donne un **brevet** : un avantage léger et temporaire.
+
+### Partie 1 : Concepteur de montagnes russes
+- Il répond à des **appels d'offres** ou conçoit des attractions **sur fonds propres** pour les vendre.
+- **Arbre de compétences et de recherche** (inspiré de Console Tycoon) : looping, vitesse 100 km/h, cobra roll, airtime niveaux 1/2/3, systèmes de lancement et de freinage, capacité à gérer des employés…
+- **Employés** ayant leurs propres compétences ; l'entreprise grandit en taille, en chiffre d'affaires et en reconnaissance.
+- **Prix** décernés régulièrement aux meilleures nouvelles attractions.
+- Concurrents réels : **Vekoma, Gerstlauer**, B&M, Intamin, Mack, Arrow, RMC…
+- Un coaster est un **ensemble de paramètres** qui déterminent ses coûts (production, conception, transport, maintenance) et ses délais. Deux familles :
+  - **paramètres client** (à la RollerCoaster Tycoon / Planet Coaster) : design, plaisir ressenti, durée, innovation, capacité horaire ;
+  - **paramètres techniques** : type de coaster, système d'attache, propulsion, nombre et type d'inversions, vitesse, nombre de wagons, longueur, freinage.
+- Les technologies se combinent plus ou moins bien avec les familles de coasters. Le joueur doit **trouver les bons mélanges**, comme dans Game Dev Tycoon.
+
+### Partie 2 : Gestion de parcs
+Cette partie se superpose à la première pendant la seconde moitié du jeu.
+- Débloquée à partir d'un seuil d'argent ou de progression : d'abord les **fêtes foraines**, puis l'ouverture de **parcs** (comme Europa-Park l'a fait dans la réalité).
+- Le joueur installe ses propres attractions ou **achète celles des concurrents**.
+- Gestion du parc : prix d'entrée, localisation, parkings, hôtels, thématisation, employés, marketing, spectacles, restauration, finances.
+- **Rachat ou vente de parts** de ses parcs ou de parcs concurrents (ajouté au GDD v1.1).
+- **Localisation et concurrence** fondées sur des données démographiques préenregistrées et les transports. Exemple : Disneyland Paris rayonne jusqu'à environ 500 km.
+- **Restrictions par pays ou région** : hauteur maximale, surface maximale, fiscalité, météo.
+- Concurrence de franchises réelles (Disneyland, Universal…).
+
+### Systèmes transverses
+- **Événements aléatoires** : accidents (impact sur la sécurité et la réputation), météo, visites de célébrités.
+- **Tendances** : certains types de coasters deviennent populaires, puis passent de mode.
+- **Partenariats de marques** (exemple : une attraction Spider-Man), qui apportent un gain de visibilité permanent.
+- **Sources de revenus** : contrats remportés, ventes sur fonds propres, entrées de fêtes foraines, revenus des parcs, licences et royalties.
+- **Dépenses** : salaires, conception, financement des parcs, recherche.
+
+### Idées bonus (non prioritaires)
+- Storylines alternatives **générées procéduralement** pour la rejouabilité. Exemple : une franchise « Dreamland » installée à New York, Pékin et Dakar dans les années 80, ou un coaster à trois loopings en fête foraine dès les années 60.
+- Vue **2D isométrique** simpliste des coasters et des parcs (vraiment pas prioritaire).
+- **Sauvegarde cloud** cross-platform, à prévoir dès le départ.
+- **Templates** des coasters les plus réussis.
+- **Galerie communautaire** de créations (statistiques uniquement).
+
+### Game Design Document (GDD)
+- Le GDD v1.0 a été créé le 1er février 2026, puis mis à jour en **v1.1** le même jour.
+- Il existe en Markdown (**source de vérité**, versionné dans Git sous `docs/`) et en DOCX (généré, ignoré par Git).
+- Fichiers dans `docs/` : `GDD_Coaster_Inc_v1.1.md`, `CHANGELOG.md`, `README_GDD_Workflow.md`.
+- Changements de la v1.1 :
+  - § 1.2, pilier COMPÉTITION : rivaliser aussi sur les franchises de parcs réelles (Disneyland, Universal…) ;
+  - § 2.2.2, Finances : rachat et vente de parts de son parc ou de parcs concurrents.
+- Workflow convenu pour le GDD : Arnaud décrit les modifications, Claude régénère le `.md` (et le `.docx` si demandé), incrémente la version et met à jour le `CHANGELOG.md`.
+- **Roadmap du GDD :**
+  - **Alpha (MVP)** : conception de coaster avec 5 types de base, arbre de 20 technologies, système d'appels d'offres (10 contrats génériques), calculs de coûts et de plaisir, sauvegarde locale.
+  - **Beta** : plus de 15 types de coasters, plus de 100 technologies, timeline historique avec événements, réputation et IA concurrente, un parc jouable, événements aléatoires.
+  - **Release** : jusqu'à 10 parcs, localisation mondiale avec démographie, partenariats de marques, galerie communautaire, sauvegarde cloud, tutoriel, localisation multilingue, finition UI.
+  - **Post-launch** : scénarios procéduraux, vue isométrique, version PC, classements et succès, contenu saisonnier.
+- **Monétisation, non tranchée** : soit un achat unique premium (4,99 € à 6,99 €), soit un free-to-play éthique (phase 2 à débloquer, aucun pay-to-win). Les licences de marques sont à repousser après le lancement.
+
+---
+
+## 3. Environnement technique et organisation des dossiers
+
+### Outils
+- **Unity**, version récente. Le code utilise `FindFirstObjectByType`, `FindObjectOfType` est signalé comme obsolète, et TextMeshPro est le texte UI par défaut. **[VÉRIFIÉ 07/12]** : **Unity 6000.6.8f1**, template **2D URP** (passage depuis 6000.2.5f1 le 7 décembre 2026). Package **MCP for Unity** (`com.coplaydev.unity-mcp` v10) installé pour piloter l'éditeur depuis Claude Code.
+- Le package **Input System** est installé, ce qui cause un conflit avec `Input.GetKeyDown`. Voir § 8.
+- **TextMeshPro** est utilisé partout pour l'UI.
+- **VS Code**, avec un dossier `.vscode` à la racine Unity.
+- Git et GitHub. Le repo est **github.com/welldorent/Coaster-inc**, branche `main`. Il a été proposé de le rendre public ; **[À VÉRIFIER : visibilité actuelle]**.
+
+### Structure sur disque (Windows) : deux dossiers séparés
+
+```
+C:\Users\avxb4\Desktop\Programation\Projets\Unity\Coaster Inc\        ← PROJET UNITY (pas un repo Git)
+├── .vscode\
+├── Assets\
+│   └── _Project\
+│       ├── Scripts\
+│       │   ├── Core\        GameManager, FinanceManager, TimeManager, ReputationManager
+│       │   ├── Data\        CoasterData, TechnologyData
+│       │   ├── Managers\    (vide)
+│       │   ├── Systems\     ContractSystem
+│       │   ├── UI\          TestGameplayUI
+│       │   ├── Save\        (vide)
+│       │   ├── Utils\       Enums, Constants
+│       │   (pas de dossier Test\ : TestGameManager et DebugUI n'existent plus) [VÉRIFIÉ 07/12]
+│       ├── ScriptableObjects\   (vide : aucun asset) [VÉRIFIÉ 07/12]
+│       ├── Scenes\              (vide) — la scène de test est Assets\Scenes\SampleScene.unity [VÉRIFIÉ 07/12]
+│       ├── Prefabs\
+│       └── StreamingAssets\
+├── Git\
+│   └── Coaster-inc\         ← REPO GIT (clone de GitHub)
+├── Library\  Logs\  Packages\  ProjectSettings\  Temp\  UserSettings\
+├── Pour unity\               Architecture_README.md + Unity_Folder_Structure.md (notes d'architecture cible, février 2026) [VÉRIFIÉ 07/12]
+├── docs\                     HANDOFF.md (ce document)
+├── Coaster Inc.sln + CoasterInc.sln   (deux .sln : doublon probable)
+└── Coaster Inc - Cahier des charges.docx
+```
+
+Le nom du dossier contient un **espace** (« Coaster Inc ») : mets toujours les chemins entre guillemets dans PowerShell.
+
+### Structure du repo Git (`...\Coaster Inc\Git\Coaster-inc\`)
+
+```
+Coaster-inc/
+├── docs/                  GDD_Coaster_Inc_v1.1.md, CHANGELOG.md, README_GDD_Workflow.md
+├── scripts/               copie de Assets/_Project/Scripts (fichiers .cs et .meta)
+├── config/
+│   ├── ProjectSettings/   copie de ProjectSettings/
+│   └── Packages/manifest.json
+├── README.md              (décrit encore un dossier « unity/ » qui n'existe pas : obsolète)
+├── .gitignore             (version minimaliste ; *.docx et *.pdf sont ignorés)
+├── sync-to-git.bat        Unity → Git, puis commit et push interactifs
+└── sync-from-git.bat      Git → Unity
+```
+
+### Scripts de synchronisation
+- **`sync-to-git.bat`** fait trois choses :
+  1. Il copie `Assets\_Project\Scripts` vers `scripts\` (`*.cs *.meta`, avec **`/PURGE`**), `ProjectSettings` vers `config\ProjectSettings` (avec **`/PURGE`**), et `Packages\manifest.json`.
+  2. Il lance `git status`.
+  3. Il demande un message de commit, puis fait `git add .`, `commit` et `push origin main`.
+  - Il se lance depuis la racine Unity avec `& ".\Git\Coaster-inc\sync-to-git.bat"`.
+  - ⚠️ **`/PURGE` supprime côté Git tout script absent côté Unity.** Un fichier créé seulement dans le repo serait effacé au prochain sync-to-git.
+- **`sync-from-git.bat`** copie `scripts\` vers `Assets\_Project\Scripts` (`*.cs`, sans purge). Il se lance depuis le dossier du repo avec `.\sync-from-git.bat`.
+
+### Workflow utilisé jusqu'ici, avec claude.ai web
+1. Claude ne pouvait pas lire GitHub : `web_fetch` était bloqué sur les sous-dossiers et sur `raw.githubusercontent`. Arnaud téléchargeait donc le **ZIP** du repo et l'uploadait.
+2. Claude générait des fichiers `.cs` à télécharger.
+3. Arnaud les déposait, parfois dans le repo Git (ce qui a créé de la confusion), puis lançait `sync-from-git.bat` vers Unity.
+4. Il testait dans Unity, puis faisait `sync-to-git.bat`, commit et push.
+5. Il a aussi été conseillé d'ouvrir `Git\Coaster-inc` dans VS Code et d'utiliser le panneau Source Control pour committer sans terminal.
+
+### Ce qui change avec Claude Code
+Claude Code a un accès direct aux fichiers. Le ZIP n'est donc plus nécessaire. Ce qu'il faut retenir :
+- **Travaille directement dans `Assets\_Project\Scripts\`** du projet Unity : c'est la vraie source.
+- Ensuite, synchronise vers Git avec `sync-to-git.bat`, ou une commande équivalente, et ne crée jamais un script uniquement dans le repo, à cause de `/PURGE`.
+- **Décision à soumettre à Arnaud :** simplifier en faisant de la racine du projet Unity un repo Git, avec un `.gitignore` Unity standard (`Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Obj/`, `Build/`…). Les deux tentatives de février ont échoué parce que **tout** le dossier, `Library/` compris, avait été copié. Avec un bon `.gitignore`, le problème disparaît. Cela supprimerait les scripts de sync et la double arborescence. **Ne le fais pas sans son accord.** Le repo actuel a un historique et une structure (`scripts/`, `config/`) différents.
+
+---
+
+## 4. Architecture du code
+
+### Principes
+- **Architecture de type MVC** :
+  - Model : ScriptableObjects et classes de données sérialisables ;
+  - Controller : Managers et Systems (logique) ;
+  - View : scripts UI (pour l'instant seulement des UI de test).
+- **Singletons** pour les Managers et Systems : `_instance` privé, propriété `Instance` avec repli sur `FindFirstObjectByType<T>()`, destruction des doublons dans `Awake()`.
+- **`GameManager` est l'orchestrateur.** Il est persistant (`DontDestroyOnLoad`), crée ou récupère les autres managers sur son propre GameObject (`GetComponentInChildren<T>() ?? gameObject.AddComponent<T>()`) et expose des **accesseurs statiques** :
+  ```csharp
+  GameManager.Finance     // FinanceManager
+  GameManager.Time        // TimeManager  (⚠️ masque UnityEngine.Time dans GameManager : utiliser UnityEngine.Time explicitement)
+  GameManager.Reputation  // ReputationManager
+  GameManager.Contracts   // CoasterInc.Systems.ContractSystem
+  ```
+- **Cycle de vie standard de chaque manager :**
+  - `Initialize()` : valeurs de départ d'une nouvelle partie ;
+  - `Reset()` : appelle `Initialize()` ;
+  - `GetSaveData()` : renvoie une classe `[Serializable]` ;
+  - `LoadFromSaveData(data)` : recharge l'état.
+  - ⚠️ `FinanceManager` **n'a pas encore** `GetSaveData()` ni `LoadFromSaveData()` (code de février). **[VÉRIFIÉ 07/12]** — et **`ContractSystem` non plus**.
+- **Architecture événementielle par `event Action<…>` C#.** Le `TimeManager` est le cœur battant : son **`OnMonthPassed` est le tick de gameplay principal**. Les autres systèmes s'y abonnent dans `OnEnable()` et s'en désabonnent dans `OnDisable()`.
+- **Constantes d'équilibrage centralisées** dans `GameConstants` (`Constants.cs`).
+- **Logs conditionnels** : `if (GameConstants.DEBUG_MODE) Debug.Log("[NomDuManager] …")`. `DEBUG_MODE` vaut `true` dans l'éditeur et `false` en build.
+- **Outils de debug dans l'éditeur** : méthodes `[ContextMenu("…")]` dans des blocs `#if UNITY_EDITOR`, par exemple pour avancer d'un mois, d'un an, ajouter de l'argent ou simuler un accident.
+
+### Flux d'une partie (état d'avril 2026)
+```
+Scène Gameplay : GameObject "GameManager" (composant GameManager) + Canvas + GameObject "UI" (TestGameplayUI)
+  GameManager.Awake  → singleton, DontDestroyOnLoad, InitializeManagerReferences()
+                       (AddComponent Finance, Time, Reputation, ContractSystem)
+  TestGameplayUI.Start → GameManager.StartNewGame(Normal) [VÉRIFIÉ 07/12 : c'est bien lui, seul lanceur]
+       → ResetAllManagers → InitializeAllManagers (Finance, Time, Reputation, Contracts)
+       → ApplyDifficultyModifiers → OnNewGameStarted
+  TimeManager.Update : accumule Time.deltaTime × vitesse ; toutes les 5 s (60 s/an ÷ 12) → AdvanceOneMonth()
+       → OnYearPassed (si janvier) → OnMonthPassed → OnDayPassed → OnSeasonChanged (si changement)
+  ReputationManager : chaque mois, modificateurs temporaires ; chaque année, décroissance de 2 %
+  ContractSystem : chaque mois, expire les contrats disponibles → décrémente les actifs (échec si délai à 0) → génère de nouveaux contrats
+```
+
+### Namespaces réels (hétérogènes)
+| Namespace | Contenu |
+|---|---|
+| `CoasterInc` | `Enums.cs` (toutes les enums globales), `Constants.cs` (`GameConstants`, `PlayerPrefsKeys`, `SceneNames`, `LayerNames`, `Tags`) |
+| `CoasterInc.Data` | `CoasterData`, `TechnologyData` |
+| `CoasterInc.Core` | `GameManager`, `FinanceManager`, `TimeManager` (+ `TimeData`), `ReputationManager` (+ `ReputationLevel`, `ReputationModifier`, `ReputationData`) |
+| `CoasterInc.Systems` | `ContractSystem` (+ `ContractDifficulty`, `Contract`, `ContractRequirements`, `ContractDelivery`) |
+| `CoasterInc.UI` | `TestGameplayUI` [VÉRIFIÉ 07/12] |
+| ~~`CoasterInc.Test`~~ | ~~`TestGameManager`, `DebugUI`~~ : n'existent plus dans le projet [VÉRIFIÉ 07/12] |
+
+---
+
+## 5. Rôle détaillé de chaque script
+
+> Les signatures ci-dessous viennent des versions livrées en février et avril 2026. Relis le code réel avant de t'y fier.
+
+### `Utils/Enums.cs` (namespace `CoasterInc`)
+Il contient 24 énumérations globales, listées en annexe § 11.2 :
+- `CoasterType` (11 types) ;
+- `TechnologyCategory`, `TechnologyDifficulty` ;
+- `EventType`, `EventSeverity` ;
+- `ContractType`, `ContractStatus` ;
+- `EmployeeRole`, `SkillLevel` ;
+- `ParkType`, `ParkStatus`, `ParkFacility`, `ParkTheme` ;
+- `CompetitorType`, `MarketTrend`, `Season`, `Region`, `BrandPartnership` ;
+- `GameDifficulty`, `NotificationType`, `NotificationPriority`, `StatisticType`, `SaveType` ;
+- `CoasterFeatures` (`[Flags]`).
+
+### `Utils/Constants.cs` (namespace `CoasterInc`)
+- `GameConstants` regroupe **toutes les valeurs d'équilibrage**, détaillées en § 11.1.
+- `PlayerPrefsKeys`, `SceneNames` (`_Boot`, `MainMenu`, `Gameplay`, `Loading`), `LayerNames` et `Tags` (`GameManager`, `MainCamera`) complètent le fichier.
+
+### `Data/CoasterData.cs` : ScriptableObject
+- Menu de création : `Create > Coaster Inc > Data > Coaster`. Nommage des assets : `Coaster_[Type]_[Nom].asset`.
+- Il définit un **type ou modèle** de coaster.
+- **Champs :**
+  - **Général** : `coasterName`, `description`, `coasterType`, `yearInvented`, `icon`.
+  - **Technique** : `baseProductionCost` (50 000), `designTimeDays` (30), `productionTimeDays` (90), `maintenanceRate` (0,08), `maxSpeed` (80), `minTrackLength`/`maxTrackLength` (200/2000), `minInversions`/`maxInversions`, `minCapacityPerTrain`/`maxCapacityPerTrain` (12/28), `numberOfTrains` (2).
+  - **Client** : `thrillLevel`, `excitementLevel`, `fearLevel`, `minimumAge`, `rideDuration` (120 s).
+  - **Compatibilités** : `requiredTechnologies`, `recommendedTechnologies`, `incompatibleTechnologies` (de type `List<TechnologyData>`), `features` (`CoasterFeatures`).
+  - **Équilibrage** : `costMultiplier`, `popularityMultiplier`, `baseInnovation` (50).
+  - **Restrictions** : `maxHeight`, `requiredFootprint` (5000), `bannedRegions`.
+- **Méthodes :**
+  - `CalculateTotalCost(trackLength, inversions, technologies)` ;
+  - `CalculatePleasureScore(speed, inversions, duration, innovation)` ;
+  - `CalculateHourlyCapacity(passengersPerTrain, cycleDuration)` ;
+  - `AreRequirementsMet(unlockedTechs)` ;
+  - `CalculateSynergyBonus(usedTechs)` ;
+  - `IsAllowedInRegion(region)` ;
+  - `GetFormattedStats()`.
+
+### `Data/TechnologyData.cs` : ScriptableObject
+- Menu de création : `Create > Coaster Inc > Data > Technology`. Nommage des assets : `Tech_[Catégorie]_[Nom].asset`.
+- **Champs :**
+  - **Général** : `technologyName`, `description`, `category`, `difficulty`, `icon`.
+  - **Déblocage** : `availableFromYear`, prérequis (liste), `minimumReputation`, `isPatent`, `patentDurationYears` (5).
+  - **Recherche** : `researchCost` (5000), `researchTimeDays` (30), `minimumResearchers`, `researchSpeedBonus` (0,15).
+  - **Implémentation** : `implementationCost`, `implementationTimeDays`, `costMultiplier`.
+  - **Effets** : `speedBonus`, `capacityBonus`, `maintenanceReduction`, `pleasureBonus`, `innovationBonus` (5), `productionTimeReduction`.
+  - **Compatibilités** : types de coasters compatibles, synergies, incompatibilités, `synergyBonus` (0,1).
+  - **Historique** : `historicalFirstCoaster`, `historicalFirstYear`, `historicalNote`.
+- **Méthodes :**
+  - `ArePrerequisitesMet(unlocked, reputation)` ;
+  - `IsAvailableForYear(year)` ;
+  - `CalculateActualResearchTime(nbResearchers)` ;
+  - `CalculateTotalResearchCost()` ;
+  - `IsCompatibleWith(CoasterType)` ;
+  - `CalculateTotalBonus(others)` ;
+  - `GetFormattedEffects()` ;
+  - `GetPrerequisitesDescription()`.
+- **Aucun asset de technologie n'a encore été créé.**
+
+### `Core/GameManager.cs` : orchestrateur singleton
+- **Singleton** : il crée un GameObject `GameManager` s'il n'en trouve pas. `DontDestroyOnLoad` impose qu'il soit à la **racine** de la Hierarchy.
+- **Références** sérialisées : `financeManager`, `timeManager`, `reputationManager`, `contractSystem`. Il les ajoute lui-même s'ils sont absents.
+- **État** : `gameDifficulty`, `isPaused`, `isInitialized`, avec les propriétés `Difficulty`, `IsPaused` et `IsInitialized`.
+- **Événements** : `OnGamePaused`, `OnGameResumed`, `OnNewGameStarted`, `OnGameLoaded`, `OnBeforeSave`, `OnAfterSave`.
+- **API :**
+  - `StartNewGame(difficulty)` enchaîne Reset, Initialize et les modificateurs de difficulté : Easy +50 % d'argent, Hard −30 %, Expert −50 % ;
+  - `LoadGame(slot)` et `SaveGame(slot)` sont **des TODO** : ils déclenchent seulement les événements ;
+  - `TogglePause()`, `SetPause(bool)` : `UnityEngine.Time.timeScale = 0` et `timeManager.SetPaused` ;
+  - `QuitGame()` : autosave (vide), puis arrêt ;
+  - `GetGameStateInfo()`.
+  - `SetTimeSpeed` : **[VÉRIFIÉ 07/12]** n'existe plus dans `GameManager` ; la vitesse est gérée seulement par `TimeManager.SetTimeSpeed`, qui ne touche pas `timeScale`.
+- **`Update()`** : `Input.GetKeyDown(KeyCode.Escape)` déclenche `TogglePause()`. C'est **la source de l'erreur Input System** (§ 8).
+- **ContextMenus** : état du jeu, nouvelle partie, +100 k€, avancer de 12 mois.
+
+### `Core/FinanceManager.cs` : finances
+- **État** : `CurrentMoney` (départ 50 000 €), `MonthlyIncome`, `MonthlyExpenses`, `MonthlyBalance`, totaux cumulés, historique des transactions (`Queue`, 100 maximum), prêts (`List<Loan>`).
+- **Types imbriqués** : la structure `FinanceTransaction` ; l'enum `TransactionType` (`Income`, `Expense`, `Investment`, `Loan`, `LoanPayment`) ; la classe `Loan`.
+- **Événements** : `OnMoneyChanged(float)`, `OnTransactionMade(FinanceTransaction)`, `OnBankruptcy`, `OnMonthlyFinancesCalculated`.
+- **API :**
+  - `AddMoney(amount, desc)` ;
+  - `RemoveMoney(amount, desc)` renvoie un **bool** et **refuse si les fonds sont insuffisants** ;
+  - `CanAfford`, `SetMoney` ;
+  - `Add/RemoveMonthlyIncome`, `Add/RemoveMonthlyExpense` ;
+  - `ProcessMonthlyFinances()` ;
+  - `TakeLoan(amount, durationMonths = 24)` (taux de 5 %, plafond de 500 k€), `PayOffLoan(index)` ;
+  - `GetTransactionHistory()`, `GetRecentTransactions(n)`, `IsNearBankruptcy()`, `GetFinancialSummary()`.
+- `Initialize()` fixe `monthlyExpenses = OFFICE_MONTHLY_COST`, soit 5 000 €.
+- ⚠️ **`ProcessMonthlyFinances()` n'est appelé par personne.** Son commentaire dit « appelé par le TimeManager chaque début de mois », mais l'abonnement n'a jamais été fait.
+- ⚠️ **`RecordTransaction` utilise `System.DateTime.Now`** (contournement de février, quand `TimeManager` n'existait pas encore). Il faut le remplacer par la date de jeu.
+
+### `Core/TimeManager.cs` : temps et timeline
+- **Singleton.** Date : `CurrentYear` (1950), `CurrentMonth`, `CurrentDay` (toujours 1).
+- **Propriétés calculées** : `CurrentSeason` (hémisphère nord), `YearsElapsed`, `TotalMonthsElapsed`, `FormattedDate` (par exemple « Mars 1952 », mois en français).
+- **Rythme** : `secondsPerGameMonth = YEAR_DURATION_SECONDS / 12`, soit **5 s réelles par mois**. `Update()` accumule `Time.deltaTime × timeSpeed`.
+- **Vitesses** : `AVAILABLE_SPEEDS = {1, 2, 3}`. `SetTimeSpeed` refuse les autres valeurs. `SetPaused`, `TogglePause`.
+- **Événements** :
+  - `OnDayPassed(y, m, d)`, déclenché **une fois par mois** seulement ;
+  - **`OnMonthPassed(y, m)`**, le tick principal ;
+  - `OnYearPassed(y)`, `OnSeasonChanged(Season)`, `OnTimeSpeedChanged(speed, paused)`.
+- **Fin de partie** : au-delà de `ENDING_YEAR` (2030), il met le jeu en pause et log la fin.
+- **Utilitaires** : `AdvanceMonths(n)`, `HasDatePassed(year, month)`, `IsInEra(start, end)`, `GetDaysInMonth`, `IsLeapYear`, `GetMonthName`, `GetSeasonName`.
+- **Sauvegarde** : `TimeData { year, month, day, timeSpeed }`.
+- **ContextMenus** : +1 mois, +1 an, +5 ans, afficher la date.
+
+### `Core/ReputationManager.cs` : réputation
+- **État** : `CurrentReputation`, de 0 à 100, départ à **10**. `PeakReputation`, `CurrentLevel`, `ReputationNormalized`.
+- **Niveaux** (`ReputationLevel`, défini **dans ce fichier**) :
+
+  | Niveau | Seuil |
+  |---|---|
+  | Unknown (« Inconnu ») | 0 |
+  | Beginner (« Débutant ») | 15 |
+  | Known (« Reconnu ») | 35 |
+  | Established (« Établi ») | 55 |
+  | Renowned (« Réputé ») | 75 |
+  | Legendary (« Légendaire ») | 90 |
+
+- **Événements** : `OnReputationChanged(old, new)`, `OnLevelChanged(old, new)`, `OnLevelUnlocked(level)`.
+- **API** : `AddReputation(amount, reason)`, `RemoveReputation(amount, reason)` (bornées à [0, 100]).
+- **Raccourcis de gameplay :**
+
+  | Méthode | Effet |
+  |---|---|
+  | `OnContractCompleted(isExceptional)` | +2, ou +4 si exceptionnel |
+  | `OnContractFailed()` | −5 |
+  | `OnAwardWon(name)` | +10 |
+  | `OnAccidentOccurred(isMajor)` | −15, ou −30 si majeur |
+  | `OnPatentDiscovered()` | +15 |
+  | `OnInnovativeCoasterBuilt(score 0–1)` | de +0,5 à +5 |
+
+- **Modificateurs temporaires** : `AddTemporaryModifier(name, valuePerMonth, durationMonths)`, appliqués chaque mois.
+- **Décroissance** : −2 % de la réputation actuelle par an (seulement si la perte dépasse 0,1).
+- **Utilitaires** : `GetReputationLevel`, `GetLevelName` (en français), `ReputationToNextLevel()`, `HasMinimumReputation(x)`.
+- **Sauvegarde** : `ReputationData { currentReputation, peakReputation, activeModifiers }`.
+- Il s'abonne au `TimeManager` dans `OnEnable`.
+
+### `Systems/ContractSystem.cs` : appels d'offres (premier vrai gameplay)
+- **Singleton**, namespace `CoasterInc.Systems`.
+- **Listes** : `availableContracts` (6 au maximum), `activeContracts` (**3 au maximum**), `completedContracts`, `nextContractId`.
+- **Événements** : `OnContractsGenerated(List<Contract>)`, `OnContractAccepted`, `OnContractCompleted`, `OnContractFailed`, `OnContractExpired`.
+- `Initialize()` génère immédiatement un premier lot de contrats.
+- **Tick mensuel** : `ExpireOldContracts`, puis `AdvanceActiveContracts` (délai à 0 : échec « Délai dépassé »), puis `GenerateMonthlyContracts`.
+- **Génération** (de 2 à 4 contrats par mois, `CONTRACTS_PER_MONTH_AVG ± VARIANCE`) :
+  - **Difficulté** pondérée par la réputation, dans l'ordre Easy / Medium / Hard / Expert :
+
+    | Réputation | Easy | Medium | Hard | Expert |
+    |---|---|---|---|---|
+    | < 35 | 70 % | 30 % | 0 % | 0 % |
+    | ≥ 35 | 40 % | 40 % | 20 % | 0 % |
+    | ≥ 55 | 20 % | 40 % | 30 % | 10 % |
+    | ≥ 75 | 10 % | 20 % | 40 % | 30 % |
+
+  - **Type de contrat** : si la réputation est inférieure à 35, 70 % de `BidContract` et 30 % de `DirectOrder` ; sinon, tirage au hasard parmi les trois premiers types (Bid, Direct, Partnership).
+  - **Type de coaster selon l'année** : Wooden et Steel dès 1950 ; Spinning en 1959 ; Bobsled en 1966 ; Inverted en 1975 ; Launched en 1990 ; Flying en 1993 ; Dive en 1996 ; Wing en 2002 ; Hybrid en 2010. Ces dates sont à valider historiquement.
+  - **Budget** :
+
+    | Difficulté | Budget |
+    |---|---|
+    | Easy | 20 k€ à 80 k€ |
+    | Medium | 80 k€ à 300 k€ |
+    | Hard | 300 k€ à 1 M€ |
+    | Expert | 1 M€ à 5 M€ |
+
+    On applique ensuite une inflation de ×1,02 par année depuis 1950, et un arrondi au millier.
+  - **Durée** : Easy 3 à 5 mois, Medium 6 à 11, Hard 12 à 23, Expert 24 à 47.
+  - **Exigences** (`ContractRequirements`) :
+
+    | Difficulté | Vitesse min (km/h) | Longueur min (m) | Inversions min |
+    |---|---|---|---|
+    | Easy | 40–70 | 200–500 | 0 |
+    | Medium | 70–100 | 500–1000 | 0–2 |
+    | Hard | 100–130 | 1000–1500 | 2–5 |
+    | Expert | 130–160 | 1500–2500 | 5–9 |
+
+  - **Validité** : une offre disponible expire **2 mois** après sa création.
+  - **Avance** : **30 %** du budget à la signature.
+  - **Récompense de réputation** : Easy ×1, Medium ×2, Hard ×4, Expert ×8 la valeur `REPUTATION_GAIN_CONTRACT`, mais ce champ n'est **pas utilisé** (§ 10).
+  - **Textes procéduraux** :
+    - clients : petits parcs (« Parc des Lilas », « Fun Valley », « Wonder Land », « Star Park », « Happy Gardens »), grands groupes après 1970 (« Euroland Entertainment », « Pacific Parks Inc. », « Global Thrills Corp. », « Atlantic Leisure Group ») et fêtes foraines (« Fête Foraine de Lyon », « Grand Cirque Mobile », « Carnival Express », « Foire du Midi ») ;
+    - titres et descriptions selon la difficulté.
+- **Actions du joueur :**
+  - `AcceptContract(id)` vérifie le maximum de 3 actifs, passe le statut à `InProgress` et verse l'avance via `GameManager.Finance.AddMoney`.
+  - `DeliverContract(id, ContractDelivery)` évalue la vitesse, la longueur et les inversions par rapport aux exigences, puis termine le contrat (réussite ou échec).
+- **Réussite** : versement du solde (budget moins l'avance), puis `Reputation.OnContractCompleted(qualityScore ≥ 0,9)`.
+- **Échec** : pénalité de 50 % de l'avance (`CONTRACT_FAILURE_PENALTY`) via `RemoveMoney`, puis `Reputation.OnContractFailed()`.
+- **Expiration** : statut `Lost`, puis `OnContractExpired`.
+- **Types de données** : `ContractDifficulty`, `Contract` (id, client, titre, description, type, coasterType, difficulté, statut, budget, avance, durée, mois restants, date d'expiration, exigences, reputationReward, date de création), `ContractRequirements`, `ContractDelivery` (maxSpeed, trackLength, inversions, qualityScore).
+- **ContextMenus** : générer, accepter le premier, afficher les contrats.
+- ⚠️ **Rien dans le jeu n'appelle encore `DeliverContract`.** Tout contrat accepté finit donc en échec au bout du délai (§ 10).
+
+### `UI/TestGameplayUI.cs` : UI de test temporaire (avril 2026)
+- **Champs `TMP_Text`** (convertis depuis le Text legacy) : `textDate`, `textMoney`, `textReputation`, `textRepLevel`, `textLog`.
+- **Autres champs** : `contractListParent` (Transform), `contractButtonPrefab` (laissé vide : des boutons par défaut sont créés en code, avec `TextMeshProUGUI`), `btnPause`, `btnSpeed1`, `btnSpeed2`, `btnSpeed3`.
+- Il s'abonne aux événements du temps, des contrats et de la réputation, rafraîchit les statistiques et la liste, et tient un log.
+- Cliquer sur un contrat l'accepte.
+- **Scène montée par Arnaud** (**[VÉRIFIÉ 07/12]** : c'est `Assets/Scenes/SampleScene.unity`, pas une scène « Gameplay ») : un GameObject `GameManager`, un Canvas contenant `TextDate`, `TextMoney`, `TextReputation`, `TextRepLevel`, `TextLog`, `BtnPause`, `BtnSpeed1/2/3` et `ContractList` (Panel), et un GameObject `UI` portant `TestGameplayUI`.
+- **Résultat du test du 6 avril** :
+  - fonctionne : « Janvier 1950 », 50 000 €, réputation 10/100, contrats générés, clic sur un contrat avec avance de 30 % encaissée, log ;
+  - ne fonctionne pas : **boutons de vitesse et de pause non cliquables** (le Panel `ContractList` passe au-dessus) et log **mal lisible**.
+
+### `Test/TestGameManager.cs` et `Test/DebugUI.cs` (février 2026, namespace `CoasterInc.Test`)
+- `TestGameManager` : test en console du `GameManager` et du `FinanceManager` (nouvelle partie, +10 k€, −5 k€, résumé financier).
+- `DebugUI` : petite UI TMP pour l'argent, le statut et les boutons +10 k€, −5 k€, nouvelle partie. Elle appelle `StartNewGame` si le jeu n'est pas initialisé.
+- **[VÉRIFIÉ 07/12]** Ces scripts **n'existent plus**, ni dans Unity ni dans le repo Git. Pas de doublon de démarrage.
+
+### Scripts prévus mais pas encore créés
+Ils viennent de la structure cible de février :
+- **Core** : `EventManager`.
+- **Managers** : `CoasterManager`, `TechnologyManager`, `EmployeeManager`, `ParkManager`.
+- **Systems** : `CalculationSystem`, `RandomEventSystem`, `CompetitionSystem`, `MarketTrendSystem`.
+- **UI** : `DashboardController`, `CoasterDesignController`, `TechTreeController`, `ParkManagementController`, `BasePanel`, `UIElement`.
+- **Save** : `SaveManager`, `SaveData`, `CloudSaveHandler`.
+- **Utils** : `Extensions`.
+- **Data** : `CoasterTypeData`, `HistoricalEventData`, `ParkData`, `CompanyData`.
+
+`GameManager` les référençait dans sa première version. Ces références ont été retirées, car le code ne compilait pas. Il faudra les réajouter au fur et à mesure.
+
+---
+
+## 6. Conventions de code
+
+- **Langue** : commentaires, logs, noms affichés et documentation en **français**. Les identifiants C# sont en **anglais**.
+- **Commentaires XML** `/// <summary>` sur les classes et toutes les méthodes publiques. `[Tooltip("…")]` sur les champs sérialisés.
+- **Sections séparées par des bannières :**
+  ```csharp
+  // ===================================================================
+  // NOM DE SECTION
+  // ===================================================================
+  ```
+  Ordre habituel : SINGLETON, ÉTAT, ÉVÉNEMENTS, DONNÉES INTERNES, LIFECYCLE UNITY, INITIALISATION, logique métier, ABONNEMENTS, UTILITAIRES, SÉRIALISATION, DEBUG.
+- **Inspector** : `[Header("=== TITRE ===")]`.
+- **Champs** : `[SerializeField] private` en camelCase, exposés par des propriétés PascalCase en lecture seule (`public int CurrentYear => currentYear;`).
+- **Nommage des fichiers** : `[Nom]Manager.cs`, `[Nom]System.cs`, `[Nom]Data.cs`, `[Nom]Controller.cs`, `[Nom]Panel.cs`.
+- **Nommage des assets** : `Coaster_[Type]_[Nom].asset`, `Tech_[Catégorie]_[Nom].asset`, `Event_[Année]_[Nom].asset`.
+- **Nommage des scènes** : PascalCase. Les scènes de test s'appellent `Test_[Feature].unity`.
+- **Singleton :**
+  ```csharp
+  private static XManager _instance;
+  public static XManager Instance { get { if (_instance == null) _instance = FindFirstObjectByType<XManager>(); return _instance; } }
+  private void Awake() { if (_instance != null && _instance != this) { Destroy(gameObject); return; } _instance = this; }
+  ```
+- **Chaque manager expose** `Initialize()`, `Reset()`, `GetSaveData()` et `LoadFromSaveData(XData)`, avec une classe `[Serializable] XData` dans le même fichier.
+- **Événements** : `public event Action<…> OnXxx;` invoqués avec `?.Invoke(...)`. Abonnement dans `OnEnable`, désabonnement dans `OnDisable`.
+- **Valeurs d'équilibrage** : jamais de nombre magique dans la logique, tout passe par `GameConstants` (§ 10 recense les exceptions existantes).
+- **Logs** : préfixe `[NomDuScript]`, sous condition `GameConstants.DEBUG_MODE`.
+- **APIs Unity** : `FindFirstObjectByType` (pas `FindObjectOfType`, obsolète). `UnityEngine.Time` doit être explicite dans `GameManager`, car `GameManager.Time` désigne le `TimeManager`.
+- **UI** : **toujours `TMPro.TMP_Text` / `TextMeshProUGUI`**, jamais `UnityEngine.UI.Text`.
+- **Input** : ne pas utiliser l'API legacy `Input.*`. Voir § 8 et la tâche P0.
+- **Commits** : Conventional Commits en français, par exemple `feat(time): ajout TimeManager - progression historique 1950-2030`, `fix(...)`, `docs(gdd): ...`, `refactor`, `chore`. Les versions du GDD sont annoncées dans le message (`v1.2: …`).
+- **Livraison à Arnaud** : indiquer le chemin exact (`Assets/_Project/Scripts/Core/…`), préciser si le fichier remplace l'ancien, lister les manipulations Unity à faire, puis proposer le test et le commit.
+
+---
+
+## 7. Décisions prises et pourquoi
+
+| # | Décision | Raison |
+|---|---|---|
+| D1 | GDD en **Markdown versionné** (source de vérité), DOCX généré à la demande | Suivi Git des modifications ; le `.docx` est un livrable de présentation |
+| D2 | Jeu **data-driven** : ScriptableObjects pour les données, Managers et Systems pour la logique, UI séparée (type MVC) | Cahier des charges (« une base de données avec une belle interface ») ; facilite l'ajout de contenu |
+| D3 | **GameManager orchestrateur** + accesseurs statiques + managers singletons sur le même GameObject | Point d'entrée unique, accès simple (`GameManager.Finance`) |
+| D4 | **Communication par événements C#**, `TimeManager.OnMonthPassed` comme tick principal | Découplage : les systèmes réagissent au temps sans dépendances croisées |
+| D5 | **Ordre de développement : Time → Reputation → Contracts → UI de test** | Le temps « fait tourner » tout le reste ; la réputation conditionne les contrats ; les contrats sont le premier gameplay concret |
+| D6 | **1 an = 60 s réelles** (5 s par mois), vitesses ×1/×2/×3, fin en 2030 avec mise en pause | Rythme de test rapide ; valeurs à rééquilibrer plus tard |
+| D7 | Réputation sur 0–100, 6 niveaux, décroissance annuelle de 2 %, modificateurs temporaires | Pousse le joueur à rester actif ; seuils qui débloquent la difficulté des contrats |
+| D8 | Contrats procéduraux : difficulté pondérée par la réputation, types de coasters débloqués par année, avance de 30 %, échec = −50 % de l'avance et −5 de réputation, maximum 3 actifs | Premier gameplay jouable ; ancrage historique |
+| D9 | **GitHub ne contient que `scripts/`, `config/` et `docs/`**, pas le projet Unity complet | Les deux tentatives d'ajout du projet entier ont échoué (taille, `Library/`, chemins trop longs) |
+| D10 | Deux dossiers séparés (Unity et `Git\Coaster-inc`) + scripts `.bat` de synchronisation | Conséquence de D9 ; **à reconsidérer** avec Claude Code (§ 3) |
+| D11 | Accès de Claude au code par **upload du ZIP du repo** | GitHub bloquait `web_fetch` (sous-dossiers et raw) ; **obsolète avec Claude Code** |
+| D12 | **TextMeshPro** au lieu du Text legacy (« option B » choisie par Arnaud) | Standard moderne, meilleur pour une vraie UI mobile |
+| D13 | Input : **« Active Input Handling = Both »** dans Player Settings | Correctif rapide du conflit avec `Input.GetKeyDown`. En février, « Input Manager (Old) » avait été recommandé. **La cible à long terme est de migrer vers le nouveau Input System** (mobile, bouton retour Android) |
+| D14 | `FindFirstObjectByType` partout | `FindObjectOfType` est obsolète dans la version Unity utilisée |
+| D15 | UI de test minimale, sans prefab de bouton de contrat (boutons générés en code) | Valider le gameplay avant d'investir dans la vraie UI |
+| D16 | VS Code Tasks pour la synchronisation : **reporté** | Arnaud préfère avancer sur le jeu |
+| D17 | Monétisation : **non tranchée** (premium ou F2P éthique sans pay-to-win) | À décider plus tard |
+| D18 | `CLAUDE.md` + `docs/HANDOFF.md` mis à jour **à chaque fin de session** (journal au § 12) — 07/12/2026 | Arnaud oublie les correctifs d'une session à l'autre ; garder une source de contexte fiable |
+| D19 | Environnement : Unity 6000.6.8f1 + MCP for Unity piloté par Claude Code — 07/12/2026 | Accès direct à l'éditeur, moins de manipulations manuelles |
+| D20 | **La racine du projet Unity devient le repo Git** (même dépôt GitHub, historique conservé), `.gitignore` Unity standard + `.gitattributes`. **Claude Code commite et pousse lui-même après chaque amélioration validée.** Remplace D9, D10 et les `.bat` — 07/12/2026 | Scènes et assets enfin versionnés, plus de double arborescence ni de synchronisation manuelle |
+
+---
+
+## 8. Problèmes rencontrés et solutions
+
+| Problème | Cause | Solution appliquée / recommandée |
+|---|---|---|
+| `error CS0579: Duplicate 'Tooltip' attribute` (GameManager, février) | Attributs `[Tooltip]` en double | Fichier corrigé. Le GameManager a été réduit au seul FinanceManager à ce moment-là |
+| `'GameManager' does not contain a definition for 'Time'` (FinanceManager) | Références à des managers pas encore créés | `RecordTransaction` utilise temporairement `System.DateTime.Now` ⚠️ **jamais remis sur la date de jeu** |
+| Warning `FindObjectOfType` obsolète | API Unity récente | Remplacé par `FindFirstObjectByType` |
+| **`InvalidOperationException: You are trying to read Input using the UnityEngine.Input class, but you have switched active Input handling to Input System package`** (`GameManager.Update`, `Input.GetKeyDown(KeyCode.Escape)`) | Le package Input System est actif et le code utilise l'API legacy | Rapide : *Edit → Project Settings → Player → Other Settings → Active Input Handling → **Both*** (redémarrage d'Unity). Une version de février protégeait la ligne par `#if ENABLE_LEGACY_INPUT_MANAGER`, mais **l'erreur est réapparue en avril**, donc ce garde n'était plus dans le code. Arnaud **ne se souvenait pas** du correctif. **[VÉRIFIÉ 07/12]** « Both » est appliqué localement (`activeInputHandler: 2`) ; la copie `config/` du repo Git est encore à 1 (Input System seul). **Correctif durable recommandé** : migrer vers `UnityEngine.InputSystem` (`Keyboard.current.escapeKey.wasPressedThisFrame`, retour Android) |
+| Écran bleu au Play, aucun log | Aucune UI (normal) et aucun GameObject GameManager ni script de test dans la scène | Créer la scène, le GameObject `GameManager` et le script de test. Le bleu est la caméra par défaut |
+| `git commit` → « no changes added to commit » | `git add` oublié ; fichier `gitignore` sans le point | `git add .` ; renommer en `.gitignore` |
+| Projet Unity « trop lourd » pour GitHub ; `Filename too long` dans `unity/Library/PackageCache/...` | Tout le projet copié, `Library/` compris | Suppression de `unity/` ; seuls `scripts/` et `config/` sont poussés (D9). En option : `git config --global core.longpaths true` |
+| Warnings `LF will be replaced by CRLF` | Fins de ligne Windows / Unity | Sans gravité. Un `.gitattributes` a été proposé, **pas fait** |
+| PowerShell : `cd chemin/vers/ton/projet` introuvable ; `fatal: not a git repository` | Chemin d'exemple collé tel quel ; le projet Unity n'est pas un repo (le repo est dans `Git\Coaster-inc`) | Utiliser les vrais chemins entre guillemets ; lancer git depuis `Git\Coaster-inc` |
+| `.\Git\sync-to-git.bat` non reconnu | Le `.bat` est dans `Git\Coaster-inc\` | `& ".\Git\Coaster-inc\sync-to-git.bat"` depuis la racine Unity |
+| `TimeManager.cs` absent de `git status` | Unity et le repo sont deux dossiers distincts | Lancer `sync-to-git.bat` |
+| `TestGameplayUI` introuvable dans *Add Component* | Fichier déposé dans le repo Git, pas dans `Assets` | Création de `sync-from-git.bat` (Git → Unity) ; attendre la recompilation (*Assets → Refresh* / Ctrl+R) |
+| Impossible de glisser les textes dans l'Inspector de `TestGameplayUI` | *UI → Text* crée du **TextMeshPro**, le script attendait `UnityEngine.UI.Text` | Script converti en `TMP_Text` / `TextMeshProUGUI` (D12) |
+| Boutons Pause / 1x / 2x / 3x non cliquables | Le Panel `ContractList` est rendu par-dessus et intercepte les clics | Placer les boutons **sous** le Panel dans la Hierarchy (plus bas = dessiné au-dessus) ou désactiver *Raycast Target* sur l'image du Panel. **[VÉRIFIÉ 07/12]** Dans la scène, les boutons sont désormais **sous** `ContractList` dans la Hierarchy : probablement corrigé, à confirmer en Play |
+| Log de l'UI de test illisible | UI de test sommaire | Non traité : à revoir avec la vraie UI |
+| Claude ne peut pas lire GitHub (sous-dossiers, raw) | Blocage côté GitHub pour les requêtes non authentifiées | ZIP uploadé (obsolète avec Claude Code) |
+
+---
+
+## 9. Ce qui reste à faire, par ordre de priorité
+
+### P0 : Reprise et stabilisation (à faire en premier)
+1. ✅ **Fait le 7 décembre 2026, voir § 12.** **Faire l'état des lieux réel.** Comparer `Assets\_Project\Scripts` (Unity) et `Git\Coaster-inc\scripts` : fichiers présents, différences, scripts de test, scènes existantes (`Assets/_Project/Scenes`), réglage *Active Input Handling*, version d'Unity. Montrer le résultat à Arnaud. Lui demander ce qu'il a fait depuis avril.
+2. **Mettre en place le workflow Git pour Claude Code.** Proposer à Arnaud de passer la racine Unity en repo Git (§ 3) ou de garder les `.bat`. Ajouter un `.gitattributes`. Mettre à jour le `README.md` du repo, qui décrit encore `unity/`. Commiter l'état de départ.
+3. **Corriger durablement l'Input System** : migrer `GameManager.Update()` vers le nouveau package, en gérant aussi le bouton retour Android. À défaut, garder un `#if ENABLE_LEGACY_INPUT_MANAGER` et vérifier « Both ».
+4. **Brancher les finances sur le temps** : abonner `FinanceManager.ProcessMonthlyFinances()` à `TimeManager.OnMonthPassed` (salaires, bureau à 5 000 €/mois, remboursements de prêts) et dater les transactions avec la date de jeu au lieu de `DateTime.Now`.
+5. **Ajouter `GetSaveData()` et `LoadFromSaveData()` à `FinanceManager`** pour respecter le pattern.
+6. **Fiabiliser les abonnements aux événements.** Dans `OnEnable`, si `TimeManager.Instance` n'existe pas encore, l'abonnement est silencieusement perdu (dépendance à l'ordre d'ajout des composants). Il faut s'abonner dans `Initialize()` ou `Start()`, ou bien faire brancher les abonnements par le GameManager, avec protection contre le double abonnement.
+7. **Réparer l'UI de test** : boutons cliquables, log lisible. Vérifier que la vitesse ×2/×3 et la pause marchent. Vérifier la cohérence entre `GameManager.SetPause` (`timeScale = 0`) et `TimeManager.SetPaused`.
+8. **Tester sur le téléphone Android** (build de développement) dès que la boucle tourne.
+
+### P1 : Boucle de gameplay de la Partie 1 (MVP Alpha du GDD)
+9. **Conception de coaster minimale** (`CoasterManager` + `CalculationSystem`). Le joueur choisit un type (`CoasterData`), des paramètres (vitesse, longueur, inversions, trains) et des technologies. Le système calcule le coût, le délai, le plaisir, la capacité et les synergies, avec les méthodes déjà présentes dans `CoasterData` et `TechnologyData`. **Il permet enfin de livrer un contrat** via `ContractSystem.DeliverContract`. **C'est le chaînon manquant : aujourd'hui, tout contrat accepté échoue.**
+10. **Corriger les incohérences de `ContractSystem`** (§ 10) : `reputationReward` inutilisé, types `FairPresentation` et `License` jamais générés, statut `Lost` réutilisé pour l'expiration, nombres magiques, pénalité ignorée si l'argent manque.
+11. **`TechnologyManager` + arbre de recherche** : recherche en cours, coût et durée, prérequis, disponibilité par année, **brevets** (premier découvreur : bonus de 20 % de revenus et +15 de réputation pendant 5 ans).
+12. **Premier contenu en ScriptableObjects** : environ 5 types de coasters et 20 technologies datées historiquement (1950→). Créer aussi un outil d'import JSON/CSV vers les ScriptableObjects si c'est utile (format préféré pour les données).
+13. **`EmployeeManager`** : embauche, rôles (`EmployeeRole`), niveaux (`SkillLevel`), salaires (2 000 € × 1,2 par niveau), plafond de 3 employés au départ. Effets sur la recherche (+15 % par chercheur) et sur la conception.
+14. **Ventes sur fonds propres** : concevoir un coaster sans contrat et le vendre.
+
+### P2 : Sauvegarde, vraie UI, notifications
+15. **`SaveManager`** : sauvegarde JSON locale (10 slots, autosave toutes les 5 min), qui agrège les `GetSaveData()` de tous les managers. Le concevoir **prêt pour le cloud** (cross-platform : PlayFab ou Firebase envisagés).
+16. **Vraie UI mobile-first façon Console Tycoon** : dashboard (trésorerie, revenus et dépenses mensuels, réputation et classement, notifications, accès rapides Conception / Recherche / Parcs / Employés / Statistiques), atelier de conception, arbre de recherche, navigation par onglets en bas. Prefabs, TMP, Canvas Scaler. Remplacer `TestGameplayUI`.
+17. **Système de notifications** (`NotificationType`/`NotificationPriority`, toast 3 s, popup 5 s, 5 au maximum) et `EventManager` si nécessaire.
+18. **Rééquilibrage du rythme** : 60 s par an est un réglage de test.
+
+### P3 : Monde vivant
+19. **Base historique** en JSON dans `StreamingAssets/Database/` (`coasters.json`, `technologies.json`, `events.json`, `timeline.json`) + `HistoricalEventData`. Événements : Disneyland en 1955, crise pétrolière de 1973 à 1979, premier looping moderne en 1976, Euro Disney en 1992, premiers lancements LIM, ère des méga-coasters, COVID en 2020… **Vérifier les faits et dates sur RCDB.**
+20. **`RandomEventSystem`** : 15 % de chance par mois, 5 % d'événements critiques. Accidents, météo, célébrités.
+21. **`MarketTrendSystem`** : tendances de 3 ± 1 ans, +30 % / −15 % de popularité.
+22. **`CompetitionSystem`** : 8 fabricants (Vekoma, B&M, Intamin, Gerstlauer, Mack, Arrow, RMC…) et 12 opérateurs de parcs IA. Agressivité de 0,6, une action tous les 90 jours. Classement mondial.
+23. **Prix annuels** (type Golden Ticket ou IAAPA) et `ReputationManager.OnAwardWon`.
+
+### P4 : Partie 2, les parcs
+24. Fêtes foraines (premiers revenus d'exploitation).
+25. `ParkManager` / `ParkData` : création (petit parc 1 M€, régional 5 M€, national 20 M€), billetterie de 10 € à 150 €, infrastructures, thèmes, employés, marketing, spectacles, restauration, capacité (5 k, 15 k, 50 k visiteurs par jour), 10 parcs au maximum.
+26. Localisation et démographie (rayon de 500 km), concurrence, restrictions régionales (`bannedRegions`, hauteur maximale, fiscalité, météo).
+27. Achat d'attractions concurrentes ; **rachat et vente de parts** de parcs.
+28. Partenariats de marques (`BrandPartnership`).
+
+### P5 : Bonus et long terme
+29. Sauvegarde cloud, templates de coasters, galerie communautaire (statistiques), storylines procédurales, vue 2D isométrique, version PC, succès et classements, localisation.
+30. **Outillage** (quand Arnaud le demandera) : VS Code Tasks (`Ctrl+Shift+B`), éventuellement une CI GitHub Actions.
+31. **Mettre à jour le GDD** (`docs/GDD_Coaster_Inc_v1.1.md` + `CHANGELOG.md`) à chaque décision de design.
+
+---
+
+## 10. Dette technique et bugs connus dans le code
+
+1. **Les contrats ne peuvent pas réussir.** Aucun appel à `DeliverContract` dans le jeu : chaque contrat accepté échoue au délai, avec −50 % de l'avance et −5 de réputation. C'est la priorité P1-9.
+2. **`Contract.reputationReward` est calculé** (×1, ×2, ×4, ×8 selon la difficulté) **mais jamais utilisé.** `CompleteContract` appelle `OnContractCompleted()`, qui donne un gain fixe de +2 (+4 si exceptionnel).
+3. **`GetRandomContractType`** : `Random.Range(0, 3)` ne produit jamais `FairPresentation` ni `License`.
+4. **L'expiration d'une offre** prend le statut `ContractStatus.Lost`, sémantiquement destiné à « perdu face à un concurrent ».
+5. **Nombres magiques dans `ContractSystem`** : 6 contrats disponibles au maximum, 3 actifs, avance de 30 %, validité de 2 mois. La constante `CONTRACT_VALIDITY_DAYS` (60) n'est pas utilisée. Les budgets, durées, exigences et pondérations sont codés en dur.
+6. **Pénalité d'échec** : `FinanceManager.RemoveMoney` **refuse silencieusement** quand les fonds sont insuffisants. La pénalité n'est alors pas appliquée. Il faut décider de la règle : dette, découvert, faillite ?
+7. **`FinanceManager.ProcessMonthlyFinances()` n'est jamais appelé.** Aucune dépense mensuelle n'est prélevée.
+8. **`FinanceManager.RecordTransaction`** utilise `System.DateTime.Now` au lieu de la date de jeu.
+9. **`FinanceManager` n'a pas de `GetSaveData()` ni de `LoadFromSaveData()`.** `GameManager.SaveGame` et `LoadGame` sont vides. Aucun `SaveManager`.
+10. **Abonnements dans `OnEnable`** dépendants de l'existence préalable de `TimeManager.Instance` : un risque d'abonnement manqué en silence. Aucune protection contre le double abonnement si `OnEnable` se répète.
+11. **`TimeManager.OnDayPassed`** se déclenche une fois par mois seulement (`currentDay` vaut toujours 1). C'est trompeur. Les constantes exprimées en jours (`*_DAYS`) supposent une granularité qui n'existe pas.
+12. **`Input.GetKeyDown`** dans `GameManager.Update` (conflit avec l'Input System).
+13. **Pause en double** : `GameManager.SetPause` agit sur `Time.timeScale` **et** sur `TimeManager`. Il faut vérifier `SetTimeSpeed` (la version de février jouait aussi sur `timeScale`, ce qui multiplierait les vitesses).
+14. **Namespaces et emplacements hétérogènes** :
+    - les enums sont dans `CoasterInc`, mais `ReputationLevel` est dans `ReputationManager.cs` et `ContractDifficulty` dans `ContractSystem.cs` ;
+    - les managers sont dans `Core/` alors qu'un dossier `Managers/` existe (vide) ;
+    - `TestGameplayUI` est dans `UI/` au lieu de `Test/`.
+    - À harmoniser avec l'accord d'Arnaud, sans casser les `.meta` ni les références de scène.
+15. **`GameManager.Time`** masque `UnityEngine.Time` dans `GameManager` (piège de lisibilité).
+16. **Doublon possible de démarrage de partie** si `TestGameManager`, `DebugUI` et `TestGameplayUI` sont présents ensemble.
+17. **`README.md` du repo obsolète** (décrit un dossier `unity/`, des placeholders `TON_USERNAME`, une liste « En cours » dépassée).
+18. **Deux `.sln`** à la racine Unity (`Coaster Inc.sln` et `CoasterInc.sln`) : probablement un doublon.
+19. **Données historiques non vérifiées** : les années de déblocage des types de coasters dans `ContractSystem`, et le tableau du GDD (Flight of Fear et premier LIM, par exemple) sont à recouper sur RCDB.
+
+---
+
+## 11. Annexes
+
+### 11.1 Constantes d'équilibrage (`GameConstants`, état de février 2026)
+
+| Domaine | Constante | Valeur |
+|---|---|---|
+| Général | `STARTING_YEAR` / `ENDING_YEAR` | 1950 / 2030 |
+| | `STARTING_MONEY` | 50 000 (€) |
+| | `STARTING_REPUTATION` | 10 |
+| | `STARTING_MAX_EMPLOYEES` | 3 |
+| | `YEAR_DURATION_SECONDS` | 60 (1 min réelle = 1 an) |
+| | `DAYS_PER_YEAR` | 365 |
+| Finances | `EMPLOYEE_BASE_SALARY` | 2 000 / mois |
+| | `SALARY_SKILL_MULTIPLIER` | 1,2 (+20 % par niveau) |
+| | `OFFICE_MONTHLY_COST` | 5 000 |
+| | `OFFICE_EXPANSION_MULTIPLIER` | 1,5 |
+| | `LOAN_INTEREST_RATE` / `MAX_LOAN_AMOUNT` | 0,05 / 500 000 |
+| Coasters | `MIN_/MAX_COASTER_BASE_COST` | 10 000 / 5 000 000 |
+| | `MIN_/MAX_DESIGN_TIME_DAYS` | 7 / 365 |
+| | `MIN_/MAX_PRODUCTION_TIME_DAYS` | 30 / 730 |
+| | `MAINTENANCE_RATE` / `WEAR_FACTOR_PER_YEAR` | 0,08 / 1,05 |
+| | `PLEASURE_WEIGHT_SPEED / INVERSIONS / DURATION / INNOVATION` | 0,3 / 0,25 / 0,15 / 0,3 |
+| | `COST_PER_METER` | 1 000 |
+| | `MAX_INVERSIONS` | 14 (record The Smiler) |
+| Réputation | `MIN_/MAX_REPUTATION` | 0 / 100 |
+| | `REPUTATION_GAIN_CONTRACT` / `_AWARD` | 2 / 10 |
+| | `REPUTATION_LOSS_FAILED_CONTRACT` / `_ACCIDENT` | 5 / 15 |
+| | `REPUTATION_DECAY_RATE` | 0,02 par an |
+| Recherche | `TECH_BASE_COST` / `TECH_BASE_TIME_DAYS` | 5 000 / 30 |
+| | `MAX_CONCURRENT_RESEARCH` / `RESEARCHER_SPEED_BONUS` | 1 / 0,15 |
+| Contrats | `CONTRACTS_PER_MONTH_AVG` ± `CONTRACTS_VARIANCE` | 3 ± 1 |
+| | `CONTRACT_VALIDITY_DAYS` | 60 (non utilisé) |
+| | `CONTRACT_PROFIT_MARGIN` | 0,25 |
+| | `CONTRACT_FAILURE_PENALTY` | 0,5 (de l'avance) |
+| Parcs | `SMALL_/REGIONAL_/NATIONAL_PARK_BASE_COST` | 1 M / 5 M / 20 M |
+| | `MAX_OWNED_PARKS` | 10 |
+| | `MIN_/MAX_TICKET_PRICE` | 10 / 150 |
+| | `PARK_INFLUENCE_RADIUS_KM` | 500 |
+| | `*_PARK_DAILY_CAPACITY` | 5 000 / 15 000 / 50 000 |
+| Événements | `RANDOM_EVENT_PROBABILITY` / `CRITICAL_EVENT_PROBABILITY` | 0,15 / 0,05 par mois |
+| | `ECONOMIC_CRISIS_IMPACT` / `CRISIS_DURATION_YEARS` | −0,3 / 2 |
+| Compétition | `NUM_COMPETITOR_MANUFACTURERS` / `_PARKS` | 8 / 12 |
+| | `AI_AGGRESSIVENESS` / `COMPETITOR_ACTION_FREQUENCY_DAYS` | 0,6 / 90 |
+| Tendances | `TREND_DURATION_YEARS` ± `TREND_VARIANCE_YEARS` | 3 ± 1 |
+| | `TREND_POPULARITY_BONUS` / `_PENALTY` | +0,3 / −0,15 |
+| Brevets | `PATENT_DURATION_YEARS` / `PATENT_REVENUE_BONUS` / `PATENT_REPUTATION_BONUS` | 5 / 0,2 / 15 |
+| UI | `NOTIFICATION_TOAST_DURATION` / `_POPUP_DURATION` / `MAX_NOTIFICATIONS_DISPLAYED` | 3 s / 5 s / 5 |
+| Sauvegarde | `AUTOSAVE_FREQUENCY_MINUTES` / `MAX_SAVE_SLOTS` / `DEFAULT_SAVE_FILENAME` | 5 / 10 / `CoasterInc_Save` |
+| Debug | `DEBUG_MODE` | `true` dans l'éditeur, `false` en build |
+| | `TIME_SPEED_MULTIPLIER` / `DEBUG_INFINITE_MONEY` | 1 / false |
+
+### 11.2 Énumérations (`Enums.cs`)
+- `CoasterType` : Wooden, Steel, Inverted, Launched, Flying, Spinning, Dive, Wing, Hybrid, Bobsled, WildMouse
+- `TechnologyCategory` : Speed, Track, Restraint, Launch, Braking, Element, Train, Capacity, Safety, Marketing
+- `TechnologyDifficulty` : Basic, Intermediate, Advanced, Expert
+- `EventType` : TechnologyUnlock, MarketCrisis, CompetitorAction, CelebrityVisit, Accident, Weather, Regulation, ParkOpening, Award, Patent
+- `EventSeverity` : Positive, Neutral, Negative, Critical
+- `ContractType` : BidContract, DirectOrder, Partnership, FairPresentation, License
+- `ContractStatus` : Available, Pending, Won, Lost, InProgress, Completed, Failed
+- `EmployeeRole` : Engineer, Researcher, Marketer, ProjectManager, Accountant, Designer
+- `SkillLevel` : Trainee, Junior, Intermediate, Senior, Expert
+- `ParkType` : Small, Regional, National, International, ThemePark, WaterPark
+- `ParkStatus` : Planning, Construction, Open, Seasonal, Renovation, Closed
+- `ParkFacility` : Parking, Hotel, Restaurant, Shop, Entertainment, Transport
+- `ParkTheme` : None, Western, SciFi, Fantasy, Historical, Adventure, Cartoon, Horror, Nature, Medieval, Futuristic
+- `CompetitorType` : Manufacturer, ParkOperator
+- `MarketTrend` : Rising, Stable, Declining, Boom, Crash
+- `Season` : Spring, Summer, Autumn, Winter
+- `Region` : NorthAmerica, SouthAmerica, Europe, Asia, Africa, Oceania, MiddleEast
+- `BrandPartnership` : None, Licensed, Sponsored, CoMarketing
+- `GameDifficulty` : Easy, Normal, Hard, Expert
+- `NotificationType` : Info, Success, Warning, Error, Achievement
+- `NotificationPriority` : Low, Medium, High, Critical
+- `StatisticType` : CoastersBuilt, TotalRevenue, ParksOpened, TechnologiesUnlocked, ContractsWon, EmployeesHired, AwardsWon, YearsPlayed
+- `SaveType` : AutoSave, Manual, QuickSave, Cloud
+- `CoasterFeatures` (`[Flags]`) : None, Inversions, Water, Dark, VR, Interactive, Themed, Launched, HighSpeed, Extreme
+
+### 11.3 Formules du GDD (§ 4.3)
+```
+PLAISIR CLIENT     = Vitesse×0,3 + Inversions×0,25 + Durée×0,15 + Innovation×0,3
+COÛT TOTAL         = CoûtBase × MultiplicateurTechnologies × (1 + Longueur/1000)
+MAINTENANCE / AN   = CoûtProduction × 0,08 × FacteurUsure
+CAPACITÉ HORAIRE   = (NbTrains × PassagersParTrain × 3600) / DuréeCycleSecondes
+```
+**Synergies prévues :**
+- Wooden + Air Time Hills : +15 % de plaisir.
+- Inverted + Cobra Roll : +20 % d'excitation.
+- Launched + LSM : −10 % de maintenance.
+- Steel + inversions multiples : neutre.
+- **Malus** : Wooden + inversions donne −30 % de sécurité et +50 % de maintenance.
+
+### 11.4 Progression technologique envisagée (GDD § 2.1.2)
+- **Vitesses** : 40 → 60 → 80 → 100 → 120 → 150+ km/h.
+- **Rails** : bois → acier simple → acier tubulaire → hybride.
+- **Freinage** : friction → magnétique → pneumatique.
+- **Éléments** : vertical loop (Revolution, Six Flags Magic Mountain, 1976), cobra roll, corkscrew, air time hills niveaux 1/2/3, dive loop, zero-G roll.
+- **Lancement** : chaîne (lift hill), catapulte hydraulique, LIM/LSM, air comprimé.
+- **Gestion** : employés 3/5/10/20/50, négociation, optimisation de production (−5/−10/−15 %), marketing (+10/+20/+30 %).
+
+### 11.5 Événements historiques clés (GDD § 3.2, dates à revérifier)
+1955 Disneyland ; 1973–79 crise pétrolière ; 1976 premier looping moderne (Revolution) ; 1992 Euro Disney ; 1996–97 premier lancement LIM (Flight of Fear) ; années 2000 méga-coasters ; 2020 COVID-19.
+
+### 11.6 Inspirations
+- **Gameplay** : Console Tycoon (mobile, référence UI), Game Dev Tycoon, Mad Games Tycoon, City Game Studio.
+- **Gestion** : RollerCoaster Tycoon, Planet Coaster.
+- **Données réelles** : RCDB, IAAPA.
+- **Fabricants réels** : B&M, Intamin, Vekoma, Gerstlauer, Mack Rides, Arrow Dynamics, RMC.
+
+### 11.7 Historique des sessions
+- **1er février 2026**, « Création du projet et démarrage du GDD » :
+  - GDD v1.0, puis v1.1 (MD et DOCX), CHANGELOG, .gitignore ;
+  - création du repo GitHub ;
+  - architecture C# (Enums, Constants, CoasterData, TechnologyData, GameManager, FinanceManager), guide d'import Unity ;
+  - correctifs de compilation (Tooltip, `GameManager.Time`, `FindObjectOfType`) ;
+  - échecs de push du projet complet, puis décision « scripts + config uniquement » ;
+  - `sync-to-git.bat` ;
+  - écran bleu, puis TestGameManager et DebugUI ;
+  - conflit d'Input System.
+- **5–6 avril 2026**, « Reprendre le fil du projet » :
+  - lecture du repo par ZIP (Managers, Systems, UI et Save vides) ;
+  - TimeManager, ReputationManager, ContractSystem, GameManager mis à jour, TestGameplayUI (passé en TMP) ;
+  - aide Git et PowerShell, `sync-from-git.bat` ;
+  - scène Gameplay montée et **premier test jouable réussi** ;
+  - problèmes restants : boutons non cliquables, log illisible, Input System.
+  - La session s'est arrêtée sur une question laissée sans réponse : « continuer le développement (prochain système) ou améliorer l'UI de test ? »
+
+---
+
+## 12. Journal des sessions Claude Code et état vérifié
+
+> Section vivante : **ajouter une entrée à la fin de chaque session** (date, ce qui a été fait, décisions, état, prochaine étape), et mettre à jour `CLAUDE.md` en conséquence.
+
+### Session du 7 décembre 2026 : reprise du projet dans Claude Code
+
+**Contexte.** Première session dans Claude Code. Le même jour, avant la session : passage d'Unity 6000.2.5f1 à **6000.6.8f1**, installation de **MCP for Unity** (`com.coplaydev.unity-mcp` v10), réglage *Active Input Handling* sur **Both**, rédaction de ce HANDOFF et d'un premier `CLAUDE.md`.
+
+**Ce qui a été fait.**
+- Lecture de `CLAUDE.md`, de ce document et du cahier des charges (`.docx`).
+- Inventaire de `Assets/`, de la scène, des ProjectSettings, du manifest et de la copie Git (`diff` Unity ↔ `Git\Coaster-inc\scripts`, `git log`).
+- `CLAUDE.md` réécrit (état vérifié, namespaces réels, scène de test, environnement, pièges) ; ce document annoté (`[VÉRIFIÉ 07/12]`).
+- **Aucun fichier de code modifié.**
+
+**État réel constaté.**
+- **Code identique à celui du 7 avril 2026** (dernier commit `61908e3`, « a »). Git est propre (`git status` vide). 10 scripts, ~4 000 lignes.
+- Les seules différences Unity ↔ Git : les `.meta` de `ReputationManager`, `ContractSystem` et `TestGameplayUI` **ne sont pas dans le repo** (le `sync-to-git.bat` n'a pas été relancé après leur création à 00:11 le 7 avril ; le dernier commit a été fait autrement).
+- Scène de test : `Assets/Scenes/SampleScene.unity` (seule scène du build). Elle contient GameManager, Canvas + textes et boutons, EventSystem avec `InputSystemUIInputModule`, GameObject `UI` (`TestGameplayUI`).
+- Aucun ScriptableObject, prefab, ni fichier dans `StreamingAssets`.
+
+**Écarts entre la documentation et la réalité.**
+
+| # | Documentation | Réalité |
+|---|---|---|
+| E1 | `CLAUDE.md` : namespaces `CoasterInc.Core` ou `CoasterInc.Systems` | Aussi `CoasterInc` (Enums, Constants), `CoasterInc.Data`, `CoasterInc.UI` |
+| E2 | Tous les managers ont `GetSaveData()/LoadFromSaveData()` | Seuls `TimeManager` et `ReputationManager` les ont ; **pas `FinanceManager` ni `ContractSystem`** |
+| E3 | Scène « Gameplay » / `_Project/Scenes` | La scène est `Assets/Scenes/SampleScene.unity` ; `_Project/Scenes` est vide |
+| E4 | Scripts `Test/TestGameManager` et `DebugUI` possiblement présents | Absents (ni Unity ni Git) |
+| E5 | `sync-*.bat` sous-entendus à la racine | Ils sont dans `Git\Coaster-inc\` |
+| E6 | `docs/` contient GDD, CHANGELOG, README_GDD_Workflow | Côté Unity, `docs/` ne contient que `HANDOFF.md` ; le GDD n'est que dans `Git\Coaster-inc\docs\` |
+| E7 | `*.docx` ignoré par Git | Le fichier s'appelle `gitignore` (sans point) : **aucune règle n'est appliquée**, `Coaster_Inc_GDD_v1.1.docx` est commité |
+| E8 | Données en ScriptableObjects | Les classes existent, **aucun asset** n'a été créé |
+| E9 | `CLAUDE.md` : « écran bleu au premier lancement : normal » | Plus d'actualité : la scène contient l'UI de test |
+| E10 | Version Unity et réglage Input à vérifier | 6000.6.8f1, 2D URP, Input = Both (la copie `config/` Git dit encore 6000.2.5f1 et Input System seul) |
+
+**Nouveaux points de dette (complètent le § 10).**
+20. **Scènes et assets non versionnés** : `SampleScene.unity` (UI câblée à la main) n'existe que sur ce PC. Une perte de disque = scène à refaire.
+21. **Deux pauses non synchronisées** : Échap → `GameManager.SetPause` (`timeScale = 0` + `TimeManager`), bouton Pause → `TimeManager.TogglePause` seul. `GameManager.IsPaused` peut être faux alors que le temps est arrêté, et inversement.
+22. **`ContractList` sans Layout Group** : les boutons de contrats générés en code (400×90) se superposent au même endroit.
+23. **Canvas Scaler en *Constant Pixel Size*** (référence 800×600) : inadapté au mobile ; passer en *Scale With Screen Size* (portrait, par exemple 1080×1920).
+24. **`ContractSystem` sans sauvegarde** (`GetSaveData/LoadFromSaveData` absents).
+25. `TestGameplayUI` s'abonne après `StartNewGame` : il rate le premier `OnContractsGenerated` (compensé par `RefreshAllUI`, sans gravité).
+
+**Décisions prises aujourd'hui.**
+- **D18** : `CLAUDE.md` (instructions courtes, état actuel) + `docs/HANDOFF.md` (historique, décisions, feuille de route) sont les deux documents de référence ; **ils sont mis à jour à la fin de chaque session** (§ 12 = journal).
+- **D19** : Unity 6000.6.8f1 + MCP for Unity est l'environnement de travail ; Claude Code peut agir dans l'éditeur via MCP, sinon il donne les manipulations pas à pas.
+
+**Mise en place du Git (même session, D20).**
+- `git init` à la racine Unity, remote `origin` = github.com/welldorent/Coaster-inc, rattaché à `origin/main` (`61908e3`) **sans réécrire l'historique** (pas de force push).
+- Commit de restructuration : `scripts/` → `Assets/_Project/Scripts/`, `config/` → `Packages/` et `ProjectSettings/` (déplacements reconnus par Git, historique des scripts conservé), GDD et CHANGELOG → `docs/`, ajout de la scène, des assets, des `.meta` manquants, du cahier des charges, de `CLAUDE.md` ; suppression des `sync-*.bat` et de l'ancien `gitignore`.
+- Nouveaux fichiers : `.gitignore` (Unity standard, exclut aussi `Git/`), `.gitattributes`, `README.md` réécrit.
+- `Git\Coaster-inc\` est désormais obsolète (ignoré) ; à supprimer quand Arnaud le souhaite.
+- Points résolus par ce commit : dette § 10-17 (README obsolète), § 12-20 (scène non versionnée), écart E7 (`gitignore` sans point), écart E6 (GDD absent de `docs/`).
+
+**Décisions en attente (à soumettre à Arnaud).**
+- Règle quand l'argent manque (pénalité, dépenses mensuelles) : découvert, dette ou faillite.
+- Format d'écran mobile : portrait ou paysage (impacte le Canvas Scaler et toute la future UI).
+
+**Prochaines étapes proposées (ordre recommandé).**
+1. **Stabiliser et sécuriser (P0-3 à P0-7)** : ~~décision Git + premier commit complet~~ (fait, D20) ; migration Échap vers Input System (+ retour Android) ; une seule pause (via `GameManager`) ; `ProcessMonthlyFinances` branché sur `OnMonthPassed` avec la date de jeu ; `GetSaveData/LoadFromSaveData` pour Finance et Contracts ; UI de test : `VerticalLayoutGroup` + `ScrollRect` sur `ContractList`, Canvas Scaler mobile.
+2. **Fermer la boucle contrat (P1-9)** : `CoasterManager` + `CalculationSystem` minimal (type, vitesse, longueur, inversions → coût, délai, plaisir) et livraison via `DeliverContract`, avec un panneau de conception dans l'UI de test. Corriger au passage `reputationReward` inutilisé (P1-10).
+3. **Premier contenu et recherche (P1-11/12)** : 5 `CoasterData` + ~20 `TechnologyData` datés historiquement (import JSON/CSV) et `TechnologyManager` qui débloque les technologies utilisées par la conception.
+
+Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (P0-8).
