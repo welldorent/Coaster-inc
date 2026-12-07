@@ -53,6 +53,7 @@ namespace CoasterInc.Core
         [SerializeField] private ContractSystem    contractSystem;
         [SerializeField] private TechnologyManager technologyManager;
         [SerializeField] private PatentManager     patentManager;
+        [SerializeField] private CompetitorManager competitorManager;
         [SerializeField] private CoasterManager    coasterManager;
 
         // Accesseurs publics statiques
@@ -62,6 +63,7 @@ namespace CoasterInc.Core
         public static ContractSystem    Contracts    => Instance.contractSystem;
         public static TechnologyManager Technologies => Instance.technologyManager;
         public static PatentManager     Patents      => Instance.patentManager;
+        public static CompetitorManager Competitors  => Instance.competitorManager;
         public static CoasterManager    Coasters     => Instance.coasterManager;
 
         // ===================================================================
@@ -213,6 +215,7 @@ namespace CoasterInc.Core
             Ensure(ref contractSystem);
             Ensure(ref technologyManager);
             Ensure(ref patentManager);
+            Ensure(ref competitorManager);
             Ensure(ref coasterManager);
         }
 
@@ -236,6 +239,11 @@ namespace CoasterInc.Core
             technologyManager.OnResearchCompleted += StopAdvanceOnEvent;
             patentManager.OnPatentGranted         += StopAdvanceOnEvent;
             patentManager.OnPatentLost            += StopAdvanceOnEvent;
+
+            // Gazette et classement : le joueur fait partie de l'industrie
+            coasterManager.OnProjectCompleted += competitorManager.RecordPlayerCoaster;
+            patentManager.OnPatentGranted     += competitorManager.RecordPlayerPatent;
+            financeManager.OnTransactionMade  += competitorManager.RecordPlayerTransaction;
             contractSystem.OnContractFailed       += StopAdvanceOnEvent;
         }
 
@@ -256,6 +264,12 @@ namespace CoasterInc.Core
                 patentManager.OnPatentGranted -= StopAdvanceOnEvent;
                 patentManager.OnPatentLost    -= StopAdvanceOnEvent;
             }
+            if (competitorManager != null)
+            {
+                if (coasterManager != null) coasterManager.OnProjectCompleted -= competitorManager.RecordPlayerCoaster;
+                if (patentManager != null)  patentManager.OnPatentGranted     -= competitorManager.RecordPlayerPatent;
+                if (financeManager != null) financeManager.OnTransactionMade  -= competitorManager.RecordPlayerTransaction;
+            }
             if (contractSystem != null)    contractSystem.OnContractFailed       -= StopAdvanceOnEvent;
         }
 
@@ -273,6 +287,7 @@ namespace CoasterInc.Core
             technologyManager.Initialize();
             coasterManager.Initialize();
             contractSystem.Initialize();
+            competitorManager.Initialize();
 
             isInitialized = true;
 
@@ -299,6 +314,7 @@ namespace CoasterInc.Core
             coasterManager.OnMonthTick(year, month);
             technologyManager.OnMonthTick(year, month);
             patentManager.OnMonthTick(year, month);
+            competitorManager.OnMonthTick(year, month);
             contractSystem.OnMonthTick(year, month);
             financeManager.OnMonthTick(year, month);
             reputationManager.OnMonthTick(year, month);

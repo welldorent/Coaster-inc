@@ -42,6 +42,10 @@ namespace CoasterInc.UI
         private const float WIDE_ASPECT = 0.8f;          // largeur / hauteur au-delà de laquelle l'écran est « large »
         private const float WIDE_SCENE_SHARE = 0.55f;
         private const float TAB_BAR_HEIGHT = 150f;
+        // Boutons compacts (sous-onglets, réglages) : pas de boutons géants
+        private const float SUB_TAB_HEIGHT = 60f;
+        private const float SMALL_BUTTON_HEIGHT = 60f;
+        private const float SMALL_BUTTON_FONT = 24f;
         private const float TOAST_SECONDS = 3f;
 
         private static readonly Color TopButton = new Color32(0x3B, 0x63, 0x70, 0xFF);
@@ -75,6 +79,7 @@ namespace CoasterInc.UI
         private RectTransform techSheet;
         private string selectedTechId;
         private bool showPatents;
+        private bool showCompany;
 
         private float lastMoney = float.NaN;
 
@@ -1197,12 +1202,9 @@ namespace CoasterInc.UI
             int available = 0;
             foreach (PatentData p in GameDatabase.Patents) if (pm.GetStatus(p) == PatentStatus.Available) available++;
 
-            RectTransform tabs = UIFactory.CreateRow(content, 76f, 10f);
-            UIFactory.CreateButton(tabs, "Technologies", () => { showPatents = false; MarkDirty(); },
-                                   showPatents ? UIFactory.SurfaceAlt : UIFactory.Research, 76f, fontSize: 28f);
-            string patentsLabel = available > 0 ? $"Brevets  <size=22>({available} à financer)</size>" : "Brevets";
-            UIFactory.CreateButton(tabs, patentsLabel, () => { showPatents = true; MarkDirty(); },
-                                   showPatents ? UIFactory.Gold : UIFactory.SurfaceAlt, 76f, fontSize: 28f);
+            RectTransform tabs = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 10f);
+            SubTab(tabs, "Technologies", !showPatents, UIFactory.Research, () => { showPatents = false; MarkDirty(); });
+            SubTab(tabs, available > 0 ? $"Brevets <size=18>({available} à financer)</size>" : "Brevets", showPatents, UIFactory.Gold, () => { showPatents = true; MarkDirty(); });
 
             if (showPatents) BuildPatentsView();
             else BuildTechnologiesView();
@@ -1377,10 +1379,17 @@ namespace CoasterInc.UI
                 case PatentStatus.Funding:      return $"découverte en cours ({pm.FundingMonthsRemaining} mois)";
                 case PatentStatus.Owned:        return $"à vous jusqu'en {o.expiryYear} · {UIFactory.Money(o.royaltiesEarned)} reçus";
                 case PatentStatus.OwnedExpired: return $"expiré en {o.expiryYear} · {UIFactory.Money(o.royaltiesEarned)} reçus";
-                case PatentStatus.Competitor:   return $"concurrence jusqu'en {PatentManager.CompetitorExpiryYear(p)} : redevance {GameConstants.PATENT_ROYALTY_RATE:P0}";
+                case PatentStatus.Competitor:   return $"{HolderName(p)} jusqu'en {PatentManager.CompetitorExpiryYear(p)} : redevance {GameConstants.PATENT_ROYALTY_RATE:P0}";
                 case PatentStatus.PublicDomain: return "libre de droits";
                 default:                        return $"découvrable dès {PatentManager.EarliestYear(p)}";
             }
+        }
+
+        /// <summary>Entreprise qui détient le brevet historique (« la concurrence » si inconnue)</summary>
+        private static string HolderName(PatentData p)
+        {
+            string holder = GameManager.Competitors != null ? GameManager.Competitors.GetPatentHolder(p.id) : null;
+            return string.IsNullOrEmpty(holder) ? "concurrence" : holder;
         }
 
         private static Color PatentStatusColor(PatentStatus s) => s switch
@@ -1533,30 +1542,75 @@ namespace CoasterInc.UI
 
         private void BuildJournalTab()
         {
+            RectTransform tabs = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 10f);
+            SubTab(tabs, "La Gazette", !showCompany, UIFactory.Ink, () => { showCompany = false; MarkDirty(); });
+            SubTab(tabs, "Mon entreprise", showCompany, UIFactory.TabColors[(int)Tab.Journal], () => { showCompany = true; MarkDirty(); });
+
+            if (showCompany) BuildCompanyView();
+            else GazettePage.Build(content, GM.CompanyName);
+        }
+
+        /// <summary>Statistiques de l'entreprise, registre des événements et réglages</summary>
+        private void BuildCompanyView()
+        {
             FinanceManager f = GameManager.Finance;
             ContractSystem cs = GameManager.Contracts;
+            PatentManager pm = GameManager.Patents;
+            CompetitorManager comp = GameManager.Competitors;
 
-            RectTransform card = UIFactory.CreateCard(content);
-            UIFactory.CreateText(card, "Entreprise", UIFactory.FONT_BODY, bold: true);
-            UIFactory.CreateText(card,
-                $"Trésorerie : {UIFactory.Money(f.CurrentMoney)}\n" +
-                $"Frais fixes : {UIFactory.Money(f.MonthlyExpenses)} / mois (bureau)\n" +
-                $"Mois à découvert : {f.MonthsInDebt}/{GameConstants.BANKRUPTCY_MONTHS_IN_DEBT} (faillite au-delà)\n" +
-                $"Revenus cumulés : {UIFactory.Money(f.TotalRevenue)} · Dépenses cumulées : {UIFactory.Money(f.TotalExpenses)}\n" +
-                $"Coasters livrés : {GameManager.Coasters.BuiltCoasters.Count} · Contrats réussis : {cs.TotalContractsWon} · échoués : {cs.TotalContractsFailed}",
-                UIFactory.FONT_SMALL);
+            List<RankingEntry> ranking = comp.GetRanking(GM.CompanyName);
+            int rank = ranking.FindIndex(r => r.isPlayer) + 1;
+            int patents = 0;
+            foreach (OwnedPatent o in pm.Owned) if (o.expiryYear > Year) patents++;
 
-            Section("Journal");
-            if (logLines.Count == 0) Muted("Rien à signaler.");
+            SmallSection("Valeur");
+            StatLine(("Valeur estimée", UIFactory.Money(comp.GetPlayerValue()), UIFactory.Accent),
+                     ("Rang", $"{rank} / {ranking.Count}", UIFactory.TextMain),
+                     ("Sur un an", $"{comp.PlayerYearChange * 100f:+0.0;-0.0;0} %", comp.PlayerYearChange >= 0f ? UIFactory.Success : UIFactory.Danger));
+
+            SmallSection("Finances");
+            StatLine(("Trésorerie", UIFactory.Money(f.CurrentMoney), f.IsInDebt ? UIFactory.Danger : UIFactory.TextMain),
+                     ("Frais fixes / mois", UIFactory.Money(f.MonthlyExpenses), UIFactory.TextMain),
+                     ("Découvert", $"{f.MonthsInDebt}/{GameConstants.BANKRUPTCY_MONTHS_IN_DEBT} mois", f.MonthsInDebt > 0 ? UIFactory.Danger : UIFactory.TextMain));
+            StatLine(("Revenus cumulés", UIFactory.Money(f.TotalRevenue), UIFactory.Success),
+                     ("Dépenses cumulées", UIFactory.Money(f.TotalExpenses), UIFactory.Danger),
+                     ("Prêts", UIFactory.Money(f.TotalLoans), UIFactory.TextMain));
+
+            SmallSection("Activité");
+            StatLine(("Coasters livrés", $"{GameManager.Coasters.BuiltCoasters.Count}", UIFactory.Success),
+                     ("Contrats réussis", $"{cs.TotalContractsWon}", UIFactory.Success),
+                     ("Contrats échoués", $"{cs.TotalContractsFailed}", cs.TotalContractsFailed > 0 ? UIFactory.Danger : UIFactory.TextMain));
+            StatLine(("Brevets valides", $"{patents}", UIFactory.Gold),
+                     ("Redevances reçues", UIFactory.Money(pm.RoyaltiesEarned), UIFactory.Success),
+                     ("Redevances payées", UIFactory.Money(pm.RoyaltiesPaid), UIFactory.Danger));
+
+            SmallSection("Registre");
+            RectTransform log = CompactCard();
+            if (logLines.Count == 0) UIFactory.CreateText(log, "Rien à signaler.", 22f, UIFactory.TextMuted);
             foreach (string line in logLines)
-                UIFactory.CreateText(content, line, UIFactory.FONT_SMALL);
+                UIFactory.CreateText(log, line, 22f);
 
-            UIFactory.CreateSpacer(content, 30f);
-            RectTransform menuRow = UIFactory.CreateRow(content, 100f, 16f);
-            UIFactory.CreateButton(menuRow, "Accueil", ShowMainMenu, UIFactory.Ink, 100f);
-            UIFactory.CreateButton(menuRow, "Options", () => OptionsPanel.Show(canvas.transform, MarkDirty), UIFactory.Primary, 100f);
-            UIFactory.CreateButton(content, "Revoir la présentation", OpenIntro, UIFactory.Primary, 100f);
-            UIFactory.CreateButton(content, "Recommencer une partie", () => GM.StartNewGame(difficulty), UIFactory.Danger, 100f);
+            // Réglages : petits boutons
+            UIFactory.CreateSpacer(content, 10f);
+            RectTransform menuRow = UIFactory.CreateRow(content, SMALL_BUTTON_HEIGHT, 10f);
+            UIFactory.CreateButton(menuRow, "Accueil", ShowMainMenu, UIFactory.Ink, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
+            UIFactory.CreateButton(menuRow, "Options", () => OptionsPanel.Show(canvas.transform, MarkDirty), UIFactory.Primary, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
+            UIFactory.CreateButton(menuRow, "Présentation", OpenIntro, UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
+            UIFactory.CreateButton(menuRow, "Recommencer", () => GM.StartNewGame(difficulty), UIFactory.Danger, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
+        }
+
+        /// <summary>Ligne de trois chiffres clés compacts</summary>
+        private void StatLine(params (string label, string value, Color color)[] stats)
+        {
+            RectTransform row = UIFactory.CreateStatRow(content, 80f);
+            row.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
+            foreach (var s in stats) UIFactory.CreateStatTile(row, s.label, s.value, s.color, compact: true);
+        }
+
+        /// <summary>Bouton de sous-onglet compact (coloré si sélectionné)</summary>
+        private static void SubTab(Transform row, string label, bool selected, Color color, System.Action action)
+        {
+            UIFactory.CreateButton(row, label, action, selected ? color : UIFactory.SurfaceAlt, SUB_TAB_HEIGHT, fontSize: SMALL_BUTTON_FONT);
         }
 
         // ===================================================================

@@ -20,6 +20,7 @@ namespace CoasterInc.Data
         private const string TECHNOLOGIES_PATH = "Data/technologies";
         private const string COASTERS_PATH     = "Data/coasters";
         private const string PATENTS_PATH      = "Data/patents";
+        private const string COMPETITORS_PATH  = "Data/competitors";
 
         // ===================================================================
         // ÉTAT
@@ -30,6 +31,7 @@ namespace CoasterInc.Data
         private static readonly List<CoasterData>    coasters     = new List<CoasterData>();
         private static readonly List<PatentData>     patents      = new List<PatentData>();
         private static readonly Dictionary<string, PatentData> patentById = new Dictionary<string, PatentData>();
+        private static readonly List<CompetitorData> competitors = new List<CompetitorData>();
         private static readonly Dictionary<string, TechnologyData> techById    = new Dictionary<string, TechnologyData>();
         private static readonly Dictionary<string, CoasterData>    coasterById = new Dictionary<string, CoasterData>();
 
@@ -41,6 +43,9 @@ namespace CoasterInc.Data
 
         /// <summary>Tous les brevets (découvertes généralistes), dans l'ordre du JSON</summary>
         public static IReadOnlyList<PatentData> Patents { get { EnsureLoaded(); return patents; } }
+
+        /// <summary>Entreprises concurrentes (fictives), dans l'ordre du JSON</summary>
+        public static IReadOnlyList<CompetitorData> Competitors { get { EnsureLoaded(); return competitors; } }
 
         public static PatentData GetPatent(string id)
         {
@@ -92,10 +97,14 @@ namespace CoasterInc.Data
             technologies.Clear(); coasters.Clear();
             techById.Clear();     coasterById.Clear();
             patents.Clear();      patentById.Clear();
+            competitors.Clear();
 
             var techJson    = LoadJson<TechnologyJsonList>(TECHNOLOGIES_PATH);
             var coasterJson = LoadJson<CoasterJsonList>(COASTERS_PATH);
             var patentJson  = LoadJson<PatentJsonList>(PATENTS_PATH);
+            var competitorJson = LoadJson<CompetitorJsonList>(COMPETITORS_PATH);
+            if (competitorJson?.items != null)
+                foreach (var j in competitorJson.items) competitors.Add(CreateCompetitor(j));
 
             // 1er passage : création des objets
             if (patentJson?.items != null)
@@ -186,6 +195,21 @@ namespace CoasterInc.Data
                 else Debug.LogError($"[GameDatabase] Brevet inconnu « {id} » ({context})");
             }
             return list;
+        }
+
+        private static CompetitorData CreateCompetitor(CompetitorJson j)
+        {
+            var c = ScriptableObject.CreateInstance<CompetitorData>();
+            c.name = j.id;
+            c.id = j.id;
+            c.companyName = j.name;
+            c.country = j.country;
+            c.foundedYear = j.foundedYear;
+            c.initialValue = j.initialValue;
+            c.growth = j.growth;
+            c.volatility = j.volatility;
+            c.coastersPerYear = j.coastersPerYear;
+            return c;
         }
 
         private static PatentData CreatePatent(PatentJson j)
@@ -295,6 +319,15 @@ namespace CoasterInc.Data
         [Serializable] private class TechnologyJsonList { public TechnologyJson[] items; }
         [Serializable] private class CoasterJsonList    { public CoasterJson[] items; }
         [Serializable] private class PatentJsonList     { public PatentJson[] items; }
+        [Serializable] private class CompetitorJsonList { public CompetitorJson[] items; }
+
+        [Serializable]
+        private class CompetitorJson
+        {
+            public string id, name, country;
+            public int foundedYear;
+            public float initialValue, growth, volatility, coastersPerYear;
+        }
 
         [Serializable]
         private class PatentJson

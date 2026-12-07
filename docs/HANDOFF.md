@@ -559,6 +559,9 @@ Ils viennent de la structure cible de février :
 | D36 | **Bureau adaptatif** : en portrait, scène = 34 % de la hauteur disponible (420 à 560 px) ; sur écran large (largeur > 0,8 × hauteur, ex. fenêtre Game en paysage), scène à gauche (55 %) et tableau de bord à droite. Tableau de bord compact : chiffres clés sur une ligne, actions sur une ligne avec bouton, chantiers et laboratoire résumés — 07/12/2026 | L'affichage « écrasé » vient probablement d'une fenêtre Game en paysage (1080 px de haut une fois mis à l'échelle) |
 | D37 | **Brevets distincts des technologies** : un brevet est une découverte généraliste (`PatentData`, `patents.json` : 10 brevets de 1956 à 1993), une technologie applicative l'exploite (`requiredPatents`). Découverte financée auprès d'un **bureau de recherche externe** (une à la fois, payée à la commande ; scientifiques maison plus tard). Mode Histoire : découvrable au plus tôt à `availableFromYear` et jamais plus de `PATENT_MAX_YEARS_AHEAD` (4) ans avant la date historique ; si la concurrence dépose avant la fin, l'argent est perdu. Un brevet ne bloque personne : redevance `PATENT_ROYALTY_RATE` (15 %) par brevet sur chaque recherche qui l'exploite directement ou via ses prérequis, pendant `PATENT_DURATION_YEARS` (10 ans). Le joueur paie à la concurrence ; il perçoit chaque janvier 15 % × coût × `ROYALTY_COMPETITOR_USERS` (3) pour chaque technologie apparaissant cette année-là et exploitant un de ses brevets. Supprimés : brevet obtenu en recherchant une technologie en avance, prime de 20 % sur les contrats — 07/12/2026 | Demande d'Arnaud |
 | D38 | **Arbre compact** : cases de 100 px avec logo de catégorie dessiné en code (`UIIcons`), liens orthogonaux (parent → couloir au-dessus de l'enfant → flèche), badge « B » si la technologie exploite un brevet. Recherche découpée en sous-onglets Technologies / Brevets — 07/12/2026 | Lisibilité, voir plus de l'arbre d'un coup |
+| D39 | **Journal = La Gazette des Manèges** (Une façon journal) + **Mon entreprise** (statistiques). Polices libres OFL (UnifrakturMaguntia pour le titre, Old Standard TT pour le texte) converties en polices TextMeshPro à l'exécution ; papier journal ambientCG Paper002 (CC0) teinté, bords jaunis et pli générés en code ; gravure procédurale de l'attraction (profil selon le type, loopings). Crédits : `docs/CREDITS.md` — 07/12/2026 | Demande d'Arnaud |
+| D40 | **Concurrence simplifiée** (`CompetitorManager`, 10 entreprises fictives de 1950 à 2005) pour la Gazette et le classement : valeur mensuelle, inaugurations, dépôt des brevets historiques. **Valeur du joueur** = trésorerie nette + 1,5 × chiffre d'affaires des 12 derniers mois + 2 000 € (1950) par point de réputation + 3 × coût de ses brevets valides. Base d'un futur système de bourse — 07/12/2026 | Pas de concurrent simulé jusqu'ici ; modèle volontairement simple, à équilibrer |
+| D41 | **Boutons compacts** : sous-onglets et réglages à 60 px, police 24 (`SUB_TAB_HEIGHT`, `SMALL_BUTTON_*`) — 07/12/2026 | « Arrête de créer des boutons gigantesques » |
 
 ---
 
@@ -1056,3 +1059,34 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 - Coûts des brevets (10 000 à 35 000 € de 1950).
 - `ROYALTY_COMPETITOR_USERS`.
 - Fenêtre de 4 ans avant la date historique.
+
+### Session du 7 décembre 2026 (suite 8) : la Gazette
+
+**Demande d'Arnaud.**
+- Des boutons plus petits.
+- Un sous-onglet de statistiques de l'entreprise.
+- Une Une façon journal, avec :
+  - les derniers brevets ;
+  - une image et une synthèse de l'attraction la plus chère des 6 derniers mois ;
+  - le classement des entreprises par valeur totale, avec notre position (une bourse viendra peut-être plus tard).
+- Un fond et des polices soignés, avec des ressources libres de droits.
+
+**Fait (décisions D39 à D41).**
+- Ressources : polices OFL (Google Fonts) et texture CC0 (ambientCG), dans `Resources/Fonts` et `Resources/Textures` ; crédits dans `docs/CREDITS.md`.
+- `Data/CompetitorData.cs` et `competitors.json` (10 entreprises fictives) ; `Managers/CompetitorManager.cs`, branché dans `GameManager` (tick après les brevets).
+  - Le manager enregistre les coasters, les brevets et le chiffre d'affaires du joueur.
+- `UI/Gazette.cs` :
+  - `NewsFonts` : polices TextMeshPro dynamiques ;
+  - `GazettePage` : la Une ;
+  - `Engraving` : la gravure procédurale.
+- Journal :
+  - sous-onglets La Gazette / Mon entreprise (chiffres clés compacts, registre, réglages en petits boutons) ;
+  - les sous-onglets de Recherche sont alignés sur la même taille compacte.
+- Onglet Brevets : le détenteur concurrent est nommé.
+
+**À vérifier dans Unity.**
+1. Les polices s'affichent (sinon : avertissement `[NewsFonts]` dans la console, et repli sur la police par défaut).
+2. Les accents s'affichent dans le titre gothique.
+3. Le papier s'affiche avec son grain.
+4. La gravure est bien dessinée.
+5. Le classement évolue de mois en mois.

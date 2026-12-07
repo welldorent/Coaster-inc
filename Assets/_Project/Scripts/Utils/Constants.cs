@@ -268,6 +268,28 @@ namespace CoasterInc
         public const float PATENT_REPUTATION_BONUS = 15f;
 
         // ===================================================================
+        // CONCURRENCE ET VALORISATION (Gazette, classement)
+        // ===================================================================
+
+        /// <summary>Part du coût d'un coaster concurrent ajoutée à la valeur de l'entreprise (bénéfice)</summary>
+        public const float COMPETITOR_COASTER_PROFIT = 0.25f;
+
+        /// <summary>Valeur du joueur : multiple du chiffre d'affaires des 12 derniers mois</summary>
+        public const float PLAYER_VALUE_REVENUE_MULTIPLE = 1.5f;
+
+        /// <summary>Valeur du joueur : € de 1950 par point de réputation (notoriété de la marque)</summary>
+        public const float PLAYER_VALUE_PER_REPUTATION = 2000f;
+
+        /// <summary>Valeur du joueur : multiple du coût de découverte de chaque brevet valide</summary>
+        public const float PLAYER_VALUE_PATENT_MULTIPLE = 3f;
+
+        /// <summary>La Gazette met à la Une l'attraction la plus chère de cette période (mois)</summary>
+        public const int NEWS_PERIOD_MONTHS = 6;
+
+        /// <summary>Nombre d'inaugurations et de brevets gardés en mémoire pour la Gazette</summary>
+        public const int NEWS_HISTORY_SIZE = 60;
+
+        // ===================================================================
         // ÉQUILIBRAGE DU PROTOTYPE (étapes 1 à 3, décembre 2026)
         // ===================================================================
 
