@@ -120,6 +120,10 @@ namespace CoasterInc.Systems
             foreach (var p in tech.prerequisites)
                 if (!IsUnlocked(p.id)) { reason = $"Prérequis : {p.technologyName}."; return false; }
 
+            foreach (var p in tech.requiredPatents)
+                if (!IsPatentAvailable(p))
+                { reason = $"Brevet « {p.technologyName} » (libre en {PatentPublicYear(p)})."; return false; }
+
             float rep = GameManager.Reputation != null ? GameManager.Reputation.CurrentReputation : 0f;
             if (rep < tech.minimumReputation) { reason = $"Réputation {tech.minimumReputation:F0} requise."; return false; }
 
@@ -128,6 +132,24 @@ namespace CoasterInc.Systems
 
             return true;
         }
+
+        /// <summary>
+        /// Condition « brevet requis » : remplie si le joueur a breveté cette technologie, ou si le
+        /// brevet de la concurrence (déposé l'année historique) a expiré et la technique est libre.
+        /// </summary>
+        public bool IsPatentAvailable(TechnologyData tech)
+        {
+            if (tech == null) return true;
+            if (OwnsPatent(tech.id)) return true;
+            int year = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
+            return year >= PatentPublicYear(tech);
+        }
+
+        /// <summary>Le joueur a déposé (un jour) le brevet de cette technologie</summary>
+        public bool OwnsPatent(string techId) => patents.Exists(p => p.techId == techId);
+
+        /// <summary>Année où le brevet historique tombe dans le domaine public</summary>
+        public static int PatentPublicYear(TechnologyData tech) => tech.historicalFirstYear + GameConstants.PATENT_DURATION_YEARS;
 
         /// <summary>Coût de recherche à l'année courante (inflation + surcoût si en avance sur l'histoire)</summary>
         public float GetResearchCost(TechnologyData tech)

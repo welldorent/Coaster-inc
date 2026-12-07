@@ -34,7 +34,13 @@ namespace CoasterInc.UI
 
         private const int MAX_LOG_LINES = 60;
         private const float TOP_BAR_HEIGHT = 150f;
-        private const float SCENE_HEIGHT = 600f;
+        // Scène du bureau : en portrait, bandeau au-dessus du tableau de bord (part de la hauteur disponible) ;
+        // sur un écran large (paysage, fenêtre Game de l'éditeur), colonne à gauche
+        private const float SCENE_SHARE = 0.34f;
+        private const float SCENE_MIN_HEIGHT = 420f;
+        private const float SCENE_MAX_HEIGHT = 560f;
+        private const float WIDE_ASPECT = 0.8f;          // largeur / hauteur au-delà de laquelle l'écran est « large »
+        private const float WIDE_SCENE_SHARE = 0.55f;
         private const float TAB_BAR_HEIGHT = 150f;
         private const float TOAST_SECONDS = 3f;
 
@@ -49,6 +55,7 @@ namespace CoasterInc.UI
         private Canvas canvas;
         private RectTransform safeRoot;
         private Rect lastSafeArea;
+        private Vector2 lastLayoutSize;
 
         private TextMeshProUGUI txtDate, txtMoney, txtReputation;
         private readonly Image[] timeImages = new Image[GameConstants.TIME_STEPS.Length];
@@ -65,6 +72,8 @@ namespace CoasterInc.UI
         private OfficeScene scene;
         private IntroPanel intro;
         private MainMenu mainMenu;
+        private RectTransform techSheet;
+        private string selectedTechId;
 
         private float lastMoney = float.NaN;
 
@@ -115,6 +124,7 @@ namespace CoasterInc.UI
         private void Update()
         {
             if (Screen.safeArea != lastSafeArea) ApplySafeArea();
+            if (safeRoot != null && safeRoot.rect.size != lastLayoutSize) MarkDirty();
         }
 
         private void LateUpdate()
@@ -249,6 +259,8 @@ namespace CoasterInc.UI
             logLines.Clear();
             workshopContractId = -1;
             draft = null;
+            HideTechSheet();
+            selectedTechId = null;
             HideOverlay();
             HidePopup();
             deliveries.Clear();
@@ -377,13 +389,13 @@ namespace CoasterInc.UI
             sceneRect.anchorMin = new Vector2(0, 1);
             sceneRect.anchorMax = new Vector2(1, 1);
             sceneRect.pivot = new Vector2(0.5f, 1);
-            sceneRect.sizeDelta = new Vector2(0, SCENE_HEIGHT);
+            sceneRect.sizeDelta = new Vector2(0, SCENE_MAX_HEIGHT);
             sceneRect.anchoredPosition = new Vector2(0, -TOP_BAR_HEIGHT);
             scene = sceneRect.gameObject.AddComponent<OfficeScene>();
             scene.Build(sceneRect);
 
             middle = UIFactory.CreateRect(safeRoot, "Middle");
-            UIFactory.Stretch(middle, 0, 0, TOP_BAR_HEIGHT + SCENE_HEIGHT, TAB_BAR_HEIGHT);
+            UIFactory.Stretch(middle, 0, 0, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
             content = UIFactory.CreateScrollView(middle, out scroll);
             UIFactory.Stretch((RectTransform)scroll.transform);
 
@@ -501,6 +513,7 @@ namespace CoasterInc.UI
 
         private void SwitchTab(Tab tab)
         {
+            HideTechSheet();
             currentTab = tab;
             MarkDirty();
         }
@@ -515,10 +528,7 @@ namespace CoasterInc.UI
 
             RefreshTopBar();
 
-            // La scène du bureau n'est visible que sur l'onglet Bureau ; ailleurs, le contenu prend toute la hauteur
-            bool office = currentTab == Tab.Office;
-            sceneArea.gameObject.SetActive(office);
-            middle.offsetMax = new Vector2(0f, -(TOP_BAR_HEIGHT + (office ? SCENE_HEIGHT : 0f)));
+            ApplyLayout();
 
             for (int i = 0; i < tabImages.Length; i++)
             {
@@ -544,6 +554,46 @@ namespace CoasterInc.UI
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             content.anchoredPosition = sameTab ? previousPos : Vector2.zero;
             lastBuiltTab = currentTab;
+        }
+
+        /// <summary>
+        /// Place la scène du bureau et la zone de contenu selon l'onglet et la forme de l'écran.
+        /// Hors Bureau, la scène est masquée et le contenu prend toute la place.
+        /// </summary>
+        private void ApplyLayout()
+        {
+            Rect r = safeRoot.rect;
+            lastLayoutSize = r.size;
+            bool office = currentTab == Tab.Office;
+            sceneArea.gameObject.SetActive(office);
+
+            if (!office)
+            {
+                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
+                return;
+            }
+
+            if (r.width > r.height * WIDE_ASPECT)
+            {
+                float width = Mathf.Round(r.width * WIDE_SCENE_SHARE);
+                sceneArea.anchorMin = Vector2.zero;
+                sceneArea.anchorMax = new Vector2(0f, 1f);
+                sceneArea.pivot = new Vector2(0f, 1f);
+                sceneArea.offsetMin = new Vector2(0f, TAB_BAR_HEIGHT);
+                sceneArea.offsetMax = new Vector2(width, -TOP_BAR_HEIGHT);
+                UIFactory.Stretch(middle, width, 0f, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
+            }
+            else
+            {
+                float available = r.height - TOP_BAR_HEIGHT - TAB_BAR_HEIGHT;
+                float height = Mathf.Round(Mathf.Clamp(available * SCENE_SHARE, SCENE_MIN_HEIGHT, SCENE_MAX_HEIGHT));
+                sceneArea.anchorMin = new Vector2(0f, 1f);
+                sceneArea.anchorMax = Vector2.one;
+                sceneArea.pivot = new Vector2(0.5f, 1f);
+                sceneArea.sizeDelta = new Vector2(0f, height);
+                sceneArea.anchoredPosition = new Vector2(0f, -TOP_BAR_HEIGHT);
+                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT + height, TAB_BAR_HEIGHT);
+            }
         }
 
         private void ClearContent()
@@ -592,68 +642,149 @@ namespace CoasterInc.UI
             CoasterManager cm = GameManager.Coasters;
             TechnologyManager tm = GameManager.Technologies;
 
-            Section("À faire");
+            // --- Chiffres clés, sur une ligne ---
+            int activePatents = 0;
+            foreach (Patent p in tm.Patents) if (p.expiryYear > Year) activePatents++;
+            RectTransform stats = UIFactory.CreateStatRow(content, 84f);
+            stats.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
+            UIFactory.CreateStatTile(stats, "Contrats", $"{cs.ActiveContracts.Count}/{GameConstants.MAX_ACTIVE_CONTRACTS}", compact: true);
+            UIFactory.CreateStatTile(stats, "Offres", $"{cs.AvailableContracts.Count}", cs.AvailableContracts.Count > 0 ? UIFactory.Sensation : UIFactory.TextMain, compact: true);
+            UIFactory.CreateStatTile(stats, "Chantiers", $"{cm.Projects.Count}/{GameConstants.MAX_CONCURRENT_PROJECTS}", compact: true);
+            UIFactory.CreateStatTile(stats, "Livrés", $"{cm.BuiltCoasters.Count}", UIFactory.Success, compact: true);
+            UIFactory.CreateStatTile(stats, "Brevets", $"{activePatents}", UIFactory.Accent, compact: true);
+
+            // --- À faire : une ligne compacte par action ---
+            SmallSection("À faire");
             bool any = false;
 
-            // Contrats acceptés qui attendent leur plan
             foreach (Contract c in cs.ActiveContracts)
             {
                 if (cm.GetProjectForContract(c.id) != null) continue;
                 any = true;
                 int id = c.id;
                 string lockReason = TypeLockReason(c.coasterType);
-
-                RectTransform card = UIFactory.CreateCard(content);
-                UIFactory.CreateText(card, $"Concevoir : {c.title}", UIFactory.FONT_BODY, bold: true);
-                UIFactory.CreateText(card, $"{c.clientName} · {c.monthsRemaining} mois avant la date limite", UIFactory.FONT_SMALL,
-                                     c.monthsRemaining <= 2 ? UIFactory.Danger : UIFactory.TextMuted);
+                string sub = lockReason ?? $"{c.clientName} · reste {c.monthsRemaining} mois";
+                Color subColor = lockReason != null ? UIFactory.Warning : (c.monthsRemaining <= 2 ? UIFactory.Danger : UIFactory.TextMuted);
                 if (lockReason != null)
-                {
-                    UIFactory.CreateText(card, lockReason, UIFactory.FONT_SMALL, UIFactory.Warning);
-                    UIFactory.CreateButton(card, "Voir la recherche", () => SwitchTab(Tab.Research), UIFactory.TabColors[(int)Tab.Research], 100f);
-                }
+                    ActionRow(UIFactory.TabColors[(int)Tab.Workshop], $"Concevoir : {c.title}", sub, subColor,
+                              "Recherche", UIFactory.TabColors[(int)Tab.Research], () => SwitchTab(Tab.Research));
                 else
-                    UIFactory.CreateButton(card, "Ouvrir l'Atelier", () => OpenWorkshop(id), UIFactory.TabColors[(int)Tab.Workshop], 100f);
+                    ActionRow(UIFactory.TabColors[(int)Tab.Workshop], $"Concevoir : {c.title}", sub, subColor,
+                              "Atelier", UIFactory.TabColors[(int)Tab.Workshop], () => OpenWorkshop(id));
             }
 
-            // Nouvelles offres
             if (cs.CanAcceptMore && cs.AvailableContracts.Count > 0)
             {
                 any = true;
-                RectTransform card = UIFactory.CreateCard(content);
-                UIFactory.CreateText(card, cs.ActiveContracts.Count == 0 ? "Trouvez votre prochain client" : "De nouvelles offres sont arrivées",
-                                     UIFactory.FONT_BODY, bold: true);
-                UIFactory.CreateText(card, $"{cs.AvailableContracts.Count} offre(s) de contrat vous attendent.", UIFactory.FONT_SMALL, UIFactory.TextMuted);
-                UIFactory.CreateButton(card, "Voir les offres", () => SwitchTab(Tab.Contracts), UIFactory.TabColors[(int)Tab.Contracts], 100f);
+                ActionRow(UIFactory.TabColors[(int)Tab.Contracts],
+                          cs.ActiveContracts.Count == 0 ? "Trouvez votre prochain client" : "Nouvelles offres de contrat",
+                          $"{cs.AvailableContracts.Count} offre(s) en attente", UIFactory.TextMuted,
+                          "Contrats", UIFactory.TabColors[(int)Tab.Contracts], () => SwitchTab(Tab.Contracts));
             }
 
-            // Laboratoire inactif
             if (!tm.IsResearching)
             {
                 any = true;
-                RectTransform card = UIFactory.CreateCard(content);
-                UIFactory.CreateText(card, "Le laboratoire R&D est inactif", UIFactory.FONT_BODY, bold: true);
-                UIFactory.CreateText(card, "Une recherche ouvre de nouvelles options, de nouveaux types de coasters... et peut-être un brevet.",
-                                     UIFactory.FONT_SMALL, UIFactory.TextMuted);
-                UIFactory.CreateButton(card, "Choisir une recherche", () => SwitchTab(Tab.Research), UIFactory.TabColors[(int)Tab.Research], 100f);
+                ActionRow(UIFactory.Research, "Laboratoire R&D inactif", "Choisissez la prochaine recherche dans l'arbre", UIFactory.TextMuted,
+                          "Recherche", UIFactory.TabColors[(int)Tab.Research], () => SwitchTab(Tab.Research));
             }
 
             if (!any)
-                Muted("Tout est en route ! Faites avancer le temps avec les boutons en haut à droite (+1 mois, +3, +6, +1 an).");
+                Muted("Tout est en route ! Faites avancer le temps avec les boutons en haut à droite.");
 
-            // Chantiers en cours
+            // --- Chantiers : une carte, une ligne par projet ---
             if (cm.Projects.Count > 0)
             {
-                Section($"Chantiers ({cm.Projects.Count}/{GameConstants.MAX_CONCURRENT_PROJECTS})");
+                SmallSection("Chantiers");
+                RectTransform card = CompactCard();
+                bool first = true;
                 foreach (CoasterProject p in cm.Projects)
                 {
-                    RectTransform card = UIFactory.CreateCard(content);
-                    UIFactory.CreateText(card, p.name, UIFactory.FONT_BODY, bold: true);
-                    UIFactory.CreateText(card, $"{CoasterManager.GetPhaseName(p.phase)} · mois {p.monthsDone + 1} sur {p.monthsTotal} · priorité {CoasterManager.GetFocusName(p.design.focus)}",
-                                         UIFactory.FONT_SMALL, UIFactory.TextMuted);
-                    UIFactory.CreateProgressBar(card, p.Progress, UIFactory.Success);
+                    if (!first) UIFactory.CreateSpacer(card, 4f);
+                    first = false;
+
+                    RectTransform head = UIFactory.CreateRow(card, 38f, 10f);
+                    head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+                    TextMeshProUGUI name = UIFactory.CreateText(head, p.name, 28f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft, true);
+                    name.textWrappingMode = TextWrappingModes.NoWrap;
+                    name.overflowMode = TextOverflowModes.Ellipsis;
+                    UIFactory.SetWidth(name.rectTransform, 200f, 1f);
+                    TextMeshProUGUI phase = UIFactory.CreateText(head, $"{CoasterManager.GetPhaseName(p.phase)} · {p.monthsDone + 1}/{p.monthsTotal} mois",
+                                                                 22f, UIFactory.TextMuted, TextAlignmentOptions.MidlineRight);
+                    phase.textWrappingMode = TextWrappingModes.NoWrap;
+                    UIFactory.SetWidth(phase.rectTransform, 280f);
+
+                    UIFactory.CreateProgressBar(card, p.Progress, UIFactory.Success, 12f);
+                    UIFactory.CreateText(card,
+                        $"<color={UIFactory.Hex(UIFactory.Sensation)}><b>{p.sensationPoints}</b> sensations</color>   " +
+                        $"<color={UIFactory.Hex(UIFactory.Engineering)}><b>{p.engineeringPoints}</b> ingénierie</color>   " +
+                        $"<color={UIFactory.Hex(UIFactory.Defect)}><b>{p.defects}</b> défaut(s)</color>   " +
+                        $"<color={UIFactory.Hex(UIFactory.TextMuted)}>priorité {CoasterManager.GetFocusName(p.design.focus).ToLowerInvariant()}</color>",
+                        22f);
                 }
             }
+
+            // --- Laboratoire ---
+            if (tm.IsResearching)
+            {
+                SmallSection("Laboratoire");
+                RectTransform card = CompactCard();
+                UIFactory.CreateText(card, $"<b>{tm.CurrentResearch.technologyName}</b> · encore {tm.ResearchMonthsRemaining} mois", 26f, UIFactory.Research);
+                UIFactory.CreateProgressBar(card, tm.ResearchProgress, UIFactory.Research, 12f);
+            }
+
+            // --- Dernier coaster livré ---
+            if (cm.BuiltCoasters.Count > 0)
+            {
+                BuiltCoaster b = cm.BuiltCoasters[cm.BuiltCoasters.Count - 1];
+                SmallSection("Dernière inauguration");
+                RectTransform card = CompactCard();
+                UIFactory.CreateText(card, $"<b>{b.name}</b> ({b.year}) · note du public <b>{b.quality * 10f:F1}/10</b>", 24f, UIFactory.TextMain);
+            }
+        }
+
+        /// <summary>Petit titre de section (onglet Bureau)</summary>
+        private void SmallSection(string title)
+        {
+            UIFactory.CreateSpacer(content, 2f);
+            UIFactory.CreateText(content, title, 30f, UIFactory.Accent, bold: true);
+        }
+
+        /// <summary>Carte aux marges réduites</summary>
+        private RectTransform CompactCard()
+        {
+            RectTransform card = UIFactory.CreateCard(content);
+            var layout = card.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(22, 22, 14, 14);
+            layout.spacing = 6f;
+            return card;
+        }
+
+        /// <summary>Action du tableau de bord sur une ligne : bande de couleur, titre et détail, bouton à droite</summary>
+        private void ActionRow(Color accent, string title, string sub, Color subColor, string buttonLabel, Color buttonColor, System.Action action)
+        {
+            RectTransform card = UIFactory.CreateCard(content);
+            card.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(14, 14, 10, 10);
+            RectTransform row = UIFactory.CreateRow(card, 72f, 14f);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+
+            RectTransform band = UIFactory.CreatePanel(row, "Accent", accent);
+            UISprites.MakeRounded(band.GetComponent<Image>(), 5f);
+            UIFactory.SetWidth(band, 10f);
+
+            RectTransform texts = UIFactory.CreateRect(row, "Texts");
+            UIFactory.AddVertical(texts.gameObject, 0f, new RectOffset(), fitHeight: false);
+            texts.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            UIFactory.SetWidth(texts, 300f, 1f);
+            TextMeshProUGUI t = UIFactory.CreateText(texts, title, 27f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft, true);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.overflowMode = TextOverflowModes.Ellipsis;
+            TextMeshProUGUI s = UIFactory.CreateText(texts, sub, 22f, subColor, TextAlignmentOptions.MidlineLeft);
+            s.textWrappingMode = TextWrappingModes.NoWrap;
+            s.overflowMode = TextOverflowModes.Ellipsis;
+
+            Button b = UIFactory.CreateButton(row, buttonLabel, action, buttonColor, 72f, fontSize: 26f);
+            UIFactory.SetWidth((RectTransform)b.transform, 200f);
         }
 
         // ===================================================================
@@ -1014,88 +1145,161 @@ namespace CoasterInc.UI
         {
             TechnologyManager tm = GameManager.Technologies;
 
-            // --- Recherche en cours ---
+            // --- Laboratoire : recherche en cours ---
             RectTransform current = UIFactory.CreateCard(content, UIFactory.SurfaceAlt);
+            current.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(24, 24, 16, 16);
+            current.GetComponent<VerticalLayoutGroup>().spacing = 6f;
             if (tm.IsResearching)
             {
-                UIFactory.CreateText(current, $"Recherche : {tm.CurrentResearch.technologyName}", UIFactory.FONT_BODY, bold: true);
-                UIFactory.CreateText(current, $"{tm.ResearchMonthsRemaining} mois restants", UIFactory.FONT_SMALL, UIFactory.TextMuted);
-                UIFactory.CreateProgressBar(current, tm.ResearchProgress, UIFactory.Primary);
+                UIFactory.CreateText(current, $"En cours : <b>{tm.CurrentResearch.technologyName}</b> · {tm.ResearchMonthsRemaining} mois restants",
+                                     26f, UIFactory.Research);
+                UIFactory.CreateProgressBar(current, tm.ResearchProgress, UIFactory.Research, 16f);
             }
             else
-            {
-                UIFactory.CreateText(current, "Aucune recherche en cours", UIFactory.FONT_BODY, bold: true);
-                UIFactory.CreateText(current, "Lancez une recherche : une seule à la fois, payée au lancement.", UIFactory.FONT_SMALL, UIFactory.TextMuted);
-            }
+                UIFactory.CreateText(current, "<b>Laboratoire inactif.</b> Touchez une recherche bordée de bleu pour la lancer.", 26f, UIFactory.TextMain);
+
+            // --- Légende ---
+            RectTransform legend = UIFactory.CreateRow(content, 40f, 8f);
+            LegendChip(legend, "Maîtrisée", ResearchTree.StateColor(ResearchTree.NodeState.Mastered));
+            LegendChip(legend, "En cours", ResearchTree.StateColor(ResearchTree.NodeState.Researching));
+            LegendChip(legend, "Disponible", UIFactory.Primary);
+            LegendChip(legend, "Verrouillée", UIFactory.Disabled);
+            Muted("Trait plein : prérequis. Pointillés dorés : brevet requis (le vôtre, ou celui de la concurrence une fois expiré).");
+
+            // --- Arbre ---
+            ResearchTree.Create(content, selectedTechId, ShowTechSheet);
 
             // --- Brevets ---
             if (tm.Patents.Count > 0)
             {
-                Section("Brevets");
+                Section("Mes brevets");
                 foreach (Patent p in tm.Patents)
                 {
                     TechnologyData t = GameDatabase.GetTechnology(p.techId);
                     bool active = p.expiryYear > Year;
-                    UIFactory.CreateText(content, $"• {t?.technologyName} — {(active ? $"actif jusqu'en {p.expiryYear} (+{GameConstants.PATENT_REVENUE_BONUS:P0} sur les contrats qui l'utilisent)" : "expiré")}",
+                    UIFactory.CreateText(content, $"• {t?.technologyName} — {(active ? $"actif jusqu'en {p.expiryYear} (+{GameConstants.PATENT_REVENUE_BONUS:P0} sur les contrats qui l'utilisent)" : "expiré, mais il vous ouvre toujours les recherches qui l'exigent")}",
                                          UIFactory.FONT_SMALL, active ? UIFactory.Accent : UIFactory.TextMuted);
                 }
             }
+        }
 
-            // --- Classement des technologies ---
-            var available = new List<TechnologyData>();
-            var locked = new List<TechnologyData>();
-            var known = new List<string>();
-            foreach (TechnologyData t in GameDatabase.Technologies)
+        private static void LegendChip(Transform row, string label, Color color)
+        {
+            RectTransform chip = UIFactory.CreatePanel(row, "Chip", color);
+            UISprites.MakeRounded(chip.GetComponent<Image>(), 14f);
+            if (color == UIFactory.Primary || color == UIFactory.Disabled)
             {
-                if (tm.IsUnlocked(t.id)) known.Add(t.technologyName);
-                else if (IsTechReachable(t)) available.Add(t);
-                else locked.Add(t);
+                // « Disponible » = fond blanc bordé de bleu, comme dans l'arbre
+                bool available = color == UIFactory.Primary;
+                chip.GetComponent<Image>().color = available ? UIFactory.Surface : UIFactory.Disabled;
+                if (available)
+                {
+                    var o = chip.gameObject.AddComponent<Outline>();
+                    o.effectColor = UIFactory.Primary;
+                    o.effectDistance = new Vector2(3f, -3f);
+                }
+            }
+            Color bg = chip.GetComponent<Image>().color;
+            TextMeshProUGUI t = UIFactory.CreateText(chip, label, 20f, bg == UIFactory.Disabled ? UIFactory.TextMuted : UIFactory.ContrastText(bg),
+                                                     TextAlignmentOptions.Center, true);
+            UIFactory.Stretch(t.rectTransform);
+        }
+
+        // ===================================================================
+        // FICHE D'UNE RECHERCHE (fenêtre en bas de l'écran)
+        // ===================================================================
+
+        private void ShowTechSheet(TechnologyData t)
+        {
+            HideTechSheet();
+            selectedTechId = t.id;
+            MarkDirty();
+
+            TechnologyManager tm = GameManager.Technologies;
+            ResearchTree.NodeState state = ResearchTree.GetState(t);
+
+            techSheet = UIFactory.CreateRect(canvas.transform, "TechSheet");
+            UIFactory.Stretch(techSheet);
+            // Fond cliquable (ferme la fiche) ; la fiche est un objet frère pour que ses clics n'y remontent pas
+            RectTransform backdrop = UIFactory.CreatePanel(techSheet, "Backdrop", new Color(0.1f, 0.12f, 0.2f, 0.55f), raycast: true);
+            UIFactory.Stretch(backdrop);
+            Button dismiss = backdrop.gameObject.AddComponent<Button>();
+            dismiss.transition = Selectable.Transition.None;
+            dismiss.onClick.AddListener(HideTechSheet);
+
+            RectTransform card = UIFactory.CreateCard(techSheet);
+            card.anchorMin = new Vector2(0.03f, 0f);
+            card.anchorMax = new Vector2(0.97f, 0f);
+            card.pivot = new Vector2(0.5f, 0f);
+            card.anchoredPosition = new Vector2(0f, 24f);
+            card.GetComponent<Image>().raycastTarget = true;      // un clic sur la fiche ne la ferme pas
+            var fitter = card.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            card.GetComponent<VerticalLayoutGroup>().spacing = 10f;
+
+            // En-tête : nom + catégorie
+            UIFactory.CreateText(card, $"{t.technologyName}  <size=26><color={UIFactory.Hex(ResearchTree.CategoryColor(t.category))}>{CategoryName(t.category)}</color></size>",
+                                 40f, UIFactory.TextMain, bold: true);
+            UIFactory.CreateText(card, t.description, 26f, UIFactory.TextMuted);
+            string effects = EffectsText(t);
+            if (effects.Length > 0) UIFactory.CreateText(card, effects, 26f, UIFactory.Success, bold: true);
+
+            string history = !string.IsNullOrEmpty(t.historicalFirstCoaster) ? $"{t.historicalFirstYear}, {t.historicalFirstCoaster}" : $"{t.historicalFirstYear}";
+            int ahead = tm.YearsAheadOfHistory(t);
+            if (state == ResearchTree.NodeState.Mastered)
+                UIFactory.CreateText(card, tm.OwnsPatent(t.id) ? "Maîtrisée, et vous en détenez le brevet." : "Maîtrisée.", 26f, UIFactory.Success);
+            else if (ahead > 0)
+                UIFactory.CreateText(card, $"Dans l'histoire : {history}. Vous auriez {ahead} an(s) d'avance" + (t.isPatent ? " : brevet à la clé !" : "."), 24f, UIFactory.Accent);
+            else
+                UIFactory.CreateText(card, $"Dans l'histoire : {history}." + (t.isPatent ? " Trop tard pour le brevet : la concurrence l'a déjà." : ""), 24f, UIFactory.TextMuted);
+
+            // Conditions d'accès
+            if (state != ResearchTree.NodeState.Mastered)
+            {
+                UIFactory.CreateText(card, "Conditions", 30f, UIFactory.Accent, bold: true);
+                int year = Year;
+                Condition(card, year >= t.availableFromYear, $"Année {t.availableFromYear} atteinte");
+                foreach (TechnologyData p in t.prerequisites)
+                    Condition(card, tm.IsUnlocked(p.id), $"Maîtriser « {p.technologyName} »");
+                foreach (TechnologyData p in t.requiredPatents)
+                {
+                    string how = tm.OwnsPatent(p.id) ? "vous le détenez"
+                               : $"à vous de le déposer, sinon libre en {TechnologyManager.PatentPublicYear(p)}";
+                    Condition(card, tm.IsPatentAvailable(p), $"Brevet « {p.technologyName} » ({how})");
+                }
+                if (t.minimumReputation > 0)
+                    Condition(card, GameManager.Reputation.CurrentReputation >= t.minimumReputation, $"Réputation {t.minimumReputation:F0}");
             }
 
-            Section($"Disponibles ({available.Count})");
-            if (available.Count == 0) Muted("Rien à rechercher pour l'instant.");
-            foreach (TechnologyData t in available)
+            // Actions
+            RectTransform row = UIFactory.CreateRow(card, 100f, 14f);
+            if (state == ResearchTree.NodeState.Available)
             {
-                RectTransform card = UIFactory.CreateCard(content);
-                UIFactory.CreateText(card, $"{t.technologyName}  <size=26><color={UIFactory.Hex(UIFactory.TextMuted)}>{CategoryName(t.category)}</color></size>", UIFactory.FONT_BODY, bold: true);
-                UIFactory.CreateText(card, t.description, UIFactory.FONT_SMALL, UIFactory.TextMuted);
-                string effects = EffectsText(t);
-                if (effects.Length > 0) UIFactory.CreateText(card, effects, UIFactory.FONT_SMALL, UIFactory.Success);
-
-                int ahead = tm.YearsAheadOfHistory(t);
-                string history = !string.IsNullOrEmpty(t.historicalFirstCoaster) ? $"{t.historicalFirstYear}, {t.historicalFirstCoaster}" : $"{t.historicalFirstYear}";
-                if (ahead > 0)
-                    UIFactory.CreateText(card, $"En avance de {ahead} an(s) sur l'histoire ({history})" + (t.isPatent ? " : brevet possible !" : ""),
-                                         UIFactory.FONT_SMALL, UIFactory.Accent);
-                else if (t.historicalFirstYear > GameConstants.STARTING_YEAR)
-                    UIFactory.CreateText(card, $"Historique : {history}", UIFactory.FONT_SMALL, UIFactory.TextMuted);
-
                 bool can = tm.CanResearch(t, out string reason);
                 string id = t.id;
                 string label = can
                     ? $"Rechercher · {UIFactory.Money(tm.GetResearchCost(t))} · {tm.GetResearchMonths(t)} mois"
-                    : $"{reason}  ({UIFactory.Money(tm.GetResearchCost(t))} · {tm.GetResearchMonths(t)} mois)";
-                UIFactory.CreateButton(card, label, () => { GameManager.Technologies.StartResearch(id); MarkDirty(); }, UIFactory.Primary, 100f, can, 30f);
+                    : $"{reason} ({UIFactory.Money(tm.GetResearchCost(t))})";
+                UIFactory.CreateButton(row, label, () =>
+                {
+                    if (GameManager.Technologies.StartResearch(id)) HideTechSheet();
+                    MarkDirty();
+                }, UIFactory.Research, 100f, can, 30f);
             }
-
-            Section($"Verrouillées ({locked.Count})");
-            foreach (TechnologyData t in locked)
-            {
-                tm.CanResearch(t, out string reason);
-                UIFactory.CreateText(content, $"• <b>{t.technologyName}</b> — <color={UIFactory.Hex(UIFactory.TextMuted)}>{reason}</color>", UIFactory.FONT_SMALL);
-            }
-
-            Section($"Maîtrisées ({known.Count})");
-            UIFactory.CreateText(content, string.Join(", ", known), UIFactory.FONT_SMALL, UIFactory.TextMuted);
+            Button close = UIFactory.CreateButton(row, "Fermer", HideTechSheet, UIFactory.SurfaceAlt, 100f, fontSize: 30f);
+            if (state == ResearchTree.NodeState.Available) UIFactory.SetWidth((RectTransform)close.transform, 200f);
         }
 
-        /// <summary>La technologie pourrait être recherchée (date, prérequis, réputation OK)</summary>
-        private static bool IsTechReachable(TechnologyData t)
+        private static void Condition(Transform parent, bool ok, string text)
         {
-            if (Year < t.availableFromYear) return false;
-            foreach (TechnologyData p in t.prerequisites)
-                if (!GameManager.Technologies.IsUnlocked(p.id)) return false;
-            return GameManager.Reputation.CurrentReputation >= t.minimumReputation;
+            string mark = ok ? $"<color={UIFactory.Hex(UIFactory.Success)}><b>OK</b></color>" : $"<color={UIFactory.Hex(UIFactory.Danger)}><b>--</b></color>";
+            UIFactory.CreateText(parent, $"{mark}   {text}", 26f, ok ? UIFactory.TextMuted : UIFactory.TextMain);
+        }
+
+        private void HideTechSheet()
+        {
+            if (techSheet != null) Destroy(techSheet.gameObject);
+            techSheet = null;
         }
 
         // ===================================================================

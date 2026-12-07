@@ -105,7 +105,10 @@ namespace CoasterInc.Data
             // 2e passage : résolution des références par identifiant
             if (techJson?.items != null)
                 foreach (var j in techJson.items)
+                {
                     techById[j.id].prerequisites = ResolveTechs(j.prerequisites, $"prérequis de {j.id}");
+                    techById[j.id].requiredPatents = ResolveTechs(j.requiredPatents, $"brevets requis par {j.id}");
+                }
 
             if (coasterJson?.items != null)
                 foreach (var j in coasterJson.items)
@@ -251,6 +254,7 @@ namespace CoasterInc.Data
             public int availableFromYear, historicalFirstYear;
             public string historicalFirstCoaster, historicalNote;
             public string[] prerequisites;
+            public string[] requiredPatents;
             public float minimumReputation;
             public float researchCost;
             public int researchTimeDays;

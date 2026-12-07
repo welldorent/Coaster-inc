@@ -555,6 +555,8 @@ Ils viennent de la structure cible de février :
 | D32 | **Cartes de contrat compactes** (environ 300 px : difficulté + titre, client et type, 5 pavés de chiffres, ligne d'actions) pour voir au moins 2 contrats par écran ; barre du haut réduite à 150 px — 07/12/2026 | Retour d'Arnaud : trop d'espace vide, difficile de comparer les offres |
 | D33 | **Écran d'accueil** au lancement : Histoire (mode actuel), Continuer l'histoire (si une partie est en cours dans la session), Bac à sable (grisé, à venir), Options, Quitter. Bouton « Menu » dans la barre du haut ; boutons de temps déplacés **à droite** — 07/12/2026 | Demande d'Arnaud ; prépare les futurs modes de jeu |
 | D34 | **Options** enregistrées hors sauvegarde (`GameSettings`, PlayerPrefs) : musique, effets sonores, volume, présentation au début, défilement des mois (Lent 1,2 s / Normal 0,7 s / Rapide 0,3 s). **Effets sonores synthétisés en code** (clic, pop, pièce, succès, échec) ; musique jouée si un fichier `music` est déposé dans `Resources/Audio/` — 07/12/2026 | Pas d'asset audio pour l'instant ; le réglage de la musique fonctionne déjà |
+| D35 | **Arbre de recherche** : niveaux calculés depuis les prérequis, nœuds colorés par état (maîtrisée, en cours, disponible, verrouillée), fiche détaillée au toucher. Nouvelle condition **brevet requis** (`requiredPatents` dans `technologies.json`) : remplie si le joueur a déposé ce brevet, sinon quand le brevet de la concurrence expire (année historique + `PATENT_DURATION_YEARS`) — 07/12/2026 | Demande d'Arnaud ; rend les brevets stratégiques |
+| D36 | **Bureau adaptatif** : en portrait, scène = 34 % de la hauteur disponible (420 à 560 px) ; sur écran large (largeur > 0,8 × hauteur, ex. fenêtre Game en paysage), scène à gauche (55 %) et tableau de bord à droite. Tableau de bord compact : chiffres clés sur une ligne, actions sur une ligne avec bouton, chantiers et laboratoire résumés — 07/12/2026 | L'affichage « écrasé » vient probablement d'une fenêtre Game en paysage (1080 px de haut une fois mis à l'échelle) |
 
 ---
 
@@ -987,3 +989,34 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 1. Créer le dossier `Assets/_Project/Resources/Audio/`.
 2. Y glisser un fichier audio (mp3, ogg ou wav) et le renommer `music`.
 3. Unity l'importe ; la musique est jouée en boucle si l'option est activée.
+
+### Session du 7 décembre 2026 (suite 6) : arbre de recherche et Bureau
+
+**Retour d'Arnaud.** Les onglets Contrats et Atelier lui conviennent. Il demande deux choses :
+- la Recherche sous forme d'arbre d'améliorations avec des conditions : des améliorations inférieures requises, ou la découverte d'un brevet ;
+- un onglet Bureau entièrement retravaillé : l'affichage était écrasé en bas, avec trop peu de hauteur.
+
+**Fait (décisions D35, D36).**
+- Données : champ `requiredPatents`.
+  - Il est ajouté à `TechnologyData`, au JSON de `GameDatabase` et à `technologies.json`.
+  - Cinq liens « brevet requis » : steel_compact → block_system, corkscrew → cobra_roll et inverted_train, magnetic_brakes → airtime_3, cable_lift → hydraulic_launch.
+- `TechnologyManager` :
+  - nouvelles méthodes `IsPatentAvailable`, `OwnsPatent`, `PatentPublicYear` ;
+  - `CanResearch` vérifie maintenant les brevets requis.
+- `UI/ResearchTree.cs` :
+  - nœuds placés par niveau, ordonnés par barycentre pour limiter les croisements ;
+  - traits verts ou gris pour les prérequis, pointillés dorés pour les brevets ;
+  - bande de couleur par catégorie.
+- Onglet Recherche :
+  - en haut : le laboratoire et une légende ;
+  - au centre : l'arbre ;
+  - en bas : les brevets détenus ;
+  - toucher un nœud ouvre une fiche (description, effets, histoire, conditions OK/--, bouton Rechercher).
+- Bureau :
+  - `ApplyLayout()` place la scène et le tableau de bord selon la forme de l'écran ;
+  - le tableau de bord est réécrit (chiffres clés, actions sur une ligne, chantiers avec points et défauts, laboratoire, dernière inauguration).
+
+**À vérifier dans Unity.**
+1. Régler la fenêtre Game en portrait 1080×1920 (menu déroulant des résolutions, en haut de la fenêtre Game).
+2. Tester aussi en paysage : la scène doit passer à gauche.
+3. Dans l'arbre, vérifier que les liens tombent bien entre les nœuds et que la fiche ne se ferme pas quand on la touche.
