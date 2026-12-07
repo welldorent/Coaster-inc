@@ -15,8 +15,8 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 
 ## Emplacements
 - Projet Unity = **repo Git** (depuis le 7 décembre 2026) : `C:\Users\avxb4\Desktop\Programation\Projets\Unity\Coaster Inc\`, remote `origin` = https://github.com/welldorent/Coaster-inc, branche `main`.
-- Versionné : `Assets/` (scènes, scripts, `.meta`), `Packages/`, `ProjectSettings/`, `docs/`, `Pour unity/`, `CLAUDE.md`, `README.md`, cahier des charges. Exclu (`.gitignore`) : `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Build*/`, `.csproj`/`.sln`, `Git/`.
-- `Git\Coaster-inc\` : **ancienne copie obsolète** (avant le 07/12/2026), ignorée par Git. Ne plus l'utiliser ni la modifier ; elle pourra être supprimée. Les `sync-*.bat` ne servent plus.
+- Versionné : `Assets/` (scènes, scripts, `.meta`), `Packages/`, `ProjectSettings/`, `docs/`, `Pour unity/`, `CLAUDE.md`, `README.md`, cahier des charges. Exclu (`.gitignore`) : `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Build*/`, `.csproj`/`.sln`.
+- L'ancienne copie `Git\Coaster-inc\` et ses `sync-*.bat` ont été supprimés le 07/12/2026 (tout leur contenu est dans l'historique du dépôt).
 
 ## Workflow Git (décision D20)
 - **Claude Code commite et pousse lui-même** sur `main` **après chaque amélioration validée par Arnaud** (testée dans Unity), sans redemander à chaque fois.

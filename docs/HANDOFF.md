@@ -821,7 +821,7 @@ CAPACITÉ HORAIRE   = (NbTrains × PassagersParTrain × 3600) / DuréeCycleSecon
 - `git init` à la racine Unity, remote `origin` = github.com/welldorent/Coaster-inc, rattaché à `origin/main` (`61908e3`) **sans réécrire l'historique** (pas de force push).
 - Commit de restructuration : `scripts/` → `Assets/_Project/Scripts/`, `config/` → `Packages/` et `ProjectSettings/` (déplacements reconnus par Git, historique des scripts conservé), GDD et CHANGELOG → `docs/`, ajout de la scène, des assets, des `.meta` manquants, du cahier des charges, de `CLAUDE.md` ; suppression des `sync-*.bat` et de l'ancien `gitignore`.
 - Nouveaux fichiers : `.gitignore` (Unity standard, exclut aussi `Git/`), `.gitattributes`, `README.md` réécrit.
-- `Git\Coaster-inc\` est désormais obsolète (ignoré) ; à supprimer quand Arnaud le souhaite.
+- `Git\Coaster-inc\` : vérifié sans travail non poussé (statut propre, aucun commit local, pas de stash), puis **supprimé** à la demande d'Arnaud ; entrée retirée du `.gitignore`.
 - Points résolus par ce commit : dette § 10-17 (README obsolète), § 12-20 (scène non versionnée), écart E7 (`gitignore` sans point), écart E6 (GDD absent de `docs/`).
 
 **Décisions en attente (à soumettre à Arnaud).**

@@ -13,8 +13,6 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 
-# Ancienne copie Git (obsolète depuis le 07/12/2026, à supprimer plus tard)
-/Git/
 
 # Fichiers générés par l'IDE
 .vs/
