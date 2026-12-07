@@ -2,6 +2,16 @@ using System;
 
 namespace CoasterInc
 {
+    /// <summary>Domaine d'un brevet (découverte généraliste)</summary>
+    public enum PatentField
+    {
+        Materials,      // Matériaux
+        Mechanics,      // Mécanique
+        Electronics,    // Électronique
+        Computing,      // Informatique
+        Hydraulics      // Hydraulique
+    }
+
     /// <summary>
     /// Type de montagne russe
     /// </summary>

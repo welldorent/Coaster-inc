@@ -52,6 +52,7 @@ namespace CoasterInc.Core
 
         [SerializeField] private ContractSystem    contractSystem;
         [SerializeField] private TechnologyManager technologyManager;
+        [SerializeField] private PatentManager     patentManager;
         [SerializeField] private CoasterManager    coasterManager;
 
         // Accesseurs publics statiques
@@ -60,6 +61,7 @@ namespace CoasterInc.Core
         public static ReputationManager Reputation   => Instance.reputationManager;
         public static ContractSystem    Contracts    => Instance.contractSystem;
         public static TechnologyManager Technologies => Instance.technologyManager;
+        public static PatentManager     Patents      => Instance.patentManager;
         public static CoasterManager    Coasters     => Instance.coasterManager;
 
         // ===================================================================
@@ -210,6 +212,7 @@ namespace CoasterInc.Core
             Ensure(ref reputationManager);
             Ensure(ref contractSystem);
             Ensure(ref technologyManager);
+            Ensure(ref patentManager);
             Ensure(ref coasterManager);
         }
 
@@ -231,6 +234,8 @@ namespace CoasterInc.Core
             // Événements importants : le temps s'arrête pour laisser le joueur réagir
             coasterManager.OnProjectCompleted     += StopAdvanceOnEvent;
             technologyManager.OnResearchCompleted += StopAdvanceOnEvent;
+            patentManager.OnPatentGranted         += StopAdvanceOnEvent;
+            patentManager.OnPatentLost            += StopAdvanceOnEvent;
             contractSystem.OnContractFailed       += StopAdvanceOnEvent;
         }
 
@@ -246,6 +251,11 @@ namespace CoasterInc.Core
                 financeManager.OnBankruptcy -= HandleBankruptcy;
             if (coasterManager != null)    coasterManager.OnProjectCompleted     -= StopAdvanceOnEvent;
             if (technologyManager != null) technologyManager.OnResearchCompleted -= StopAdvanceOnEvent;
+            if (patentManager != null)
+            {
+                patentManager.OnPatentGranted -= StopAdvanceOnEvent;
+                patentManager.OnPatentLost    -= StopAdvanceOnEvent;
+            }
             if (contractSystem != null)    contractSystem.OnContractFailed       -= StopAdvanceOnEvent;
         }
 
@@ -259,6 +269,7 @@ namespace CoasterInc.Core
             timeManager.Initialize();
             financeManager.Initialize();
             reputationManager.Initialize();
+            patentManager.Initialize();
             technologyManager.Initialize();
             coasterManager.Initialize();
             contractSystem.Initialize();
@@ -276,7 +287,7 @@ namespace CoasterInc.Core
         /// <summary>
         /// Tick mensuel distribué dans cet ordre :
         /// 1. Production (les coasters terminés sont livrés AVANT le contrôle des délais)
-        /// 2. Recherche
+        /// 2. Recherche, puis brevets (bureau externe, redevances perçues en janvier)
         /// 3. Contrats (expiration, délais, nouvelles offres)
         /// 4. Finances (frais fixes, prêts, agios, faillite)
         /// 5. Réputation (modificateurs temporaires)
@@ -287,6 +298,7 @@ namespace CoasterInc.Core
 
             coasterManager.OnMonthTick(year, month);
             technologyManager.OnMonthTick(year, month);
+            patentManager.OnMonthTick(year, month);
             contractSystem.OnMonthTick(year, month);
             financeManager.OnMonthTick(year, month);
             reputationManager.OnMonthTick(year, month);

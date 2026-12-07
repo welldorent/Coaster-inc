@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": "high_strength_steel", "name": "Acier à haute limite élastique", "field": "Materials",
+      "description": "Un acier plus résistant et plus léger : la base des rails en tubes d'acier.",
+      "availableFromYear": 1952, "historicalYear": 1956, "historicalNote": "Date approximative. [à vérifier]",
+      "researchCost": 12000, "researchMonths": 8
+    },
+    {
+      "id": "pu_elastomer", "name": "Élastomère polyuréthane coulé", "field": "Materials",
+      "description": "Une matière souple et durable, idéale pour des roues silencieuses.",
+      "availableFromYear": 1953, "historicalYear": 1957, "historicalNote": "Date approximative. [à vérifier]",
+      "researchCost": 10000, "researchMonths": 7
+    },
+    {
+      "id": "carbon_fiber", "name": "Fibre de carbone haute performance", "field": "Materials",
+      "description": "Un composite très léger et rigide, qui allège les trains.",
+      "availableFromYear": 1960, "historicalYear": 1963, "historicalNote": "Fibres de carbone haute résistance développées au début des années 1960. [à vérifier]",
+      "researchCost": 18000, "researchMonths": 10
+    },
+    {
+      "id": "plc", "name": "Automate programmable industriel", "field": "Electronics",
+      "description": "Le premier « cerveau » électronique des machines : indispensable aux automatismes des attractions (verrouillage des harnais, enchaînement des trains).",
+      "availableFromYear": 1970, "historicalYear": 1971, "historicalNote": "Premiers automates programmables à la fin des années 1960, brevets au début des années 1970. [à vérifier]",
+      "researchCost": 20000, "researchMonths": 10
+    },
+    {
+      "id": "clothoid_loop", "name": "Profil clothoïde des loopings", "field": "Mechanics",
+      "description": "Une courbe dont le rayon diminue progressivement : le looping devient supportable pour le corps.",
+      "availableFromYear": 1970, "historicalYear": 1973, "historicalNote": "Appliqué aux loopings modernes au milieu des années 1970. [à vérifier]",
+      "researchCost": 15000, "researchMonths": 8
+    },
+    {
+      "id": "cad_software", "name": "Logiciel de CAO en 3D", "field": "Computing",
+      "description": "Dessiner et calculer une structure complète sur ordinateur.",
+      "availableFromYear": 1975, "historicalYear": 1978, "historicalNote": "Date approximative. [à vérifier]",
+      "researchCost": 25000, "researchMonths": 10
+    },
+    {
+      "id": "uhmwpe_rope", "name": "Fibre polyéthylène haute ténacité", "field": "Materials",
+      "description": "Une fibre synthétique plus solide que l'acier à poids égal : des câbles légers et rapides.",
+      "availableFromYear": 1976, "historicalYear": 1979, "historicalNote": "Date approximative. [à vérifier]",
+      "researchCost": 22000, "researchMonths": 9
+    },
+    {
+      "id": "ndfeb_magnet", "name": "Aimant permanent néodyme", "field": "Materials",
+      "description": "L'aimant le plus puissant connu : freiner sans contact ni usure devient possible.",
+      "availableFromYear": 1980, "historicalYear": 1983, "historicalNote": "Aimants néodyme-fer-bore mis au point en 1982-1984. [à vérifier]",
+      "researchCost": 28000, "researchMonths": 10
+    },
+    {
+      "id": "igbt", "name": "Transistor de puissance IGBT", "field": "Electronics",
+      "description": "Commander de très fortes puissances électriques en une fraction de seconde : la clé des lancements par moteur linéaire.",
+      "availableFromYear": 1980, "historicalYear": 1983, "historicalNote": "Date approximative. [à vérifier]",
+      "researchCost": 30000, "researchMonths": 11
+    },
+    {
+      "id": "hp_accumulator", "name": "Accumulateur hydraulique haute pression", "field": "Hydraulics",
+      "description": "Stocker une énorme énergie et la libérer d'un coup : de 0 à 200 km/h en quelques secondes.",
+      "availableFromYear": 1990, "historicalYear": 1993, "historicalNote": "Date approximative. [à vérifier]",
+      "researchCost": 35000, "researchMonths": 12
+    }
+  ]
+}

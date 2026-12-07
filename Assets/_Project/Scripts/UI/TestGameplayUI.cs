@@ -74,6 +74,7 @@ namespace CoasterInc.UI
         private MainMenu mainMenu;
         private RectTransform techSheet;
         private string selectedTechId;
+        private bool showPatents;
 
         private float lastMoney = float.NaN;
 
@@ -169,7 +170,11 @@ namespace CoasterInc.UI
             TechnologyManager tm = GameManager.Technologies;
             tm.OnResearchStarted   += HandleResearchStarted;
             tm.OnResearchCompleted += HandleResearchCompleted;
-            tm.OnPatentGranted     += HandlePatent;
+
+            PatentManager pm = GameManager.Patents;
+            pm.OnPatentGranted     += HandlePatent;
+            pm.OnPatentLost        += HandlePatentLost;
+            pm.OnRoyaltiesReceived += HandleRoyalties;
 
             CoasterManager cm = GameManager.Coasters;
             cm.OnProjectStarted   += HandleProjectStarted;
@@ -211,7 +216,13 @@ namespace CoasterInc.UI
                 TechnologyManager tm = GameManager.Technologies;
                 tm.OnResearchStarted   -= HandleResearchStarted;
                 tm.OnResearchCompleted -= HandleResearchCompleted;
-                tm.OnPatentGranted     -= HandlePatent;
+            }
+            if (GameManager.Patents != null)
+            {
+                PatentManager pm = GameManager.Patents;
+                pm.OnPatentGranted     -= HandlePatent;
+                pm.OnPatentLost        -= HandlePatentLost;
+                pm.OnRoyaltiesReceived -= HandleRoyalties;
             }
             if (GameManager.Coasters != null)
             {
@@ -324,10 +335,26 @@ namespace CoasterInc.UI
             AudioManager.Play(Sfx.Success);
         }
 
-        private void HandlePatent(TechnologyData t)
+        private void HandlePatent(PatentData p)
         {
-            Log($"<color={UIFactory.Hex(UIFactory.Accent)}>Brevet obtenu : {t.technologyName}, avant l'histoire réelle ({t.historicalFirstYear}) !</color>");
-            Toast($"Brevet ! Vous devancez l'histoire ({t.historicalFirstYear}).", UIFactory.Gold);
+            Log($"<color={UIFactory.Hex(UIFactory.Accent)}>Brevet déposé : {p.patentName} ! Valable {GameConstants.PATENT_DURATION_YEARS} ans : la concurrence vous versera une redevance.</color>");
+            Toast($"Brevet déposé : {p.patentName} !", UIFactory.Gold);
+            AudioManager.Play(Sfx.Success);
+            MarkDirty();
+        }
+
+        private void HandlePatentLost(PatentData p)
+        {
+            Log($"<color={UIFactory.Hex(UIFactory.Danger)}>Course perdue : la concurrence a déposé « {p.patentName} » avant vous.</color>");
+            Toast($"Course perdue : « {p.patentName} » déposé par la concurrence", UIFactory.Danger);
+            AudioManager.Play(Sfx.Fail);
+            MarkDirty();
+        }
+
+        private void HandleRoyalties(float amount, List<string> techs)
+        {
+            Log($"Redevances de brevets : +{UIFactory.Money(amount)} (la concurrence exploite : {string.Join(", ", techs)}).");
+            Toast($"Redevances de brevets : +{UIFactory.Money(amount)}", UIFactory.Gold);
         }
 
         private void HandleProjectStarted(CoasterProject p)
@@ -644,7 +671,8 @@ namespace CoasterInc.UI
 
             // --- Chiffres clés, sur une ligne ---
             int activePatents = 0;
-            foreach (Patent p in tm.Patents) if (p.expiryYear > Year) activePatents++;
+            PatentManager pm = GameManager.Patents;
+            foreach (OwnedPatent o in pm.Owned) if (o.expiryYear > Year) activePatents++;
             RectTransform stats = UIFactory.CreateStatRow(content, 84f);
             stats.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
             UIFactory.CreateStatTile(stats, "Contrats", $"{cs.ActiveContracts.Count}/{GameConstants.MAX_ACTIVE_CONTRACTS}", compact: true);
@@ -689,6 +717,20 @@ namespace CoasterInc.UI
                           "Recherche", UIFactory.TabColors[(int)Tab.Research], () => SwitchTab(Tab.Research));
             }
 
+            // Découverte à portée au bureau de recherche externe
+            if (!pm.IsFunding)
+            {
+                PatentData next = null;
+                foreach (PatentData p in GameDatabase.Patents)
+                    if (pm.GetStatus(p) == PatentStatus.Available && (next == null || p.historicalYear < next.historicalYear)) next = p;
+                if (next != null)
+                {
+                    any = true;
+                    ActionRow(UIFactory.Gold, $"Brevet à prendre : {next.patentName}", $"La concurrence le déposera en {next.historicalYear}", UIFactory.Warning,
+                              "Brevets", UIFactory.Gold, () => { showPatents = true; SwitchTab(Tab.Research); });
+                }
+            }
+
             if (!any)
                 Muted("Tout est en route ! Faites avancer le temps avec les boutons en haut à droite.");
 
@@ -731,6 +773,13 @@ namespace CoasterInc.UI
                 RectTransform card = CompactCard();
                 UIFactory.CreateText(card, $"<b>{tm.CurrentResearch.technologyName}</b> · encore {tm.ResearchMonthsRemaining} mois", 26f, UIFactory.Research);
                 UIFactory.CreateProgressBar(card, tm.ResearchProgress, UIFactory.Research, 12f);
+            }
+            if (pm.IsFunding)
+            {
+                SmallSection("Bureau de recherche externe");
+                RectTransform card = CompactCard();
+                UIFactory.CreateText(card, $"<b>{pm.CurrentFunding.patentName}</b> · encore {pm.FundingMonthsRemaining} mois · concurrence en {pm.CurrentFunding.historicalYear}", 24f, UIFactory.TextMain);
+                UIFactory.CreateProgressBar(card, pm.FundingProgress, UIFactory.Gold, 12f);
             }
 
             // --- Dernier coaster livré ---
@@ -1143,70 +1192,226 @@ namespace CoasterInc.UI
 
         private void BuildResearchTab()
         {
+            // --- Sous-onglets : Technologies | Brevets ---
+            PatentManager pm = GameManager.Patents;
+            int available = 0;
+            foreach (PatentData p in GameDatabase.Patents) if (pm.GetStatus(p) == PatentStatus.Available) available++;
+
+            RectTransform tabs = UIFactory.CreateRow(content, 76f, 10f);
+            UIFactory.CreateButton(tabs, "Technologies", () => { showPatents = false; MarkDirty(); },
+                                   showPatents ? UIFactory.SurfaceAlt : UIFactory.Research, 76f, fontSize: 28f);
+            string patentsLabel = available > 0 ? $"Brevets  <size=22>({available} à financer)</size>" : "Brevets";
+            UIFactory.CreateButton(tabs, patentsLabel, () => { showPatents = true; MarkDirty(); },
+                                   showPatents ? UIFactory.Gold : UIFactory.SurfaceAlt, 76f, fontSize: 28f);
+
+            if (showPatents) BuildPatentsView();
+            else BuildTechnologiesView();
+        }
+
+        private void BuildTechnologiesView()
+        {
             TechnologyManager tm = GameManager.Technologies;
 
             // --- Laboratoire : recherche en cours ---
-            RectTransform current = UIFactory.CreateCard(content, UIFactory.SurfaceAlt);
-            current.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(24, 24, 16, 16);
-            current.GetComponent<VerticalLayoutGroup>().spacing = 6f;
+            RectTransform current = CompactCard();
+            current.GetComponent<Image>().color = UIFactory.SurfaceAlt;
             if (tm.IsResearching)
             {
                 UIFactory.CreateText(current, $"En cours : <b>{tm.CurrentResearch.technologyName}</b> · {tm.ResearchMonthsRemaining} mois restants",
-                                     26f, UIFactory.Research);
-                UIFactory.CreateProgressBar(current, tm.ResearchProgress, UIFactory.Research, 16f);
+                                     24f, UIFactory.Research);
+                UIFactory.CreateProgressBar(current, tm.ResearchProgress, UIFactory.Research, 12f);
             }
             else
-                UIFactory.CreateText(current, "<b>Laboratoire inactif.</b> Touchez une recherche bordée de bleu pour la lancer.", 26f, UIFactory.TextMain);
+                UIFactory.CreateText(current, "<b>Laboratoire inactif.</b> Touchez une case bordée de bleu.", 24f, UIFactory.TextMain);
 
             // --- Légende ---
-            RectTransform legend = UIFactory.CreateRow(content, 40f, 8f);
+            RectTransform legend = UIFactory.CreateRow(content, 34f, 8f);
             LegendChip(legend, "Maîtrisée", ResearchTree.StateColor(ResearchTree.NodeState.Mastered));
             LegendChip(legend, "En cours", ResearchTree.StateColor(ResearchTree.NodeState.Researching));
             LegendChip(legend, "Disponible", UIFactory.Primary);
             LegendChip(legend, "Verrouillée", UIFactory.Disabled);
-            Muted("Trait plein : prérequis. Pointillés dorés : brevet requis (le vôtre, ou celui de la concurrence une fois expiré).");
+            LegendChip(legend, "B = brevet", UIFactory.Gold);
 
             // --- Arbre ---
             ResearchTree.Create(content, selectedTechId, ShowTechSheet);
-
-            // --- Brevets ---
-            if (tm.Patents.Count > 0)
-            {
-                Section("Mes brevets");
-                foreach (Patent p in tm.Patents)
-                {
-                    TechnologyData t = GameDatabase.GetTechnology(p.techId);
-                    bool active = p.expiryYear > Year;
-                    UIFactory.CreateText(content, $"• {t?.technologyName} — {(active ? $"actif jusqu'en {p.expiryYear} (+{GameConstants.PATENT_REVENUE_BONUS:P0} sur les contrats qui l'utilisent)" : "expiré, mais il vous ouvre toujours les recherches qui l'exigent")}",
-                                         UIFactory.FONT_SMALL, active ? UIFactory.Accent : UIFactory.TextMuted);
-                }
-            }
         }
 
         private static void LegendChip(Transform row, string label, Color color)
         {
-            RectTransform chip = UIFactory.CreatePanel(row, "Chip", color);
-            UISprites.MakeRounded(chip.GetComponent<Image>(), 14f);
-            if (color == UIFactory.Primary || color == UIFactory.Disabled)
+            bool available = color == UIFactory.Primary;
+            Color bg = available ? UIFactory.Surface : color;
+            RectTransform chip = UIFactory.CreatePanel(row, "Chip", bg);
+            UISprites.MakeRounded(chip.GetComponent<Image>(), 12f);
+            if (available)
             {
-                // « Disponible » = fond blanc bordé de bleu, comme dans l'arbre
-                bool available = color == UIFactory.Primary;
-                chip.GetComponent<Image>().color = available ? UIFactory.Surface : UIFactory.Disabled;
-                if (available)
-                {
-                    var o = chip.gameObject.AddComponent<Outline>();
-                    o.effectColor = UIFactory.Primary;
-                    o.effectDistance = new Vector2(3f, -3f);
-                }
+                var o = chip.gameObject.AddComponent<Outline>();
+                o.effectColor = UIFactory.Primary;
+                o.effectDistance = new Vector2(2f, -2f);
             }
-            Color bg = chip.GetComponent<Image>().color;
-            TextMeshProUGUI t = UIFactory.CreateText(chip, label, 20f, bg == UIFactory.Disabled ? UIFactory.TextMuted : UIFactory.ContrastText(bg),
+            TextMeshProUGUI t = UIFactory.CreateText(chip, label, 17f, bg == UIFactory.Disabled ? UIFactory.TextMuted : UIFactory.ContrastText(bg),
                                                      TextAlignmentOptions.Center, true);
             UIFactory.Stretch(t.rectTransform);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
         // ===================================================================
-        // FICHE D'UNE RECHERCHE (fenêtre en bas de l'écran)
+        // SOUS-ONGLET BREVETS
+        // ===================================================================
+
+        private void BuildPatentsView()
+        {
+            PatentManager pm = GameManager.Patents;
+
+            // --- Règle du jeu, en bref ---
+            RectTransform intro = CompactCard();
+            intro.GetComponent<Image>().color = UIFactory.SurfaceAlt;
+            UIFactory.CreateText(intro,
+                "Un brevet est une <b>découverte générale</b> (matériau, électronique...) dont dépendent certaines technologies. " +
+                $"Il ne bloque personne : qui l'exploite sans le détenir paie <b>{GameConstants.PATENT_ROYALTY_RATE:P0}</b> du coût de chaque recherche qui l'utilise, " +
+                $"pendant <b>{GameConstants.PATENT_DURATION_YEARS} ans</b>. Soyez le premier à le déposer, et c'est la concurrence qui vous paiera.",
+                22f, UIFactory.TextMain);
+
+            // --- Bureau de recherche externe ---
+            SmallSection("Bureau de recherche externe");
+            RectTransform office = CompactCard();
+            if (pm.IsFunding)
+            {
+                PatentData f = pm.CurrentFunding;
+                UIFactory.CreateText(office, $"Découverte en cours : <b>{f.patentName}</b> · encore {pm.FundingMonthsRemaining} mois", 24f, UIFactory.TextMain);
+                UIFactory.CreateProgressBar(office, pm.FundingProgress, UIFactory.Gold, 12f);
+                UIFactory.CreateText(office, $"Course contre la montre : la concurrence le déposera en {f.historicalYear}.", 21f, UIFactory.Warning);
+            }
+            else
+                UIFactory.CreateText(office, "Libre : financez une découverte ci-dessous (une à la fois, payée à la commande).", 22f, UIFactory.TextMuted);
+            UIFactory.CreateText(office, "Votre propre laboratoire de scientifiques : bientôt (recrutement).", 20f, UIFactory.TextMuted);
+
+            // --- Chiffres ---
+            int owned = 0;
+            foreach (OwnedPatent o in pm.Owned) if (o.expiryYear > Year) owned++;
+            RectTransform stats = UIFactory.CreateStatRow(content, 84f);
+            stats.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
+            UIFactory.CreateStatTile(stats, "Brevets valides", $"{owned}", UIFactory.Gold, compact: true);
+            UIFactory.CreateStatTile(stats, "Redevances reçues", UIFactory.Money(pm.RoyaltiesEarned), UIFactory.Success, compact: true);
+            UIFactory.CreateStatTile(stats, "Redevances payées", UIFactory.Money(pm.RoyaltiesPaid), UIFactory.Danger, compact: true);
+
+            // --- Liste par situation ---
+            PatentGroup("À financer", PatentStatus.Available);
+            PatentGroup("Vos brevets", PatentStatus.Owned, PatentStatus.OwnedExpired);
+            PatentGroup("Détenus par la concurrence", PatentStatus.Competitor);
+            PatentGroup("À venir", PatentStatus.Upcoming);
+            PatentGroup("Domaine public", PatentStatus.PublicDomain);
+        }
+
+        private void PatentGroup(string title, params PatentStatus[] statuses)
+        {
+            PatentManager pm = GameManager.Patents;
+            var list = new List<PatentData>();
+            foreach (PatentData p in GameDatabase.Patents)
+                if (System.Array.IndexOf(statuses, pm.GetStatus(p)) >= 0) list.Add(p);
+            if (list.Count == 0) return;
+
+            SmallSection($"{title} ({list.Count})");
+            foreach (PatentData p in list) PatentCard(p);
+        }
+
+        /// <summary>Carte compacte : logo, nom, situation, technologies qui l'exploitent, bouton Financer</summary>
+        private void PatentCard(PatentData p)
+        {
+            PatentManager pm = GameManager.Patents;
+            PatentStatus s = pm.GetStatus(p);
+
+            RectTransform card = UIFactory.CreateCard(content);
+            var layout = card.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(16, 16, 12, 12);
+            layout.spacing = 4f;
+
+            RectTransform row = UIFactory.CreateRow(card, 76f, 14f);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+
+            bool dim = s == PatentStatus.Upcoming || s == PatentStatus.PublicDomain || s == PatentStatus.OwnedExpired;
+            RectTransform iconSlot = UIFactory.CreateRect(row, "IconSlot");
+            UIFactory.SetWidth(iconSlot, 60f);
+            RectTransform icon = UIIcons.Create(iconSlot, UIIcons.ForField(p.field), 60f, dim ? UIFactory.TextMuted : FieldColor(p.field), Color.white);
+            icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 0.5f);
+
+            RectTransform texts = UIFactory.CreateRect(row, "Texts");
+            UIFactory.AddVertical(texts.gameObject, 0f, new RectOffset(), fitHeight: false);
+            texts.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            UIFactory.SetWidth(texts, 300f, 1f);
+            TextMeshProUGUI name = UIFactory.CreateText(texts, p.patentName, 26f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft, true);
+            name.textWrappingMode = TextWrappingModes.NoWrap;
+            name.overflowMode = TextOverflowModes.Ellipsis;
+            TextMeshProUGUI status = UIFactory.CreateText(texts, $"{FieldName(p.field)} · {PatentStatusText(p, s)}", 20f, PatentStatusColor(s), TextAlignmentOptions.MidlineLeft);
+            status.textWrappingMode = TextWrappingModes.NoWrap;
+            status.overflowMode = TextOverflowModes.Ellipsis;
+
+            if (s == PatentStatus.Available)
+            {
+                bool can = pm.CanFund(p, out string reason);
+                string id = p.id;
+                string label = can ? $"Financer\n<size=20>{UIFactory.Money(pm.GetFundingCost(p))} · {pm.GetFundingMonths(p)} mois</size>"
+                                   : $"<size=20>{reason}</size>";
+                Button b = UIFactory.CreateButton(row, label, () =>
+                {
+                    if (GameManager.Patents.StartFunding(id)) Toast($"Bureau externe : découverte « {GameDatabase.GetPatent(id).patentName} » lancée", UIFactory.Gold);
+                    MarkDirty();
+                }, UIFactory.Gold, 76f, can, 26f);
+                UIFactory.SetWidth((RectTransform)b.transform, 230f);
+            }
+
+            // Technologies qui l'exploitent directement
+            var users = new List<string>();
+            foreach (TechnologyData t in GameDatabase.Technologies)
+                if (t.requiredPatents.Contains(p)) users.Add(t.technologyName);
+            string usedBy = users.Count > 0 ? $"Exploité par : {string.Join(", ", users)}" : "";
+            UIFactory.CreateText(card, $"{p.description} <color={UIFactory.Hex(UIFactory.Primary)}>{usedBy}</color>", 19f, UIFactory.TextMuted);
+        }
+
+        private string PatentStatusText(PatentData p, PatentStatus s)
+        {
+            PatentManager pm = GameManager.Patents;
+            OwnedPatent o = pm.GetOwned(p.id);
+            switch (s)
+            {
+                case PatentStatus.Available:    return $"la concurrence le déposera en {p.historicalYear}";
+                case PatentStatus.Funding:      return $"découverte en cours ({pm.FundingMonthsRemaining} mois)";
+                case PatentStatus.Owned:        return $"à vous jusqu'en {o.expiryYear} · {UIFactory.Money(o.royaltiesEarned)} reçus";
+                case PatentStatus.OwnedExpired: return $"expiré en {o.expiryYear} · {UIFactory.Money(o.royaltiesEarned)} reçus";
+                case PatentStatus.Competitor:   return $"concurrence jusqu'en {PatentManager.CompetitorExpiryYear(p)} : redevance {GameConstants.PATENT_ROYALTY_RATE:P0}";
+                case PatentStatus.PublicDomain: return "libre de droits";
+                default:                        return $"découvrable dès {PatentManager.EarliestYear(p)}";
+            }
+        }
+
+        private static Color PatentStatusColor(PatentStatus s) => s switch
+        {
+            PatentStatus.Available  => UIFactory.Warning,
+            PatentStatus.Funding    => UIFactory.Accent,
+            PatentStatus.Owned      => UIFactory.Success,
+            PatentStatus.Competitor => UIFactory.Danger,
+            _                       => UIFactory.TextMuted
+        };
+
+        private static Color FieldColor(PatentField f) => f switch
+        {
+            PatentField.Materials   => UIFactory.Engineering,
+            PatentField.Mechanics   => UIFactory.Warning,
+            PatentField.Electronics => UIFactory.Research,
+            PatentField.Computing   => UIFactory.Primary,
+            _                       => UIFactory.Success
+        };
+
+        private static string FieldName(PatentField f) => f switch
+        {
+            PatentField.Materials   => "Matériaux",
+            PatentField.Mechanics   => "Mécanique",
+            PatentField.Electronics => "Électronique",
+            PatentField.Computing   => "Informatique",
+            _                       => "Hydraulique"
+        };
+
+        // ===================================================================
+        // FICHE D'UNE TECHNOLOGIE (fenêtre en bas de l'écran)
         // ===================================================================
 
         private void ShowTechSheet(TechnologyData t)
@@ -1216,6 +1421,7 @@ namespace CoasterInc.UI
             MarkDirty();
 
             TechnologyManager tm = GameManager.Technologies;
+            PatentManager pm = GameManager.Patents;
             ResearchTree.NodeState state = ResearchTree.GetState(t);
 
             techSheet = UIFactory.CreateRect(canvas.transform, "TechSheet");
@@ -1232,47 +1438,63 @@ namespace CoasterInc.UI
             card.anchorMax = new Vector2(0.97f, 0f);
             card.pivot = new Vector2(0.5f, 0f);
             card.anchoredPosition = new Vector2(0f, 24f);
-            card.GetComponent<Image>().raycastTarget = true;      // un clic sur la fiche ne la ferme pas
+            card.GetComponent<Image>().raycastTarget = true;
             var fitter = card.gameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            card.GetComponent<VerticalLayoutGroup>().spacing = 10f;
+            card.GetComponent<VerticalLayoutGroup>().spacing = 8f;
 
-            // En-tête : nom + catégorie
-            UIFactory.CreateText(card, $"{t.technologyName}  <size=26><color={UIFactory.Hex(ResearchTree.CategoryColor(t.category))}>{CategoryName(t.category)}</color></size>",
-                                 40f, UIFactory.TextMain, bold: true);
-            UIFactory.CreateText(card, t.description, 26f, UIFactory.TextMuted);
+            // En-tête : logo, nom, catégorie
+            RectTransform head = UIFactory.CreateRow(card, 70f, 16f);
+            head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            RectTransform slot = UIFactory.CreateRect(head, "IconSlot");
+            UIFactory.SetWidth(slot, 64f);
+            RectTransform icon = UIIcons.Create(slot, UIIcons.ForCategory(t.category), 64f, ResearchTree.CategoryColor(t.category), Color.white);
+            icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 0.5f);
+            TextMeshProUGUI title = UIFactory.CreateText(head, $"{t.technologyName}\n<size=24><color={UIFactory.Hex(UIFactory.TextMuted)}>{CategoryName(t.category)}</color></size>",
+                                                         36f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft, true);
+            UIFactory.SetWidth(title.rectTransform, 300f, 1f);
+
+            UIFactory.CreateText(card, t.description, 24f, UIFactory.TextMuted);
             string effects = EffectsText(t);
-            if (effects.Length > 0) UIFactory.CreateText(card, effects, 26f, UIFactory.Success, bold: true);
+            if (effects.Length > 0) UIFactory.CreateText(card, effects, 24f, UIFactory.Success, bold: true);
 
             string history = !string.IsNullOrEmpty(t.historicalFirstCoaster) ? $"{t.historicalFirstYear}, {t.historicalFirstCoaster}" : $"{t.historicalFirstYear}";
             int ahead = tm.YearsAheadOfHistory(t);
             if (state == ResearchTree.NodeState.Mastered)
-                UIFactory.CreateText(card, tm.OwnsPatent(t.id) ? "Maîtrisée, et vous en détenez le brevet." : "Maîtrisée.", 26f, UIFactory.Success);
-            else if (ahead > 0)
-                UIFactory.CreateText(card, $"Dans l'histoire : {history}. Vous auriez {ahead} an(s) d'avance" + (t.isPatent ? " : brevet à la clé !" : "."), 24f, UIFactory.Accent);
+                UIFactory.CreateText(card, "Maîtrisée.", 24f, UIFactory.Success, bold: true);
             else
-                UIFactory.CreateText(card, $"Dans l'histoire : {history}." + (t.isPatent ? " Trop tard pour le brevet : la concurrence l'a déjà." : ""), 24f, UIFactory.TextMuted);
+                UIFactory.CreateText(card, $"Dans l'histoire : {history}." + (ahead > 0 ? $" Vous auriez {ahead} an(s) d'avance (coût majoré)." : ""),
+                                     22f, ahead > 0 ? UIFactory.Accent : UIFactory.TextMuted);
 
-            // Conditions d'accès
+            bool missingPatent = false;
             if (state != ResearchTree.NodeState.Mastered)
             {
-                UIFactory.CreateText(card, "Conditions", 30f, UIFactory.Accent, bold: true);
-                int year = Year;
-                Condition(card, year >= t.availableFromYear, $"Année {t.availableFromYear} atteinte");
+                UIFactory.CreateText(card, "Conditions", 28f, UIFactory.Accent, bold: true);
+                Condition(card, Year >= t.availableFromYear, $"Année {t.availableFromYear} atteinte");
                 foreach (TechnologyData p in t.prerequisites)
                     Condition(card, tm.IsUnlocked(p.id), $"Maîtriser « {p.technologyName} »");
-                foreach (TechnologyData p in t.requiredPatents)
+                foreach (PatentData p in t.requiredPatents)
                 {
-                    string how = tm.OwnsPatent(p.id) ? "vous le détenez"
-                               : $"à vous de le déposer, sinon libre en {TechnologyManager.PatentPublicYear(p)}";
-                    Condition(card, tm.IsPatentAvailable(p), $"Brevet « {p.technologyName} » ({how})");
+                    bool ok = pm.IsDiscovered(p);
+                    if (!ok) missingPatent = true;
+                    Condition(card, ok, $"Brevet « {p.patentName} » : {PatentStatusText(p, pm.GetStatus(p))}");
                 }
                 if (t.minimumReputation > 0)
                     Condition(card, GameManager.Reputation.CurrentReputation >= t.minimumReputation, $"Réputation {t.minimumReputation:F0}");
+
+                // Redevances : brevets de la concurrence exploités ici ou par un prérequis
+                List<PatentData> royalties = pm.GetRoyaltyPatents(t);
+                if (royalties.Count > 0)
+                {
+                    var names = new List<string>();
+                    foreach (PatentData p in royalties) names.Add(p.patentName);
+                    UIFactory.CreateText(card, $"Redevance à la concurrence : {GameConstants.PATENT_ROYALTY_RATE * royalties.Count:P0} ({string.Join(", ", names)}), " +
+                                               $"soit {UIFactory.Money(tm.GetRoyaltyCost(t))}", 22f, UIFactory.Danger);
+                }
             }
 
             // Actions
-            RectTransform row = UIFactory.CreateRow(card, 100f, 14f);
+            RectTransform row = UIFactory.CreateRow(card, 96f, 14f);
             if (state == ResearchTree.NodeState.Available)
             {
                 bool can = tm.CanResearch(t, out string reason);
@@ -1284,16 +1506,19 @@ namespace CoasterInc.UI
                 {
                     if (GameManager.Technologies.StartResearch(id)) HideTechSheet();
                     MarkDirty();
-                }, UIFactory.Research, 100f, can, 30f);
+                }, UIFactory.Research, 96f, can, 28f);
             }
-            Button close = UIFactory.CreateButton(row, "Fermer", HideTechSheet, UIFactory.SurfaceAlt, 100f, fontSize: 30f);
-            if (state == ResearchTree.NodeState.Available) UIFactory.SetWidth((RectTransform)close.transform, 200f);
+            else if (missingPatent)
+                UIFactory.CreateButton(row, "Voir les brevets", () => { HideTechSheet(); showPatents = true; MarkDirty(); }, UIFactory.Gold, 96f, fontSize: 28f);
+
+            Button close = UIFactory.CreateButton(row, "Fermer", HideTechSheet, UIFactory.SurfaceAlt, 96f, fontSize: 28f);
+            if (row.childCount > 1) UIFactory.SetWidth((RectTransform)close.transform, 200f);
         }
 
         private static void Condition(Transform parent, bool ok, string text)
         {
             string mark = ok ? $"<color={UIFactory.Hex(UIFactory.Success)}><b>OK</b></color>" : $"<color={UIFactory.Hex(UIFactory.Danger)}><b>--</b></color>";
-            UIFactory.CreateText(parent, $"{mark}   {text}", 26f, ok ? UIFactory.TextMuted : UIFactory.TextMain);
+            UIFactory.CreateText(parent, $"{mark}   {text}", 23f, ok ? UIFactory.TextMuted : UIFactory.TextMain);
         }
 
         private void HideTechSheet()

@@ -326,8 +326,6 @@ namespace CoasterInc.Systems
             float payment = contract.budget - contract.advancePayment;
             if (delivery.qualityScore >= GameConstants.QUALITY_BONUS_THRESHOLD)
                 payment += contract.budget * GameConstants.QUALITY_BONUS_RATE;
-            if (delivery.usesActivePatent)
-                payment += contract.budget * GameConstants.PATENT_REVENUE_BONUS;
             payment = Mathf.Round(payment);
             contract.finalPayment = payment;
 
@@ -647,9 +645,6 @@ namespace CoasterInc.Systems
         [Tooltip("Score de qualité global entre 0 et 1 (primes et réputation)")]
         [Range(0f, 1f)]
         public float qualityScore;
-
-        [Tooltip("Le coaster utilise une technologie brevetée par le joueur")]
-        public bool usesActivePatent;
     }
 
     /// <summary>Données de sauvegarde du ContractSystem</summary>

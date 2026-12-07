@@ -557,6 +557,8 @@ Ils viennent de la structure cible de février :
 | D34 | **Options** enregistrées hors sauvegarde (`GameSettings`, PlayerPrefs) : musique, effets sonores, volume, présentation au début, défilement des mois (Lent 1,2 s / Normal 0,7 s / Rapide 0,3 s). **Effets sonores synthétisés en code** (clic, pop, pièce, succès, échec) ; musique jouée si un fichier `music` est déposé dans `Resources/Audio/` — 07/12/2026 | Pas d'asset audio pour l'instant ; le réglage de la musique fonctionne déjà |
 | D35 | **Arbre de recherche** : niveaux calculés depuis les prérequis, nœuds colorés par état (maîtrisée, en cours, disponible, verrouillée), fiche détaillée au toucher. Nouvelle condition **brevet requis** (`requiredPatents` dans `technologies.json`) : remplie si le joueur a déposé ce brevet, sinon quand le brevet de la concurrence expire (année historique + `PATENT_DURATION_YEARS`) — 07/12/2026 | Demande d'Arnaud ; rend les brevets stratégiques |
 | D36 | **Bureau adaptatif** : en portrait, scène = 34 % de la hauteur disponible (420 à 560 px) ; sur écran large (largeur > 0,8 × hauteur, ex. fenêtre Game en paysage), scène à gauche (55 %) et tableau de bord à droite. Tableau de bord compact : chiffres clés sur une ligne, actions sur une ligne avec bouton, chantiers et laboratoire résumés — 07/12/2026 | L'affichage « écrasé » vient probablement d'une fenêtre Game en paysage (1080 px de haut une fois mis à l'échelle) |
+| D37 | **Brevets distincts des technologies** : un brevet est une découverte généraliste (`PatentData`, `patents.json` : 10 brevets de 1956 à 1993), une technologie applicative l'exploite (`requiredPatents`). Découverte financée auprès d'un **bureau de recherche externe** (une à la fois, payée à la commande ; scientifiques maison plus tard). Mode Histoire : découvrable au plus tôt à `availableFromYear` et jamais plus de `PATENT_MAX_YEARS_AHEAD` (4) ans avant la date historique ; si la concurrence dépose avant la fin, l'argent est perdu. Un brevet ne bloque personne : redevance `PATENT_ROYALTY_RATE` (15 %) par brevet sur chaque recherche qui l'exploite directement ou via ses prérequis, pendant `PATENT_DURATION_YEARS` (10 ans). Le joueur paie à la concurrence ; il perçoit chaque janvier 15 % × coût × `ROYALTY_COMPETITOR_USERS` (3) pour chaque technologie apparaissant cette année-là et exploitant un de ses brevets. Supprimés : brevet obtenu en recherchant une technologie en avance, prime de 20 % sur les contrats — 07/12/2026 | Demande d'Arnaud |
+| D38 | **Arbre compact** : cases de 100 px avec logo de catégorie dessiné en code (`UIIcons`), liens orthogonaux (parent → couloir au-dessus de l'enfant → flèche), badge « B » si la technologie exploite un brevet. Recherche découpée en sous-onglets Technologies / Brevets — 07/12/2026 | Lisibilité, voir plus de l'arbre d'un coup |
 
 ---
 
@@ -1020,3 +1022,37 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 1. Régler la fenêtre Game en portrait 1080×1920 (menu déroulant des résolutions, en haut de la fenêtre Game).
 2. Tester aussi en paysage : la scène doit passer à gauche.
 3. Dans l'arbre, vérifier que les liens tombent bien entre les nœuds et que la fiche ne se ferme pas quand on la touche.
+
+### Session du 7 décembre 2026 (suite 7) : brevets et arbre compact
+
+**Demande d'Arnaud.**
+- Des liens plus orthogonaux, et des cases plus petites avec un logo, pour voir plus de l'arbre d'un coup.
+- Un onglet Brevets séparé. Les brevets sont des découvertes générales (ex. « découverte du carbone »), distinctes des technologies applicatives (ex. « rails en carbone »).
+- Découverte : par un bureau de recherche externe, puis plus tard par les scientifiques du joueur. Jamais très en avance sur l'histoire : l'automate programmable, pas avant les années 70.
+- Un brevet ne bloque pas : celui qui l'exploite paie 15 % (modifiable) sur chaque recherche, et ses recherches filles, qui l'utilisent, pendant 10 ans au maximum.
+
+**Fait (décisions D37, D38).**
+- Données :
+  - nouveaux `Data/PatentData.cs`, `PatentField` (Enums) et `Resources/Data/patents.json` (10 brevets) ;
+  - `TechnologyData.requiredPatents` est désormais une liste de `PatentData` ;
+  - `isPatent` est retiré du JSON (le champ reste, marqué obsolète).
+- `Managers/PatentManager.cs` (créé par `GameManager`, tick juste après la recherche) :
+  - situation de chaque brevet, financement, course perdue ;
+  - lignée des brevets d'une technologie (prérequis compris) ;
+  - redevances payées et perçues.
+- `TechnologyManager` :
+  - coût = base + redevance (débitée sur une ligne séparée « Redevance ») ;
+  - l'ancien système de brevet par technologie est retiré.
+- La prime de contrat liée aux brevets est retirée (`CoasterManager`, `ContractSystem`).
+- UI :
+  - `UIIcons` (logos procéduraux) et un sprite anneau ;
+  - arbre réécrit ;
+  - sous-onglets Technologies / Brevets ;
+  - fiche technologie avec l'état des brevets et la redevance ;
+  - Bureau : action « Brevet à prendre » et suivi du bureau externe ;
+  - présentation mise à jour.
+
+**À équilibrer après test.**
+- Coûts des brevets (10 000 à 35 000 € de 1950).
+- `ROYALTY_COMPETITOR_USERS`.
+- Fenêtre de 4 ans avant la date historique.

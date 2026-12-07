@@ -19,6 +19,7 @@ namespace CoasterInc.Data
 
         private const string TECHNOLOGIES_PATH = "Data/technologies";
         private const string COASTERS_PATH     = "Data/coasters";
+        private const string PATENTS_PATH      = "Data/patents";
 
         // ===================================================================
         // ÉTAT
@@ -27,6 +28,8 @@ namespace CoasterInc.Data
         private static bool isLoaded;
         private static readonly List<TechnologyData> technologies = new List<TechnologyData>();
         private static readonly List<CoasterData>    coasters     = new List<CoasterData>();
+        private static readonly List<PatentData>     patents      = new List<PatentData>();
+        private static readonly Dictionary<string, PatentData> patentById = new Dictionary<string, PatentData>();
         private static readonly Dictionary<string, TechnologyData> techById    = new Dictionary<string, TechnologyData>();
         private static readonly Dictionary<string, CoasterData>    coasterById = new Dictionary<string, CoasterData>();
 
@@ -35,6 +38,15 @@ namespace CoasterInc.Data
 
         /// <summary>Tous les types de coasters, dans l'ordre du fichier JSON</summary>
         public static IReadOnlyList<CoasterData> Coasters { get { EnsureLoaded(); return coasters; } }
+
+        /// <summary>Tous les brevets (découvertes généralistes), dans l'ordre du JSON</summary>
+        public static IReadOnlyList<PatentData> Patents { get { EnsureLoaded(); return patents; } }
+
+        public static PatentData GetPatent(string id)
+        {
+            EnsureLoaded();
+            return !string.IsNullOrEmpty(id) && patentById.TryGetValue(id, out var p) ? p : null;
+        }
 
         // ===================================================================
         // ACCÈS
@@ -79,11 +91,22 @@ namespace CoasterInc.Data
 
             technologies.Clear(); coasters.Clear();
             techById.Clear();     coasterById.Clear();
+            patents.Clear();      patentById.Clear();
 
             var techJson    = LoadJson<TechnologyJsonList>(TECHNOLOGIES_PATH);
             var coasterJson = LoadJson<CoasterJsonList>(COASTERS_PATH);
+            var patentJson  = LoadJson<PatentJsonList>(PATENTS_PATH);
 
             // 1er passage : création des objets
+            if (patentJson?.items != null)
+                foreach (var j in patentJson.items)
+                {
+                    var p = CreatePatent(j);
+                    if (patentById.ContainsKey(p.id)) { Debug.LogError($"[GameDatabase] Brevet en double : {p.id}"); continue; }
+                    patents.Add(p);
+                    patentById[p.id] = p;
+                }
+
             if (techJson?.items != null)
                 foreach (var j in techJson.items)
                 {
@@ -107,7 +130,7 @@ namespace CoasterInc.Data
                 foreach (var j in techJson.items)
                 {
                     techById[j.id].prerequisites = ResolveTechs(j.prerequisites, $"prérequis de {j.id}");
-                    techById[j.id].requiredPatents = ResolveTechs(j.requiredPatents, $"brevets requis par {j.id}");
+                    techById[j.id].requiredPatents = ResolvePatents(j.requiredPatents, $"brevets requis par {j.id}");
                 }
 
             if (coasterJson?.items != null)
@@ -153,6 +176,34 @@ namespace CoasterInc.Data
             return list;
         }
 
+        private static List<PatentData> ResolvePatents(string[] ids, string context)
+        {
+            var list = new List<PatentData>();
+            if (ids == null) return list;
+            foreach (string id in ids)
+            {
+                if (patentById.TryGetValue(id, out var p)) list.Add(p);
+                else Debug.LogError($"[GameDatabase] Brevet inconnu « {id} » ({context})");
+            }
+            return list;
+        }
+
+        private static PatentData CreatePatent(PatentJson j)
+        {
+            var p = ScriptableObject.CreateInstance<PatentData>();
+            p.name = j.id;
+            p.id = j.id;
+            p.patentName = j.name;
+            p.description = j.description;
+            p.field = ParseEnum(j.field, PatentField.Materials, $"brevet {j.id}");
+            p.availableFromYear = j.availableFromYear;
+            p.historicalYear = j.historicalYear;
+            p.historicalNote = j.historicalNote;
+            p.researchCost = j.researchCost;
+            p.researchMonths = Mathf.Max(1, j.researchMonths);
+            return p;
+        }
+
         private static TEnum ParseEnum<TEnum>(string value, TEnum fallback, string context) where TEnum : struct
         {
             if (!string.IsNullOrEmpty(value) && Enum.TryParse(value, out TEnum result)) return result;
@@ -178,8 +229,6 @@ namespace CoasterInc.Data
 
             t.availableFromYear = j.availableFromYear;
             t.minimumReputation = j.minimumReputation;
-            t.isPatent = j.isPatent;
-            t.patentDurationYears = GameConstants.PATENT_DURATION_YEARS;
 
             t.researchCost = j.researchCost;
             t.researchTimeDays = Mathf.Max(1, j.researchTimeDays);
@@ -245,12 +294,21 @@ namespace CoasterInc.Data
 
         [Serializable] private class TechnologyJsonList { public TechnologyJson[] items; }
         [Serializable] private class CoasterJsonList    { public CoasterJson[] items; }
+        [Serializable] private class PatentJsonList     { public PatentJson[] items; }
+
+        [Serializable]
+        private class PatentJson
+        {
+            public string id, name, description, field, historicalNote;
+            public int availableFromYear, historicalYear, researchMonths;
+            public float researchCost;
+        }
 
         [Serializable]
         private class TechnologyJson
         {
             public string id, name, description, category, difficulty;
-            public bool isOptional, unlockedAtStart, isPatent;
+            public bool isOptional, unlockedAtStart;
             public int availableFromYear, historicalFirstYear;
             public string historicalFirstCoaster, historicalNote;
             public string[] prerequisites;

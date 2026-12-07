@@ -376,19 +376,13 @@ namespace CoasterInc.Systems
             // Livraison au client
             if (p.contractId >= 0 && ContractSystem.Instance != null)
             {
-                bool usesPatent = false;
-                if (TechnologyManager.Instance != null)
-                    foreach (string id in p.appliedTechIds)
-                        if (TechnologyManager.Instance.HasActivePatent(id)) { usesPatent = true; break; }
-
                 ContractSystem.Instance.DeliverContract(p.contractId, new ContractDelivery
                 {
                     coasterType = type != null ? type.coasterType : CoasterType.Wooden,
                     maxSpeed = p.design.maxSpeed,
                     trackLength = p.design.trackLength,
                     inversions = p.design.inversions,
-                    qualityScore = p.finalQuality,
-                    usesActivePatent = usesPatent
+                    qualityScore = p.finalQuality
                 });
             }
 

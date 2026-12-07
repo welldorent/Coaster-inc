@@ -7,10 +7,11 @@ using CoasterInc.Data;
 namespace CoasterInc.Systems
 {
     /// <summary>
-    /// Gère l'arbre de recherche : technologies débloquées, recherche en cours, brevets.
+    /// Gère l'arbre de recherche : technologies applicatives débloquées, recherche en cours.
     /// Une seule recherche à la fois (GameConstants.MAX_CONCURRENT_RESEARCH) ; son coût
-    /// est payé au lancement. Rechercher une technologie avant sa date historique
-    /// coûte plus cher mais peut rapporter un brevet (réputation + prime sur les contrats).
+    /// est payé au lancement. Rechercher une technologie avant sa date historique coûte plus cher.
+    /// Les brevets (découvertes généralistes) sont gérés par PatentManager : une technologie
+    /// exige que ses brevets soient découverts, et paie une redevance s'ils appartiennent à la concurrence.
     /// </summary>
     public class TechnologyManager : MonoBehaviour
     {
@@ -45,13 +46,9 @@ namespace CoasterInc.Systems
         [Tooltip("Durée totale de la recherche en cours (mois)")]
         [SerializeField] private int researchMonthsTotal;
 
-        [Header("=== BREVETS ===")]
-        [SerializeField] private List<Patent> patents = new List<Patent>();
-
         private readonly HashSet<string> unlockedSet = new HashSet<string>();
 
         public IReadOnlyCollection<string> UnlockedTechIds => unlockedSet;
-        public IReadOnlyList<Patent> Patents => patents;
         public bool IsResearching => !string.IsNullOrEmpty(currentResearchId);
         public TechnologyData CurrentResearch => GameDatabase.GetTechnology(currentResearchId);
         public float ResearchProgress => researchMonthsTotal > 0 ? (float)researchMonthsDone / researchMonthsTotal : 0f;
@@ -63,7 +60,6 @@ namespace CoasterInc.Systems
 
         public event Action<TechnologyData> OnResearchStarted;
         public event Action<TechnologyData> OnResearchCompleted;
-        public event Action<TechnologyData> OnPatentGranted;
 
         // ===================================================================
         // LIFECYCLE UNITY
@@ -84,7 +80,6 @@ namespace CoasterInc.Systems
         {
             unlockedTechIds.Clear();
             unlockedSet.Clear();
-            patents.Clear();
             currentResearchId = "";
             researchMonthsDone = researchMonthsTotal = 0;
 
@@ -120,9 +115,10 @@ namespace CoasterInc.Systems
             foreach (var p in tech.prerequisites)
                 if (!IsUnlocked(p.id)) { reason = $"Prérequis : {p.technologyName}."; return false; }
 
+            PatentManager patents = GameManager.Patents;
             foreach (var p in tech.requiredPatents)
-                if (!IsPatentAvailable(p))
-                { reason = $"Brevet « {p.technologyName} » (libre en {PatentPublicYear(p)})."; return false; }
+                if (patents != null && !patents.IsDiscovered(p))
+                { reason = $"Brevet « {p.patentName} » pas encore découvert."; return false; }
 
             float rep = GameManager.Reputation != null ? GameManager.Reputation.CurrentReputation : 0f;
             if (rep < tech.minimumReputation) { reason = $"Réputation {tech.minimumReputation:F0} requise."; return false; }
@@ -133,26 +129,18 @@ namespace CoasterInc.Systems
             return true;
         }
 
-        /// <summary>
-        /// Condition « brevet requis » : remplie si le joueur a breveté cette technologie, ou si le
-        /// brevet de la concurrence (déposé l'année historique) a expiré et la technique est libre.
-        /// </summary>
-        public bool IsPatentAvailable(TechnologyData tech)
+        /// <summary>Coût total de recherche : coût de base + redevances dues à la concurrence</summary>
+        public float GetResearchCost(TechnologyData tech) => GetBaseResearchCost(tech) + GetRoyaltyCost(tech);
+
+        /// <summary>Redevance due à la concurrence pour les brevets exploités par cette recherche</summary>
+        public float GetRoyaltyCost(TechnologyData tech)
         {
-            if (tech == null) return true;
-            if (OwnsPatent(tech.id)) return true;
-            int year = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
-            return year >= PatentPublicYear(tech);
+            if (GameManager.Patents == null) return 0f;
+            return Mathf.Round(GetBaseResearchCost(tech) * GameManager.Patents.GetRoyaltyRate(tech) / 100f) * 100f;
         }
 
-        /// <summary>Le joueur a déposé (un jour) le brevet de cette technologie</summary>
-        public bool OwnsPatent(string techId) => patents.Exists(p => p.techId == techId);
-
-        /// <summary>Année où le brevet historique tombe dans le domaine public</summary>
-        public static int PatentPublicYear(TechnologyData tech) => tech.historicalFirstYear + GameConstants.PATENT_DURATION_YEARS;
-
         /// <summary>Coût de recherche à l'année courante (inflation + surcoût si en avance sur l'histoire)</summary>
-        public float GetResearchCost(TechnologyData tech)
+        public float GetBaseResearchCost(TechnologyData tech)
         {
             int year = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
             int yearsEarly = Mathf.Max(0, tech.historicalFirstYear - year);
@@ -173,13 +161,6 @@ namespace CoasterInc.Systems
             return Mathf.Max(0, tech.historicalFirstYear - year);
         }
 
-        /// <summary>Brevet actif sur une technologie ?</summary>
-        public bool HasActivePatent(string techId)
-        {
-            int year = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
-            return patents.Exists(p => p.techId == techId && p.expiryYear > year);
-        }
-
         // ===================================================================
         // ACTIONS DU JOUEUR
         // ===================================================================
@@ -194,9 +175,10 @@ namespace CoasterInc.Systems
                 return false;
             }
 
-            float cost = GetResearchCost(tech);
+            float cost = GetBaseResearchCost(tech);
             if (cost > 0f && !GameManager.Finance.RemoveMoney(cost, $"Recherche : {tech.technologyName}"))
                 return false;
+            if (GameManager.Patents != null) cost += GameManager.Patents.PayRoyalties(tech, cost);
 
             currentResearchId   = tech.id;
             researchMonthsDone  = 0;
@@ -233,14 +215,6 @@ namespace CoasterInc.Systems
 
             Unlock(tech.id);
 
-            // Brevet : premier au monde (avant la date historique réelle)
-            if (tech.isPatent && year < tech.historicalFirstYear)
-            {
-                patents.Add(new Patent { techId = tech.id, grantedYear = year, expiryYear = year + tech.patentDurationYears });
-                GameManager.Reputation?.OnPatentDiscovered();
-                OnPatentGranted?.Invoke(tech);
-            }
-
             OnResearchCompleted?.Invoke(tech);
 
             if (GameConstants.DEBUG_MODE)
@@ -265,8 +239,7 @@ namespace CoasterInc.Systems
             unlockedTechIds     = new List<string>(unlockedTechIds),
             currentResearchId   = currentResearchId,
             researchMonthsDone  = researchMonthsDone,
-            researchMonthsTotal = researchMonthsTotal,
-            patents             = new List<Patent>(patents)
+            researchMonthsTotal = researchMonthsTotal
         };
 
         public void LoadFromSaveData(TechnologySaveData data)
@@ -276,7 +249,6 @@ namespace CoasterInc.Systems
             currentResearchId   = data.currentResearchId;
             researchMonthsDone  = data.researchMonthsDone;
             researchMonthsTotal = data.researchMonthsTotal;
-            patents = new List<Patent>(data.patents);
         }
 
 #if UNITY_EDITOR
@@ -296,15 +268,6 @@ namespace CoasterInc.Systems
 #endif
     }
 
-    /// <summary>Brevet détenu par le joueur sur une technologie</summary>
-    [Serializable]
-    public class Patent
-    {
-        public string techId;
-        public int grantedYear;
-        public int expiryYear;
-    }
-
     /// <summary>Données de sauvegarde du TechnologyManager</summary>
     [Serializable]
     public class TechnologySaveData
@@ -313,6 +276,5 @@ namespace CoasterInc.Systems
         public string currentResearchId;
         public int researchMonthsDone;
         public int researchMonthsTotal;
-        public List<Patent> patents = new List<Patent>();
     }
 }

@@ -249,11 +249,20 @@ namespace CoasterInc
         // SYSTÈME DE BREVETS
         // ===================================================================
         
-        /// <summary>Durée de protection d'un brevet (années)</summary>
-        public const int PATENT_DURATION_YEARS = 5;
-        
-        /// <summary>Bonus de revenus pour détenteur de brevet (%)</summary>
-        public const float PATENT_REVENUE_BONUS = 0.2f; // +20%
+        // Un brevet ne bloque personne : qui l'exploite sans le détenir paie une redevance au détenteur,
+        // sur chaque recherche qui l'utilise (directement ou via ses prérequis), pendant sa validité.
+
+        /// <summary>Durée de validité maximale d'un brevet (années)</summary>
+        public const int PATENT_DURATION_YEARS = 10;
+
+        /// <summary>Redevance due au détenteur, en part du coût de la recherche (par brevet)</summary>
+        public const float PATENT_ROYALTY_RATE = 0.15f;
+
+        /// <summary>Mode Histoire : avance maximale sur la date historique d'un brevet (années)</summary>
+        public const int PATENT_MAX_YEARS_AHEAD = 4;
+
+        /// <summary>Nombre de concurrents qui exploitent une technologie l'année de son apparition (redevances perçues)</summary>
+        public const int ROYALTY_COMPETITOR_USERS = 3;
         
         /// <summary>Bonus de réputation pour premier brevet</summary>
         public const float PATENT_REPUTATION_BONUS = 15f;

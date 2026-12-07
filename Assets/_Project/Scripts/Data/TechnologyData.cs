@@ -53,17 +53,17 @@ namespace CoasterInc.Data
         [Tooltip("Technologies prérequises (doivent être débloquées avant)")]
         public List<TechnologyData> prerequisites = new List<TechnologyData>();
 
-        [Tooltip("Brevets requis : la technologie doit avoir été brevetée par le joueur, ou son brevet (détenu par la concurrence depuis l'année historique) doit avoir expiré")]
-        public List<TechnologyData> requiredPatents = new List<TechnologyData>();
+        [Tooltip("Brevets (découvertes généralistes) exploités : ils doivent avoir été découverts, par le joueur ou par la concurrence ; si la concurrence les détient encore, la recherche paie une redevance")]
+        public List<PatentData> requiredPatents = new List<PatentData>();
         
         [Tooltip("Niveau de réputation minimum requis")]
         [Range(0, 100)]
         public float minimumReputation = 0f;
         
-        [Tooltip("Est-ce un brevet ? (bonus temporaire si premier à découvrir)")]
+        [Tooltip("Obsolète depuis D37 : les brevets sont des PatentData distincts")]
         public bool isPatent = false;
         
-        [Tooltip("Durée du brevet en années (si isPatent = true)")]
+        [Tooltip("Obsolète depuis D37")]
         public int patentDurationYears = 5;
 
         // ===================================================================

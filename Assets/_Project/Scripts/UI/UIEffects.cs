@@ -14,7 +14,7 @@ namespace CoasterInc.UI
         private const int ROUNDED_RADIUS = 24;
         private const int CIRCLE_SIZE = 128;
 
-        private static Sprite rounded, circle;
+        private static Sprite rounded, circle, ring;
 
         /// <summary>Rectangle arrondi (Image.Type.Sliced), rayon 24 px à pixelsPerUnitMultiplier = 1</summary>
         public static Sprite Rounded => rounded != null ? rounded : (rounded = Create(ROUNDED_SIZE, ROUNDED_RADIUS, true));
@@ -22,7 +22,32 @@ namespace CoasterInc.UI
         /// <summary>Disque plein</summary>
         public static Sprite Circle => circle != null ? circle : (circle = Create(CIRCLE_SIZE, CIRCLE_SIZE / 2, false));
 
+        /// <summary>Anneau (cercle évidé, épaisseur 18 % du diamètre)</summary>
+        public static Sprite Ring => ring != null ? ring : (ring = CreateRing(CIRCLE_SIZE, 0.18f));
+
         public static float RoundedRadius => ROUNDED_RADIUS;
+
+        private static Sprite CreateRing(int size, float thickness)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                name = "UI_Ring"
+            };
+            float outer = size / 2f, inner = outer - size * thickness;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(outer, outer));
+                    float a = Mathf.Clamp01(outer - d + 0.5f) * Mathf.Clamp01(d - inner + 0.5f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
 
         private static Sprite Create(int size, int radius, bool sliced)
         {

@@ -83,8 +83,9 @@ namespace CoasterInc.UI
                 {
                     title = "La recherche", icon = "R&D", color = UIFactory.Research,
                     body = "Recherchez de nouvelles technologies : barres de maintien, rails en acier, loopings, lancements...\n\n" +
-                           "Chaque technologie a sa date dans l'histoire réelle. Si vous la découvrez avant, vous obtenez un <b>brevet</b> : " +
-                           $"de la réputation et des contrats mieux payés pendant {GameConstants.PATENT_DURATION_YEARS} ans."
+                           "Certaines exigent un <b>brevet</b> : une découverte générale (un matériau, l'automate programmable...). " +
+                           "Financez-la auprès d'un bureau de recherche externe avant la concurrence : " +
+                           $"pendant {GameConstants.PATENT_DURATION_YEARS} ans, ceux qui l'exploitent vous versent {GameConstants.PATENT_ROYALTY_RATE:P0} de redevance. Sinon, c'est vous qui payez."
                 },
                 new Page
                 {
