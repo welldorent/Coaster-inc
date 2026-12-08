@@ -240,8 +240,11 @@ namespace CoasterInc.Systems
                 { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : longueur min. {req.minTrackLength:F0} m."); }
                 if (design.inversions < req.minInversions)
                 { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : {req.minInversions} inversion(s) minimum."); }
-                if (stats.buildMonths > contract.monthsRemaining)
-                    stats.warnings.Add($"Délai trop long : {stats.buildMonths} mois de construction pour {contract.monthsRemaining} restant(s).");
+                if (contract.costCap > 0f && stats.cost > contract.costCap)
+                { stats.meetsRequirements = false; stats.warnings.Add($"Trop cher pour le client : construction plafonnée à {contract.costCap:N0} €."); }
+                int late = contract.ExpectedMonthsLate(stats.buildMonths);
+                if (late > 0)
+                    stats.warnings.Add($"Livraison en retard de {late} mois : pénalité de {ContractSystem.LatePenaltyRate(late):P0} des honoraires.");
             }
             stats.quality = Mathf.Clamp01(BASE_QUALITY + (stats.pleasure - expected) / QUALITY_PLEASURE_SCALE);
 
@@ -310,7 +313,7 @@ namespace CoasterInc.Systems
 
         /// <summary>
         /// Coût estimé d'un coaster minimal respectant des exigences (sans options), en € de l'année.
-        /// Sert à fixer des budgets de contrats cohérents.
+        /// Sert à fixer le plafond de construction et les honoraires des contrats.
         /// </summary>
         public static float EstimateCost(CoasterData type, float speed, float length, int inversions, int year)
         {

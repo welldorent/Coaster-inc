@@ -13,13 +13,14 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - `Pour unity\` : notes d'architecture cible de février 2026 (structure de dossiers prévue), non à jour.
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
-## Point de reprise (dernière session : 7 décembre 2026)
-- **⚠ VÉRIFICATION À FAIRE PAR ARNAUD** : il a vu l'interface des étapes 1 à 3 fonctionner (07/12), mais la boucle complète (contrat livré, recherche) et la nouvelle mise en scène n'ont pas encore été testées dans Unity. Ne pas fusionner dans `main` avant son retour.
+## Point de reprise (dernière session : 8 décembre 2026)
+- **⚠ VÉRIFICATION À FAIRE PAR ARNAUD** : il a testé dans Unity le 08/12 (Accueil, Recherche, Journal, base de données : OK) et demandé des corrections, faites le même jour (D45 à D48, procédure dans HANDOFF § 12). Les corrections ne sont **pas encore testées** : ne pas fusionner dans `main` avant son retour.
+- Session du 08/12 : **contrats à honoraires** (le client paie la construction, plafonnée ; pénalités de retard par palier), **temps en Lecture / Pause** (5 s par mois, x2, pause automatique), **aucun défilement** (Atelier en 4 sous-onglets, Contrats en 2), **capitalisation** recalculée et détaillée dans Mon entreprise.
 - Session du 07/12 (suite) : interface « esprit Game Dev Tycoon » demandée par Arnaud : thème clair et coloré, scène animée du bureau, bulles de points Sensations / Ingénierie / défauts pendant la construction, note du public à l'inauguration, présentation du jeu en début de partie (HANDOFF § 12, D27 à D29).
 - Session du 07/12 (suite 9) : **base de données historique** (47 entreprises réelles, 46 parcs, 108 attractions, 18 types, 47 sous-types) et **concurrents réels** dans la Gazette (HANDOFF § 12, D42-D43). Compile, validée hors de Unity, **pas encore testée dans Unity**.
 - **Règle de design (D44, GDD v1.2 § 2.0)** : concepteur et exploitant sont cumulables. Début en bureau d'études ; production sur fonds propres puis vente clé en main ou exploitation ; la première attraction exploitée ouvre automatiquement le mode exploitant (bureau d'études conservé, modèle groupe Mack) ; achat d'une attraction à un concurrent possible dès le début mais très coûteux. Aucun seuil de déblocage.
-- Étapes 1 à 3 de la feuille de route **codées** sur la branche `dev/etapes-1-3` : stabilisation, conception de coaster + livraison de contrat, 5 coasters + 22 technologies + recherche. Compile sans erreur ni avertissement (vérifié avec `dotnet build`), **pas encore testé dans Unity**.
-- **À la reprise** : demander à Arnaud le résultat de son test en Play (procédure dans HANDOFF § 12). Corriger, puis fusionner `dev/etapes-1-3` dans `main` une fois validé.
+- Étapes 1 à 3 de la feuille de route **codées** sur la branche `dev/etapes-1-3` : stabilisation, conception de coaster + livraison de contrat, 5 coasters + 22 technologies + recherche. Compile sans erreur ni avertissement (vérifié avec `dotnet build`), testé par Arnaud le 08/12 (retours traités, à revalider).
+- **À la reprise** : demander à Arnaud le résultat de son test des corrections du 08/12 (procédure dans HANDOFF § 12). Corriger, puis fusionner `dev/etapes-1-3` dans `main` une fois validé.
 - Ensuite : étape 4 (SaveManager JSON), puis 5 (employés), 6 (vraie UI), 7 (build Android).
 
 ## Emplacements
@@ -40,22 +41,22 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - Active Input Handling = **Both** (le code n'utilise plus l'ancien `Input`).
 - **Vérifier la compilation sans Unity** : le SDK .NET 9 est installé. Copier `Assembly-CSharp.csproj` en remplaçant les `<Compile Include>` par `Assets/_Project/Scripts/**/*.cs` (chemins absolus en `/`), puis `dotnet build`. Le `.csproj` d'origine ne liste que les fichiers connus d'Unity.
 
-## État actuel du code (7 décembre 2026, branche `dev/etapes-1-3`)
+## État actuel du code (8 décembre 2026, branche `dev/etapes-1-3`)
 `Assets/_Project/Scripts/` :
 
 | Dossier | Script | Rôle |
 |---|---|---|
-| Core | `GameManager` | Orchestrateur. Crée les managers, **distribue le tick mensuel dans un ordre fixe**, **avance du temps à la demande** (`AdvanceTime` : 1, 3, 6 ou 12 mois, un mois toutes les 0,7 s, arrêt automatique sur coaster terminé, recherche terminée ou contrat perdu ; Échap interrompt), pause unique (présentation, fenêtres), fin de partie (`OnGameOver`). Accès `GameManager.Finance/Time/Reputation/Contracts/Technologies/Coasters` |
-| Core | `TimeManager` | 1950–2030 ; **temps manuel** (`GameConstants.MANUAL_TIME`) : il n'avance que par `GameManager.AdvanceTime(mois)` |
+| Core | `GameManager` | Orchestrateur. Crée les managers, **distribue le tick mensuel dans un ordre fixe**, **fait avancer le temps** : `IsPlaying` (Lecture / Pause du joueur, Échap) distinct de `IsPaused` (fenêtre ouverte), `CycleSpeed` x1 / x2, un mois = `MONTH_SECONDS` (5 s), pause automatique sur les événements importants si `GameSettings.AutoPause`, fin de partie (`OnGameOver`). Accès `GameManager.Finance/Time/Reputation/Contracts/Technologies/Coasters` |
+| Core | `TimeManager` | Date 1950–2030 ; n'avance que par `GameManager` (`AdvanceMonths`), plus de boucle temps réel propre |
 | Core | `FinanceManager` | Frais de bureau mensuels, découvert + agios, faillite, prêts, transactions à la date du jeu, sauvegarde |
 | Core | `ReputationManager` | 0–100, six niveaux, décroissance annuelle |
-| Core | `GameSettings` (statique), `AudioManager` | Réglages du joueur (PlayerPrefs : musique, effets, volume, présentation, défilement des mois) ; son : effets synthétisés en code, musique facultative (`Resources/Audio/music`) |
-| Systems | `ContractSystem` | Contrats calés sur la technologie réelle de l'époque, budget = coût estimé × marge, primes qualité/brevet, sauvegarde |
+| Core | `GameSettings` (statique), `AudioManager` | Réglages du joueur (PlayerPrefs : musique, effets, volume, présentation, pause automatique) ; son : effets synthétisés en code, musique facultative (`Resources/Audio/music`) |
+| Systems | `ContractSystem` | Contrats calés sur la technologie réelle de l'époque ; **honoraires** (`fee`) versés à la livraison, construction payée par le client dans la limite de `costCap` ; pénalités de retard par palier, résiliation après 12 mois de retard (D45) ; sauvegarde |
 | Systems | `CalculationSystem` (statique) + `CoasterDesign`, `CoasterStats` | Formules : coût, délai, plaisir, innovation, qualité, capacité ; niveau technologique d'une époque |
 | Managers | `TechnologyManager` | Recherche (une à la fois, payée au lancement), surcoût si en avance sur l'histoire, brevets ; `requiredPatents` = brevets (PatentData) qui doivent être découverts ; coût = base + redevances |
-| Managers | `CompetitorManager` | **Concurrents réels** (base historique) : entrées, changements de nom, fusions, faillites aux dates réelles ; valeur = chiffre d'affaires réel converti × multiple + aléa ; vraies montagnes russes inaugurées à leur date + coasters fictifs ; brevets historiques non pris par le joueur ; rubrique « Vie des affaires » ; classements par rôle : bureaux d'études toujours, exploitants en plus si `PlayerIsOperator` (GDD § 2.0, D44) ; **valeur estimée du joueur** (trésorerie nette + 1,5 × CA 12 mois + réputation + brevets) |
+| Managers | `CompetitorManager` | **Concurrents réels** (base historique) : entrées, changements de nom, fusions, faillites aux dates réelles ; valeur = chiffre d'affaires réel converti × multiple + aléa ; vraies montagnes russes inaugurées à leur date + coasters fictifs ; brevets historiques non pris par le joueur ; rubrique « Vie des affaires » ; classements par rôle : bureaux d'études toujours, exploitants en plus si `PlayerIsOperator` (GDD § 2.0, D44) ; **valeur estimée du joueur** (trésorerie nette + 1,2 × CA 12 mois + réputation + brevets, détail par `GetPlayerValueBreakdown`, D48) |
 | Managers | `PatentManager` | **Brevets** = découvertes généralistes (`PatentData`, `patents.json`), distinctes des technologies : financés au bureau de recherche externe (un à la fois), course contre la date historique, valables 10 ans ; redevance de 15 % payée par qui exploite un brevet d'autrui (recherche et recherches filles), perçue chaque janvier par le joueur sur ses brevets |
-| Managers | `CoasterManager` | Projets de construction (payés au mois) en 3 phases (Plans, Chantier, Essais) ; chaque mois produit des points Sensations / Ingénierie et des défauts (priorité choisie dans l'Atelier) ; qualité finale = plan × points × écart au profil idéal du type − défauts ; livraison automatique du contrat |
+| Managers | `CoasterManager` | Projets de construction (gratuits pour un contrat, payés au mois sur fonds propres) en 3 phases (Plans, Chantier, Essais) ; chaque mois produit des points Sensations / Ingénierie et des défauts (priorité choisie dans l'Atelier) ; qualité finale = plan × points × écart au profil idéal du type − défauts ; livraison automatique du contrat |
 | Data | `CoasterData`, `TechnologyData`, `PatentData`, `CompetitorData` (fictifs, inutilisés depuis D43) (ScriptableObjects), `GameDatabase` (statique) | `GameDatabase` lit `Assets/_Project/Resources/Data/coasters.json` et `technologies.json` et crée les ScriptableObjects en mémoire |
 | Data/History | `HistoryModels`, `HistoryEconomics`, `HistoryValidator` (C# purs), `HistoryDatabase` | **Base de données historique** `Resources/Data/History/*.json` (entreprises, parcs, attractions, types/sous-types, CPI et changes) : chargement, conversions monétaires, coût estimé d'une attraction, valeur d'une entreprise, vérification (doublons, références, ≥ 5 concurrents par an et par rôle) |
 | Editor | `HistoryDatabaseWindow` | Menu **Coaster Inc > Base de données** : tableaux filtrables, concurrents par année, rapport de vérification ; doublons surlignés |
@@ -91,6 +92,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - Polices (OFL) et texture de papier (CC0) dans `Assets/_Project/Resources/Fonts` et `Textures` ; crédits et licences : `docs/CREDITS.md`. Les polices TextMeshPro sont créées à l'exécution (`NewsFonts`), sans manipulation dans l'éditeur.
 - Données historiques : faits tirés de Wikipédia (CC BY-SA) et de rapports annuels, sources dans chaque fiche (voir `docs/CREDITS.md`).
 - **Interface : boutons compacts** (environ 60 px, police 24), jamais de boutons géants (demande d'Arnaud du 07/12/2026).
+- **Aucun défilement** : chaque écran tient en entier ; trop d'informations = sous-onglets (Atelier : Tracé / Éléments / Équipe / Bilan ; Contrats : Mes contrats / Offres). Demande d'Arnaud du 08/12/2026 (D47).
 
 ## Pièges connus
 - Fins de ligne : `.gitattributes` normalise (`text=auto`) ; les avertissements « LF will be replaced by CRLF » sont sans gravité.

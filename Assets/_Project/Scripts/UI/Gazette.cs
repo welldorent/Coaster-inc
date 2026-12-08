@@ -268,6 +268,7 @@ namespace CoasterInc.UI
             Text(col, rank == 1 ? "Le numéro un du secteur : tout le monde vous regarde."
                                 : $"Encore {UIFactory.Money(ranking[rank - 2].value - ranking[rank - 1].value)} pour dépasser {ranking[rank - 2].name}.",
                  NewsFonts.Italic, 17f, TextAlignmentOptions.Left, InkSoft);
+            Text(col, "Détail du calcul : Journal > Mon entreprise.", NewsFonts.Italic, 15f, TextAlignmentOptions.Left, InkSoft);
         }
 
         private static void BuildRanking(RectTransform page, CompetitorManager comp, string companyName, string role)

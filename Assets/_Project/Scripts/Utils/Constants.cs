@@ -154,15 +154,6 @@ namespace CoasterInc
         /// <summary>Variance du nombre de contrats (+/-)</summary>
         public const int CONTRACTS_VARIANCE = 1;
         
-        /// <summary>Durée de validité d'un contrat (en jours)</summary>
-        public const int CONTRACT_VALIDITY_DAYS = 60;
-        
-        /// <summary>Marge de profit suggérée sur contrats (%)</summary>
-        public const float CONTRACT_PROFIT_MARGIN = 0.25f; // 25%
-        
-        /// <summary>Pénalité financière pour échec de contrat (%)</summary>
-        public const float CONTRACT_FAILURE_PENALTY = 0.5f; // 50% de l'avance
-
         // ===================================================================
         // SYSTÈME DE PARCS
         // ===================================================================
@@ -295,11 +286,11 @@ namespace CoasterInc
         /// <summary>Mois d'inauguration affiché quand la base ne connaît que l'année (début de saison)</summary>
         public const int HISTORY_DEFAULT_OPENING_MONTH = 5;
 
-        /// <summary>Valeur du joueur : multiple du chiffre d'affaires des 12 derniers mois</summary>
-        public const float PLAYER_VALUE_REVENUE_MULTIPLE = 1.5f;
+        /// <summary>Valeur du joueur : multiple du chiffre d'affaires des 12 derniers mois (le même que pour les bureaux d'études concurrents)</summary>
+        public const float PLAYER_VALUE_REVENUE_MULTIPLE = MANUFACTURER_VALUE_MULTIPLE;
 
         /// <summary>Valeur du joueur : € de 1950 par point de réputation (notoriété de la marque)</summary>
-        public const float PLAYER_VALUE_PER_REPUTATION = 2000f;
+        public const float PLAYER_VALUE_PER_REPUTATION = 300f;
 
         /// <summary>Valeur du joueur : multiple du coût de découverte de chaque brevet valide</summary>
         public const float PLAYER_VALUE_PATENT_MULTIPLE = 3f;
@@ -330,13 +321,31 @@ namespace CoasterInc
         public const float BANKRUPTCY_DEBT_LIMIT = 100000f;
 
         /// <summary>Nombre maximum de contrats proposés simultanément</summary>
-        public const int MAX_AVAILABLE_CONTRACTS = 6;
+        public const int MAX_AVAILABLE_CONTRACTS = 5;
 
         /// <summary>Nombre maximum de contrats acceptés simultanément</summary>
         public const int MAX_ACTIVE_CONTRACTS = 3;
 
-        /// <summary>Part du budget versée à la signature</summary>
-        public const float CONTRACT_ADVANCE_RATE = 0.3f;
+        /// <summary>
+        /// Bureau d'études (GDD § 2.0) : le client paie la construction, le joueur touche des honoraires
+        /// à la livraison. Retard de 1 à CONTRACT_LATE_SHORT_MONTHS mois : cette part des honoraires est retenue.
+        /// </summary>
+        public const float CONTRACT_LATE_SHORT_PENALTY = 0.2f;
+
+        /// <summary>Seuil (mois) du petit retard</summary>
+        public const int CONTRACT_LATE_SHORT_MONTHS = 3;
+
+        /// <summary>Retard de plus de CONTRACT_LATE_SHORT_MONTHS mois et jusqu'à CONTRACT_LATE_MAX_MONTHS : part des honoraires retenue</summary>
+        public const float CONTRACT_LATE_LONG_PENALTY = 0.5f;
+
+        /// <summary>Au-delà de ce retard (mois), le client résilie le contrat</summary>
+        public const int CONTRACT_LATE_MAX_MONTHS = 12;
+
+        /// <summary>Résiliation (plus d'un an de retard) ou abandon : indemnité payée au client, en part des honoraires</summary>
+        public const float CONTRACT_CANCEL_PENALTY = 0.25f;
+
+        /// <summary>Part de la réputation promise conservée en cas de petit retard (aucune au-delà)</summary>
+        public const float CONTRACT_LATE_REPUTATION_SHARE = 0.5f;
 
         /// <summary>Durée de validité d'une offre non acceptée (mois)</summary>
         public const int CONTRACT_VALIDITY_MONTHS = 2;
@@ -344,7 +353,7 @@ namespace CoasterInc
         /// <summary>Qualité à partir de laquelle le client verse une prime</summary>
         public const float QUALITY_BONUS_THRESHOLD = 0.8f;
 
-        /// <summary>Prime versée en cas de qualité élevée (% du budget)</summary>
+        /// <summary>Prime versée en cas de qualité élevée (% des honoraires)</summary>
         public const float QUALITY_BONUS_RATE = 0.1f;
 
         /// <summary>Qualité à partir de laquelle une livraison est « exceptionnelle »</summary>
@@ -365,13 +374,11 @@ namespace CoasterInc
         /// <summary>Nombre d'années après lesquelles une innovation n'en est plus une</summary>
         public const int INNOVATION_DECAY_YEARS = 15;
 
-        /// <summary>Temps géré par le joueur : le temps n'avance qu'à sa demande (boutons +1 mois, +3, +6, +1 an)</summary>
-        public static readonly bool MANUAL_TIME = true;
+        /// <summary>Durée réelle d'un mois de jeu en lecture à vitesse ×1 (secondes)</summary>
+        public const float MONTH_SECONDS = 5f;
 
-        // Durée d'affichage d'un mois : réglable par le joueur, voir GameSettings.MonthStepSeconds
-
-        /// <summary>Sauts de temps proposés au joueur (en mois)</summary>
-        public static readonly int[] TIME_STEPS = { 1, 3, 6, 12 };
+        /// <summary>Vitesses proposées par le bouton de la barre du haut (×1, ×2)</summary>
+        public static readonly float[] TIME_SPEEDS = { 1f, 2f };
 
         // ===================================================================
         // CONSTRUCTION : POINTS ET DÉFAUTS (inspiré de Game Dev Tycoon)

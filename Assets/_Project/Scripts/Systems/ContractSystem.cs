@@ -12,7 +12,7 @@ namespace CoasterInc.Systems
     /// C'est le cœur du gameplay de la Partie 1 du jeu.
     ///
     /// Les exigences d'un contrat suivent le niveau technologique réel de l'époque
-    /// (CalculationSystem.GetEraCapability) et son budget découle du coût estimé
+    /// (CalculationSystem.GetEraCapability) et ses montants (plafond de construction payé par le client, honoraires du joueur) découlent du coût estimé
     /// d'un coaster qui y répond : un contrat est donc toujours réalisable et rentable
     /// pour qui possède les bonnes technologies.
     /// </summary>
@@ -43,8 +43,14 @@ namespace CoasterInc.Systems
         /// <summary>Longueur exigée, en position dans la plage du type (min, max)</summary>
         private static readonly Vector2[] LENGTH_RATIO  = { new(0.00f, 0.20f), new(0.15f, 0.45f), new(0.40f, 0.70f), new(0.65f, 1.00f) };
 
-        /// <summary>Marge du budget sur le coût estimé (min, max)</summary>
-        private static readonly Vector2[] BUDGET_MARGIN = { new(1.35f, 1.70f), new(1.40f, 1.80f), new(1.50f, 1.90f), new(1.60f, 2.00f) };
+        /// <summary>Plafond du coût de construction (payé par le client) en multiple du coût estimé (min, max)</summary>
+        private static readonly Vector2[] COST_CAP_MARGIN = { new(1.35f, 1.70f), new(1.40f, 1.80f), new(1.50f, 1.90f), new(1.60f, 2.00f) };
+
+        /// <summary>Honoraires du bureau d'études en part du coût de construction estimé (min, max)</summary>
+        private static readonly Vector2[] FEE_RATE = { new(0.35f, 0.50f), new(0.45f, 0.65f), new(0.55f, 0.80f), new(0.70f, 1.00f) };
+
+        /// <summary>Arrondi des montants affichés (€)</summary>
+        private const float MONEY_ROUNDING = 500f;
 
         /// <summary>Mois de marge sur le délai de construction estimé (min, max inclus)</summary>
         private static readonly Vector2Int[] DEADLINE_SLACK = { new(1, 3), new(2, 4), new(3, 6), new(4, 8) };
@@ -184,10 +190,11 @@ namespace CoasterInc.Systems
 
             ContractRequirements requirements = GenerateRequirements(difficulty, coaster, year);
 
-            // Budget : coût estimé d'un coaster conforme × marge
+            // Bureau d'études : le client paie la construction (dans la limite de son plafond),
+            // le joueur touche des honoraires à la livraison
             float estimatedCost = CalculationSystem.EstimateCost(coaster, requirements.minSpeed, requirements.minTrackLength, requirements.minInversions, year);
-            float budget = estimatedCost * UnityEngine.Random.Range(BUDGET_MARGIN[d].x, BUDGET_MARGIN[d].y);
-            budget = Mathf.Max(1000f, Mathf.Round(budget / 1000f) * 1000f);
+            float costCap = RoundMoney(estimatedCost * UnityEngine.Random.Range(COST_CAP_MARGIN[d].x, COST_CAP_MARGIN[d].y));
+            float fee = RoundMoney(estimatedCost * UnityEngine.Random.Range(FEE_RATE[d].x, FEE_RATE[d].y));
 
             // Délai : construction estimée + marge
             int buildMonths = CalculationSystem.EstimateBuildMonths(coaster, requirements.minTrackLength, requirements.minInversions);
@@ -207,8 +214,8 @@ namespace CoasterInc.Systems
                 coasterType     = coaster.coasterType,
                 difficulty      = difficulty,
                 status          = ContractStatus.Available,
-                budget          = budget,
-                advancePayment  = Mathf.Round(budget * GameConstants.CONTRACT_ADVANCE_RATE),
+                fee             = fee,
+                costCap         = costCap,
                 durationMonths  = duration,
                 monthsRemaining = duration,
                 expiryYear      = expiryYear,
@@ -225,7 +232,7 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         /// <summary>
-        /// Accepte un contrat disponible (l'avance est versée immédiatement)
+        /// Accepte un contrat disponible (rien n'est versé à la signature : les honoraires sont payés à la livraison)
         /// </summary>
         public bool AcceptContract(int contractId)
         {
@@ -246,11 +253,10 @@ namespace CoasterInc.Systems
             contract.status = ContractStatus.InProgress;
             activeContracts.Add(contract);
 
-            GameManager.Finance?.AddMoney(contract.advancePayment, $"Avance contrat : {contract.title}");
             OnContractAccepted?.Invoke(contract);
 
             if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[ContractSystem] Contrat accepté : {contract.title} (+{contract.advancePayment:N0}€ d'avance)");
+                Debug.Log($"[ContractSystem] Contrat accepté : {contract.title} ({contract.fee:N0} € d'honoraires à la livraison)");
 
             return true;
         }
@@ -283,7 +289,9 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         /// <summary>
-        /// Avance le compteur de mois de tous les contrats actifs
+        /// Avance le compteur de mois de tous les contrats actifs. Une fois la date limite passée,
+        /// le contrat continue (pénalité de retard à la livraison) jusqu'à CONTRACT_LATE_MAX_MONTHS de retard :
+        /// au-delà, le client le résilie.
         /// </summary>
         private void AdvanceActiveContracts()
         {
@@ -292,10 +300,21 @@ namespace CoasterInc.Systems
                 Contract contract = activeContracts[i];
                 contract.monthsRemaining--;
 
-                if (contract.monthsRemaining <= 0)
-                    FailContract(contract, "Délai dépassé");
+                if (contract.MonthsLate > GameConstants.CONTRACT_LATE_MAX_MONTHS)
+                    FailContract(contract, "Plus d'un an de retard : contrat résilié par le client");
             }
         }
+
+        /// <summary>Part des honoraires retenue pour un retard donné (en mois)</summary>
+        public static float LatePenaltyRate(int monthsLate) =>
+            monthsLate <= 0 ? 0f
+          : monthsLate <= GameConstants.CONTRACT_LATE_SHORT_MONTHS ? GameConstants.CONTRACT_LATE_SHORT_PENALTY
+          : GameConstants.CONTRACT_LATE_LONG_PENALTY;
+
+        /// <summary>Indemnité due au client en cas de résiliation ou d'abandon</summary>
+        public static float CancelPenalty(Contract c) => Mathf.Round(c.fee * GameConstants.CONTRACT_CANCEL_PENALTY);
+
+        private static float RoundMoney(float amount) => Mathf.Max(MONEY_ROUNDING, Mathf.Round(amount / MONEY_ROUNDING) * MONEY_ROUNDING);
 
         /// <summary>
         /// Vérifie que la livraison satisfait les exigences du contrat
@@ -322,17 +341,22 @@ namespace CoasterInc.Systems
             contract.deliveredQuality = delivery.qualityScore;
             completedContracts.Add(contract);
 
-            // Solde (budget - avance) + primes
-            float payment = contract.budget - contract.advancePayment;
-            if (delivery.qualityScore >= GameConstants.QUALITY_BONUS_THRESHOLD)
-                payment += contract.budget * GameConstants.QUALITY_BONUS_RATE;
-            payment = Mathf.Round(payment);
+            // Honoraires - pénalité de retard + prime de qualité
+            contract.monthsLateAtDelivery = contract.MonthsLate;
+            contract.latePenalty = Mathf.Round(contract.fee * LatePenaltyRate(contract.monthsLateAtDelivery));
+            contract.qualityBonus = delivery.qualityScore >= GameConstants.QUALITY_BONUS_THRESHOLD
+                ? Mathf.Round(contract.fee * GameConstants.QUALITY_BONUS_RATE) : 0f;
+            float payment = contract.fee - contract.latePenalty + contract.qualityBonus;
             contract.finalPayment = payment;
 
-            GameManager.Finance?.AddMoney(payment, $"Solde contrat : {contract.title}");
+            GameManager.Finance?.AddMoney(payment, $"Honoraires : {contract.title}");
 
-            bool isExceptional = delivery.qualityScore >= GameConstants.QUALITY_EXCEPTIONAL_THRESHOLD;
-            GameManager.Reputation?.OnContractCompleted(contract.reputationReward, isExceptional);
+            // Réputation : entière à l'heure, réduite en cas de petit retard, nulle au-delà
+            int late = contract.monthsLateAtDelivery;
+            float reputationShare = late <= 0 ? 1f
+                                  : late <= GameConstants.CONTRACT_LATE_SHORT_MONTHS ? GameConstants.CONTRACT_LATE_REPUTATION_SHARE : 0f;
+            bool isExceptional = late <= 0 && delivery.qualityScore >= GameConstants.QUALITY_EXCEPTIONAL_THRESHOLD;
+            GameManager.Reputation?.OnContractCompleted(contract.reputationReward * reputationShare, isExceptional);
 
             OnContractCompleted?.Invoke(contract);
 
@@ -350,9 +374,10 @@ namespace CoasterInc.Systems
             contract.failureReason = reason;
             completedContracts.Add(contract);
 
-            float penalty = Mathf.Round(contract.advancePayment * GameConstants.CONTRACT_FAILURE_PENALTY);
+            float penalty = CancelPenalty(contract);
+            contract.latePenalty = penalty;
             if (penalty > 0f)
-                GameManager.Finance?.RemoveMoney(penalty, $"Pénalité contrat échoué : {contract.title}", allowDebt: true);
+                GameManager.Finance?.RemoveMoney(penalty, $"Indemnité contrat perdu : {contract.title}", allowDebt: true);
 
             GameManager.Reputation?.OnContractFailed();
             OnContractFailed?.Invoke(contract);
@@ -555,7 +580,7 @@ namespace CoasterInc.Systems
         private void DebugPrintContracts()
         {
             foreach (var c in availableContracts)
-                Debug.Log($"[ContractSystem] #{c.id} {c.title} | {c.budget:N0}€ | {c.durationMonths} mois | {c.difficulty}");
+                Debug.Log($"[ContractSystem] #{c.id} {c.title} | honoraires {c.fee:N0} € | {c.durationMonths} mois | {c.difficulty}");
         }
 #endif
     }
@@ -582,10 +607,17 @@ namespace CoasterInc.Systems
         public ContractDifficulty difficulty;
         public ContractStatus   status;
 
-        [Header("Finances")]
-        public float budget;
-        public float advancePayment;
+        [Header("Finances (bureau d'études : le client paie la construction)")]
+        [Tooltip("Honoraires versés à la livraison")]
+        public float fee;
+        [Tooltip("Coût de construction maximal accepté par le client (payé par lui)")]
+        public float costCap;
+        [Tooltip("Somme réellement versée à la livraison (honoraires - retard + prime)")]
         public float finalPayment;
+        [Tooltip("Pénalité de retard retenue, ou indemnité payée en cas de résiliation")]
+        public float latePenalty;
+        public float qualityBonus;
+        public int monthsLateAtDelivery;
 
         [Header("Délais")]
         public int durationMonths;
@@ -606,6 +638,15 @@ namespace CoasterInc.Systems
         [Header("Métadonnées")]
         public int creationYear;
         public int creationMonth;
+
+        /// <summary>
+        /// Retard (en mois) si le coaster était livré au prochain mois joué : 0 tant que la date limite
+        /// n'est pas passée (monthsRemaining >= 1), puis 1, 2, 3...
+        /// </summary>
+        public int MonthsLate => Mathf.Max(0, 1 - monthsRemaining);
+
+        /// <summary>Retard prévu pour une construction de buildMonths mois lancée maintenant</summary>
+        public int ExpectedMonthsLate(int buildMonths) => Mathf.Max(0, buildMonths - monthsRemaining);
     }
 
     /// <summary>

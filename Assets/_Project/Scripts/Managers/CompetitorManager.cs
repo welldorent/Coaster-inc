@@ -122,32 +122,47 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         /// <summary>
-        /// Capitalisation estimée du joueur : trésorerie nette + chiffre d'affaires des 12 derniers mois
-        /// × multiple + notoriété (réputation) + brevets valides. Jamais négative.
+        /// Capitalisation estimée du joueur (détail affiché dans Journal > Mon entreprise) :
+        /// trésorerie nette (trésorerie - prêts) + chiffre d'affaires des 12 derniers mois × le même multiple
+        /// que les bureaux d'études concurrents + notoriété (réputation) + brevets valides. Jamais négative.
         /// </summary>
-        public float GetPlayerValue()
+        public PlayerValueBreakdown GetPlayerValueBreakdown()
         {
             int year = Year;
             float inflation = CalculationSystem.Inflation(year);
-            float value = 0f;
-            if (GameManager.Finance != null) value += GameManager.Finance.NetWorth;
+            var b = new PlayerValueBreakdown();
 
-            float revenue = 0f;
-            foreach (float m in playerIncomeByMonth) revenue += m;
-            value += revenue * GameConstants.PLAYER_VALUE_REVENUE_MULTIPLE;
+            if (GameManager.Finance != null)
+            {
+                b.cash = GameManager.Finance.CurrentMoney;
+                b.loans = GameManager.Finance.TotalLoans;
+            }
+
+            foreach (float m in playerIncomeByMonth) b.revenue12Months += m;
+            b.revenuePart = b.revenue12Months * GameConstants.PLAYER_VALUE_REVENUE_MULTIPLE;
 
             if (GameManager.Reputation != null)
-                value += GameManager.Reputation.CurrentReputation * GameConstants.PLAYER_VALUE_PER_REPUTATION * inflation;
+            {
+                b.reputation = GameManager.Reputation.CurrentReputation;
+                b.reputationPart = b.reputation * GameConstants.PLAYER_VALUE_PER_REPUTATION * inflation;
+            }
 
             if (GameManager.Patents != null)
                 foreach (OwnedPatent o in GameManager.Patents.Owned)
                 {
                     PatentData p = GameDatabase.GetPatent(o.patentId);
-                    if (p != null && o.expiryYear > year)
-                        value += p.researchCost * inflation * GameConstants.PLAYER_VALUE_PATENT_MULTIPLE;
+                    if (p == null || o.expiryYear <= year) continue;
+                    b.patents++;
+                    b.patentsPart += p.researchCost * inflation * GameConstants.PLAYER_VALUE_PATENT_MULTIPLE;
                 }
-            return Mathf.Max(0f, Mathf.Round(value / 100f) * 100f);
+
+            float raw = b.cash - b.loans + b.revenuePart + b.reputationPart + b.patentsPart;
+            b.total = Mathf.Max(0f, Mathf.Round(raw / 100f) * 100f);
+            return b;
         }
+
+        /// <summary>Capitalisation estimée du joueur (voir GetPlayerValueBreakdown)</summary>
+        public float GetPlayerValue() => GetPlayerValueBreakdown().total;
 
         /// <summary>Évolution de la valeur du joueur sur un an (en part, 0,1 = +10 %)</summary>
         public float PlayerYearChange => playerValueLastYear > 0f ? GetPlayerValue() / playerValueLastYear - 1f : 0f;
@@ -602,6 +617,20 @@ namespace CoasterInc.Systems
         public string role;
         public int year, month;
         public string text;
+    }
+
+    /// <summary>Détail de la capitalisation estimée du joueur</summary>
+    public class PlayerValueBreakdown
+    {
+        public float cash;
+        public float loans;
+        public float revenue12Months;
+        public float revenuePart;
+        public float reputation;
+        public float reputationPart;
+        public int patents;
+        public float patentsPart;
+        public float total;
     }
 
     /// <summary>Ligne du classement</summary>

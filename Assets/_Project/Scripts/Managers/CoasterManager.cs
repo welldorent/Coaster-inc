@@ -9,7 +9,8 @@ namespace CoasterInc.Systems
     /// <summary>
     /// Gère la production des coasters conçus par le joueur.
     /// Un projet est lancé à partir d'un plan (CoasterDesign), souvent pour un contrat.
-    /// Son coût est payé chaque mois pendant la construction ; à la fin, le coaster
+    /// Pour un contrat (bureau d'études), la construction est payée par le client ; sans contrat
+    /// (production sur fonds propres, à venir), son coût est payé chaque mois. À la fin, le coaster
     /// est livré au client via ContractSystem.DeliverContract.
     ///
     /// Mécanique de points (inspirée de Game Dev Tycoon) :
@@ -227,7 +228,8 @@ namespace CoasterInc.Systems
             CoasterStats stats = Evaluate(design, contract);
             if (!stats.isValid) { reason = stats.errors[0]; return false; }
             if (contract != null && !stats.meetsRequirements) { reason = "Le plan ne respecte pas les exigences du client."; return false; }
-            if (contract != null && stats.buildMonths > contract.monthsRemaining) { reason = "La construction finirait après la date limite."; return false; }
+            if (contract != null && contract.ExpectedMonthsLate(stats.buildMonths) > GameConstants.CONTRACT_LATE_MAX_MONTHS)
+            { reason = "La construction finirait plus d'un an après la date limite : le client résilierait le contrat."; return false; }
 
             int generationMonths = 0;
             for (int m = 0; m < stats.buildMonths; m++)
@@ -273,8 +275,10 @@ namespace CoasterInc.Systems
             {
                 CoasterProject p = projects[i];
 
-                // Paiement mensuel de la construction (le découvert est autorisé)
-                float payment = p.monthsDone == p.monthsTotal - 1 ? p.totalCost - p.paidSoFar : p.monthlyCost;
+                // Production sur fonds propres uniquement : paiement mensuel (le découvert est autorisé).
+                // Pour un contrat, le client paie la construction.
+                float payment = p.contractId >= 0 ? 0f
+                              : p.monthsDone == p.monthsTotal - 1 ? p.totalCost - p.paidSoFar : p.monthlyCost;
                 if (payment > 0f)
                 {
                     GameManager.Finance?.RemoveMoney(payment, $"Construction : {p.name}", allowDebt: true);

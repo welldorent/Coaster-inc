@@ -105,7 +105,7 @@ namespace CoasterInc.UI
         private bool bound;
 
         // Durée d'affichage d'un mois joué : les bulles du mois s'envolent pendant ce temps
-        private static float MonthSeconds => GameSettings.MonthStepSeconds;
+        private static float MonthSeconds => GameManager.Instance.MonthSeconds;
         private float lastTickClock = -100f;
         private readonly Dictionary<int, float> shownProgress = new Dictionary<int, float>();
 
@@ -352,8 +352,10 @@ namespace CoasterInc.UI
 
             float dt = Time.unscaledDeltaTime;
             animTime += dt;
-            clock += dt;
-            UpdateProgress(dt);
+            // Horloge de la scène : elle s'arrête avec le temps du jeu (bulles et chantier en pause)
+            float gameDt = GameManager.Instance.IsTimeRunning ? dt : 0f;
+            clock += gameDt;
+            UpdateProgress(gameDt);
 
             SyncViews();
             SpawnDueBubbles();
@@ -626,7 +628,7 @@ namespace CoasterInc.UI
             fill.anchorMax = new Vector2(researching ? Mathf.Clamp01(tm.ResearchProgress) : 0f, 1f);
 
             // Bulles de recherche seulement quand un mois vient d'être joué
-            bool monthRunning = GameManager.Instance.IsAdvancing || clock - lastTickClock < MonthSeconds;
+            bool monthRunning = GameManager.Instance.IsTimeRunning || clock - lastTickClock < MonthSeconds;
             if (!researching || !monthRunning || researchIcon == null) return;
             nextResearchBubble -= dt * 2f;
             if (nextResearchBubble > 0f) return;

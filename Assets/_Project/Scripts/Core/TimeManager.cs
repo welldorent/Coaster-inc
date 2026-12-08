@@ -73,12 +73,6 @@ namespace CoasterInc.Core
         [Tooltip("Le temps est-il en pause ?")]
         [SerializeField] private bool isPaused = false;
 
-        /// <summary>Nombre de secondes réelles nécessaires pour simuler 1 mois de jeu</summary>
-        private float secondsPerGameMonth;
-
-        /// <summary>Accumulateur de temps pour déclencher les ticks mensuels</summary>
-        private float timeAccumulator = 0f;
-
         // Vitesses disponibles
         public static readonly float[] AVAILABLE_SPEEDS = { 1f, 2f, 3f };
 
@@ -127,26 +121,7 @@ namespace CoasterInc.Core
             }
             _instance = this;
 
-            // Calcul : YEAR_DURATION_SECONDS / 12 mois = durée d'un mois en secondes réelles
-            secondsPerGameMonth = GameConstants.YEAR_DURATION_SECONDS / 12f;
-
             lastSeason = CurrentSeason;
-        }
-
-        private void Update()
-        {
-            // Temps manuel : seul GameManager.AdvanceTime fait avancer les mois
-            if (GameConstants.MANUAL_TIME || isPaused) return;
-
-            // Accumuler le temps écoulé (modifié par la vitesse et le Time.timeScale Unity)
-            timeAccumulator += Time.deltaTime * timeSpeed;
-
-            // Quand on a accumulé assez de temps réel pour simuler un mois entier
-            if (timeAccumulator >= secondsPerGameMonth)
-            {
-                timeAccumulator -= secondsPerGameMonth;
-                AdvanceOneMonth();
-            }
         }
 
         // ===================================================================
@@ -163,7 +138,6 @@ namespace CoasterInc.Core
             currentDay   = 1;
             timeSpeed    = 1f;
             isPaused     = false;
-            timeAccumulator = 0f;
             lastSeason   = CurrentSeason;
 
             if (GameConstants.DEBUG_MODE)

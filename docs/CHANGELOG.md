@@ -5,6 +5,20 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.3] - 2026-12-08
+
+Retours d'Arnaud après son premier test dans Unity.
+
+### Modifié
+- **Section 2.1.3 (Appels d'offres)** : plus de budget ni d'avance. Le client paie la construction (plafond de coût), le bureau d'études touche des honoraires à la livraison (+10 % si qualité >= 80 %) ; seules dépenses : frais fixes et recherche
+- **Pénalités de retard par palier** : 1 à 3 mois = 20 % des honoraires retenus ; 4 à 12 mois = 50 % ; plus d'un an = résiliation et indemnité de 25 % des honoraires (comme un abandon)
+- **Section 3.1 (Temps)** : Lecture / Pause et vitesse x2 dans la barre du haut, un mois = 5 s ; départ en pause ; pause automatique sur les événements importants (option)
+- **Section 5.1** : règle « sans défilement » (sous-onglets plutôt que glisser) et boutons compacts
+- **Section 5.2.2 (Atelier)** : sous-onglets Tracé / Éléments / Équipe / Bilan, résumé toujours visible, place prévue pour les réglages débloqués par la recherche
+
+### Ajouté
+- **Section 5.2.1** : détail du calcul de la capitalisation (Journal > Mon entreprise)
+
 ## [1.2] - 2026-12-07
 
 ### Ajouté

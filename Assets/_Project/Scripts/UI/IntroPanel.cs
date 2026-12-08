@@ -54,15 +54,15 @@ namespace CoasterInc.UI
                 new Page
                 {
                     title = "Les contrats", icon = "€", color = UIFactory.TabColors[1],
-                    body = "Des parcs vous proposent des contrats : un type de coaster, une vitesse et une longueur minimales, un budget et une date limite.\n\n" +
-                           $"En acceptant, vous touchez {GameConstants.CONTRACT_ADVANCE_RATE * 100f:F0} % d'avance. Le reste est payé à la livraison, " +
-                           "avec une prime si la qualité est excellente. Attention : un contrat en retard est perdu, avec une pénalité."
+                    body = "Des parcs vous proposent des contrats : un type de coaster, une vitesse et une longueur minimales, une date limite et vos honoraires.\n\n" +
+                           "Vous êtes un bureau d'études : le client paie la construction, vous n'avancez rien. Vos honoraires sont versés à la livraison, " +
+                           $"avec une prime si la qualité est excellente. En retard, une partie est retenue ; après {GameConstants.CONTRACT_LATE_MAX_MONTHS} mois de retard, le client résilie."
                 },
                 new Page
                 {
                     title = "L'Atelier", icon = "PLAN", color = UIFactory.Primary,
                     body = "Dans l'Atelier, dessinez le coaster du client : longueur, vitesse, inversions et options (airtime, thématisation...). " +
-                           "Le coût, le délai et la qualité prévue s'affichent en direct.\n\n" +
+                           "Le coût de construction (plafonné par le client), le délai et la qualité prévue s'affichent en direct.\n\n" +
                            "Choisissez aussi la priorité de votre équipe : <b>Sensations</b>, <b>Équilibré</b> ou <b>Fiabilité</b>."
                 },
                 new Page
@@ -90,7 +90,7 @@ namespace CoasterInc.UI
                 new Page
                 {
                     title = "L'argent", icon = "€", color = UIFactory.Danger,
-                    body = $"Votre bureau coûte {UIFactory.Money(f.OfficeCost)} par mois. Les constructions sont payées mois par mois.\n\n" +
+                    body = $"Votre bureau coûte {UIFactory.Money(f.OfficeCost)} par mois (salaires, loyer) : avec la recherche, ce sont vos seules dépenses.\n\n" +
                            "Si la trésorerie passe sous zéro, la banque vous accorde un découvert, avec des intérêts. " +
                            $"Mais après {GameConstants.BANKRUPTCY_MONTHS_IN_DEBT} mois d'affilée dans le rouge, c'est la faillite !"
                 },
@@ -99,8 +99,8 @@ namespace CoasterInc.UI
                     title = "À vous de jouer !", icon = "GO", color = UIFactory.Success,
                     body = "Pour bien démarrer : acceptez une offre <b>[Facile]</b>, concevez le coaster dans l'Atelier, " +
                            "puis lancez une recherche (la barre de maintien ventrale est un bon début).\n\n" +
-                           "Le temps n'avance que quand vous le décidez : les petits boutons en haut à droite font passer <b>1 mois, 3 mois, 6 mois ou 1 an</b>. " +
-                           "Ils s'arrêtent d'eux-mêmes sur les événements importants ; touchez-les à nouveau pour interrompre. " +
+                           $"Le temps démarre quand vous touchez <b>Lecture</b> en haut à droite : un mois dure {GameConstants.MONTH_SECONDS:0} secondes, <b>x2</b> l'accélère. " +
+                           "Il se met en pause tout seul sur les événements importants (réglable dans les Options). " +
                            "Vous pourrez revoir cette présentation depuis le Journal."
                 }
             };

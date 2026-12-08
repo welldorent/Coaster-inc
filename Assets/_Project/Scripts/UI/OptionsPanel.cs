@@ -7,7 +7,7 @@ using CoasterInc.Core;
 namespace CoasterInc.UI
 {
     /// <summary>
-    /// Fenêtre des options (son, volume, présentation, vitesse de défilement des mois).
+    /// Fenêtre des options (son, volume, présentation, pause automatique du temps).
     /// Accessible depuis l'accueil et pendant la partie. Les réglages sont enregistrés
     /// immédiatement (GameSettings).
     /// </summary>
@@ -75,17 +75,8 @@ namespace CoasterInc.UI
 
             Title("Partie");
             Toggle("Présentation au début", GameSettings.ShowIntro, v => GameSettings.ShowIntro = v);
-
-            RectTransform speed = Row("Défilement des mois");
-            for (int i = 0; i < GameSettings.MONTH_STEP_NAMES.Length; i++)
-            {
-                int index = i;
-                bool selected = GameSettings.MonthStepIndex == i;
-                Button b = UIFactory.CreateButton(speed, GameSettings.MONTH_STEP_NAMES[i], () => { GameSettings.MonthStepIndex = index; Rebuild(); },
-                                                  selected ? UIFactory.Primary : UIFactory.SurfaceAlt, 84f, fontSize: 26f);
-                UIFactory.SetWidth((RectTransform)b.transform, 130f);
-            }
-            Note("Durée d'un mois quand vous faites avancer le temps (bulles et chantier animés).");
+            Toggle("Pause automatique", GameSettings.AutoPause, v => GameSettings.AutoPause = v);
+            Note("Le temps s'arrête tout seul quand un coaster est terminé, une recherche aboutit ou un contrat est perdu.");
         }
 
         // ===================================================================

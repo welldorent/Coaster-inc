@@ -9,8 +9,8 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.2 - Entreprise à double activité (concepteur et exploitant), concurrents réels |
-| **Date** | 07/12/2026 |
+| **Version** | 1.3 - Contrats à honoraires, temps en lecture / pause, Atelier sans défilement |
+| **Date** | 08/12/2026 |
 | **Plateforme** | Mobile (Android/iOS) puis PC |
 | **Moteur** | Unity (C#) |
 | **Genre** | Simulation / Gestion / Tycoon |
@@ -25,6 +25,7 @@
 | 1.0 | 01/02/2026 | Document initial |
 | 1.1 | 01/02/2026 | Ajout système rachat/vente parts de parcs + précision compétition franchises |
 | 1.2 | 07/12/2026 | § 2.0 : concepteur et exploitant cumulables, passage automatique en exploitant, achat d'attraction possible dès le début ; concurrents réels (base historique) |
+| 1.3 | 08/12/2026 | § 2.1.3 : contrats à honoraires (pas de budget), pénalités de retard par palier ; § 3.1 : temps en lecture / pause (5 s par mois, x2) ; § 5.1 et 5.2.2 : pas de défilement, Atelier en sous-onglets ; § 5.2.1 : capitalisation détaillée |
 
 ---
 
@@ -158,7 +159,7 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 
 ### 2.1.3 Sources de Revenus
 
-- **Appels d'offres** : Répondre aux demandes de parcs existants (contrats à budget fixe)
+- **Appels d'offres** : Répondre aux demandes de parcs existants. Le bureau d'études ne paie pas la construction (le client la finance, dans la limite d'un plafond) : il touche des **honoraires** à la livraison, +10 % si la qualité atteint 80 %. Ses seules dépenses sont ses frais fixes (salaires, loyer) et la recherche. **Retard** : 1 à 3 mois = 20 % des honoraires retenus (moitié de la réputation promise) ; 4 à 12 mois = 50 % retenus (aucune réputation) ; plus d'un an = contrat résilié, indemnité de 25 % des honoraires (comme un abandon).
 - **Ventes sur fonds propres** : Concevoir et vendre des attractions à l'initiative du joueur
 - **Fêtes foraines** : Présenter ses créations dans des événements pour générer des revenus directs
 - **Licences et royalties** : Si un parc utilise une de vos attractions avec succès
@@ -241,7 +242,7 @@ Basé sur des données démographiques pré-enregistrées :
 
 ## 3.1 Déroulement Temporel
 
-Le jeu débute en 1950 (5 ans avant Disneyland) et progresse par années.
+Le jeu débute en 1950 (5 ans avant Disneyland) et progresse mois par mois. Le joueur contrôle le temps avec **Lecture / Pause** (barre du haut) : en lecture, un mois dure environ 5 secondes, **x2** double la vitesse. Chaque partie commence en pause ; le temps se met en pause tout seul sur les événements importants (coaster terminé, recherche aboutie, contrat perdu), option désactivable.
 Chaque décennie apporte de nouvelles technologies, tendances et événements historiques.
 
 ## 3.2 Événements Historiques Clés
@@ -335,7 +336,8 @@ Certaines combinaisons sont plus efficaces :
 
 - **ÉPURÉ** : Interfaces minimalistes inspirées de Console Tycoon
 - **INTUITIF** : Chaque écran doit être compréhensible sans tutoriel
-- **MOBILE-FIRST** : Boutons suffisamment grands, gestes tactiles fluides
+- **MOBILE-FIRST** : Boutons compacts (environ 60 px, police 24) mais faciles à toucher, gestes tactiles fluides
+- **SANS DÉFILEMENT** : chaque écran tient en entier ; s'il y a trop d'informations, on les répartit en sous-onglets plutôt que de faire glisser le doigt
 - **INFORMATIONS HIÉRARCHISÉES** : Important en gros, détails accessibles en sous-menus
 - **FEEDBACK VISUEL** : Animations et effets pour valider les actions
 
@@ -345,13 +347,16 @@ Certaines combinaisons sont plus efficaces :
 
 - Résumé financier (trésorerie, revenus mensuels, dépenses)
 - Niveau de réputation et classement mondial
+- Capitalisation (valeur estimée) détaillée dans Journal > Mon entreprise : trésorerie - prêts + chiffre d'affaires des 12 derniers mois x 1,2 (même multiple que les bureaux d'études concurrents) + notoriété (réputation) + brevets valides
 - Notifications (nouveaux contrats, événements, récompenses)
 - Accès rapide : Conception, Recherche, Parcs, Employés, Statistiques
 
 ### 5.2.2 Atelier de Conception
 
 - Sélection du type de coaster
-- Ajout de technologies et éléments via drag & drop
+- Sous-onglets sans défilement : **Tracé** (une ligne compacte par réglage chiffré ; les réglages débloqués par la recherche, comme la hauteur ou les trains, s'y ajoutent), **Éléments** (options de technologies), **Équipe** (priorité Sensations / Équilibré / Fiabilité), **Bilan** (détail chiffré et alertes)
+- Résumé toujours visible sous chaque page : qualité du plan, délai (et retard prévu), coût de construction (plafonné par le client), risque de défauts
+- Ajout de technologies et éléments via drag & drop (plus tard)
 - Aperçu en temps réel des stats client et coûts
 - Indicateur de compatibilité technologies/type
 - Bouton 'Valider conception' ou 'Soumettre à appel d'offre'

@@ -11,15 +11,11 @@ namespace CoasterInc.Core
     {
         private const string PREFIX = "CoasterInc.Settings.";
 
-        /// <summary>Durée d'affichage d'un mois quand le temps avance (Lent, Normal, Rapide), en secondes</summary>
-        public static readonly float[] MONTH_STEP_DURATIONS = { 1.2f, 0.7f, 0.3f };
-        public static readonly string[] MONTH_STEP_NAMES = { "Lent", "Normal", "Rapide" };
-
         private const bool  DEFAULT_MUSIC = true;
         private const bool  DEFAULT_SFX = true;
         private const float DEFAULT_VOLUME = 0.8f;
         private const bool  DEFAULT_SHOW_INTRO = true;
-        private const int   DEFAULT_MONTH_STEP = 1;
+        private const bool  DEFAULT_AUTO_PAUSE = true;
 
         /// <summary>Déclenché à chaque modification d'un réglage</summary>
         public static event Action OnChanged;
@@ -50,15 +46,12 @@ namespace CoasterInc.Core
             set => SetBool("ShowIntro", value);
         }
 
-        /// <summary>Vitesse de défilement des mois : 0 = Lent, 1 = Normal, 2 = Rapide</summary>
-        public static int MonthStepIndex
+        /// <summary>Le temps se met en pause tout seul sur les événements importants (coaster terminé, recherche terminée...)</summary>
+        public static bool AutoPause
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt(PREFIX + "MonthStep", DEFAULT_MONTH_STEP), 0, MONTH_STEP_DURATIONS.Length - 1);
-            set { PlayerPrefs.SetInt(PREFIX + "MonthStep", Mathf.Clamp(value, 0, MONTH_STEP_DURATIONS.Length - 1)); Save(); }
+            get => GetBool("AutoPause", DEFAULT_AUTO_PAUSE);
+            set => SetBool("AutoPause", value);
         }
-
-        /// <summary>Durée d'affichage d'un mois (secondes réelles)</summary>
-        public static float MonthStepSeconds => MONTH_STEP_DURATIONS[MonthStepIndex];
 
         /// <summary>Remet tous les réglages à leur valeur par défaut</summary>
         public static void ResetToDefaults()
@@ -67,7 +60,7 @@ namespace CoasterInc.Core
             PlayerPrefs.SetInt(PREFIX + "Sfx", DEFAULT_SFX ? 1 : 0);
             PlayerPrefs.SetFloat(PREFIX + "Volume", DEFAULT_VOLUME);
             PlayerPrefs.SetInt(PREFIX + "ShowIntro", DEFAULT_SHOW_INTRO ? 1 : 0);
-            PlayerPrefs.SetInt(PREFIX + "MonthStep", DEFAULT_MONTH_STEP);
+            PlayerPrefs.SetInt(PREFIX + "AutoPause", DEFAULT_AUTO_PAUSE ? 1 : 0);
             Save();
         }
 
