@@ -1250,3 +1250,9 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 **À vérifier dans Unity.** L'Atelier s'affiche ; en Production, le fondateur se place avec + et se retire avec - ; un axe sans personne affiche « Bloqué » quand la ligne monte ; les pourcentages s'affichent avec « % ».
 
 **Dette.** Équilibrage : avec le seul fondateur, un projet de difficulté 2 ou plus finit après sa durée théorique (axes bloqués à tour de rôle) ; à ajuster en jouant (`GUIDELINE_*`, délais des contrats).
+
+**Validation (08/12/2026).** Arnaud : « Parfait pour le moment. » `dev/etapes-1-3` fusionnée dans `main`. Pause.
+
+**Demandes pour la suite.**
+1. Après avoir atteint l'objectif sur chaque axe, pouvoir **améliorer encore un tout petit peu** le projet avant de livrer (petit gain de qualité en gardant des salariés dessus, rendements décroissants), en plus de la correction des bugs.
+2. **Améliorer un peu l'interface de l'Atelier.**

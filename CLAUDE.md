@@ -14,7 +14,8 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
 ## Point de reprise (dernière session : 8 décembre 2026)
-- **⚠ VÉRIFICATION À FAIRE PAR ARNAUD** : il a testé dans Unity le 08/12 (Accueil, Recherche, Journal, base de données : OK) et demandé des corrections, faites le même jour (D45 à D49, procédure dans HANDOFF § 12). Les corrections ne sont **pas encore testées** : ne pas fusionner dans `main` avant son retour.
+- **Validé par Arnaud le 08/12** (« parfait pour le moment ») : production à trois axes et fondateur seul. `dev/etapes-1-3` fusionnée dans `main`. Pause demandée.
+- **À faire ensuite (demandes d'Arnaud du 08/12)** : 1) une fois l'objectif atteint sur chaque axe, permettre d'**améliorer encore un tout petit peu** le projet avant la livraison (au-delà de la correction des bugs des finitions : petit gain de qualité en continuant à affecter des salariés, rendements décroissants) ; 2) **améliorer un peu l'interface de l'Atelier**.
 - Session du 08/12 (suite 3) : Atelier vide corrigé (CanvasRenderer manquant), **fondateur seul salarié** au profil moyen, compétences par axe (D51), symbole % réparé. **Pas encore testé dans Unity.**
 - Session du 08/12 (suite 2) : **production à trois axes** (D50, GDD v1.5) qui remplace les bulles de points : Ingénierie & structure, Thématisation & décors, Sécurité & automatisation ; ligne directrice (salariés idéaux) en pointillés et courbe de charge réelle en temps réel ; difficulté technique distincte de la durée théorique ; plan de l'attraction dessiné par paliers de 25 % ; Atelier en sous-onglets Conception / Production. **Pas encore testé dans Unity.**
 - Session du 08/12 (suite) : **livraison décidée par le joueur** (bouton Livrer, mois de finitions qui corrigent les défauts et ajoutent quelques points), boutons **x1 / x2 / x3**, bulles étalées sur tout le mois (D49). Contrats et Atelier en sous-onglets validés par Arnaud.
@@ -23,7 +24,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - Session du 07/12 (suite 9) : **base de données historique** (47 entreprises réelles, 46 parcs, 108 attractions, 18 types, 47 sous-types) et **concurrents réels** dans la Gazette (HANDOFF § 12, D42-D43). Compile, validée hors de Unity, **pas encore testée dans Unity**.
 - **Règle de design (D44, GDD v1.2 § 2.0)** : concepteur et exploitant sont cumulables. Début en bureau d'études ; production sur fonds propres puis vente clé en main ou exploitation ; la première attraction exploitée ouvre automatiquement le mode exploitant (bureau d'études conservé, modèle groupe Mack) ; achat d'une attraction à un concurrent possible dès le début mais très coûteux. Aucun seuil de déblocage.
 - Étapes 1 à 3 de la feuille de route **codées** sur la branche `dev/etapes-1-3` : stabilisation, conception de coaster + livraison de contrat, 5 coasters + 22 technologies + recherche. Compile sans erreur ni avertissement (vérifié avec `dotnet build`), testé par Arnaud le 08/12 (retours traités, à revalider).
-- **À la reprise** : demander à Arnaud le résultat de son test des corrections du 08/12 (procédure dans HANDOFF § 12). Corriger, puis fusionner `dev/etapes-1-3` dans `main` une fois validé.
+- **À la reprise** : créer une nouvelle branche `dev/<sujet>` depuis `main` pour les deux demandes ci-dessus.
 - Ensuite : étape 4 (SaveManager JSON), puis 5 (employés), 6 (vraie UI), 7 (build Android).
 
 ## Emplacements
