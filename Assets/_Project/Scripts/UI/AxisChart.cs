@@ -65,7 +65,7 @@ namespace CoasterInc.UI
             c.previewGuideline = plan.guidelines[(int)axis];
             c.previewMonths = plan.months;
             c.previewPointsPerMonth = plan.pointsPerMonth;
-            c.status.text = $"jusqu'à <b>{Mathf.CeilToInt(ProductionModel.PeakStaff(c.previewGuideline) - 0.01f)}</b> salarié(s)";
+            c.status.text = $"besoin maximal <b>{ProductionModel.PeakStaff(c.previewGuideline):0.0}</b> salarié(s)";
             return c;
         }
 
@@ -118,8 +118,9 @@ namespace CoasterInc.UI
         private void ChangeStaff(int delta)
         {
             if (project == null) return;
-            AxisState s = project.axes[(int)axis];
-            if (GameManager.Coasters.SetStaff(project.id, axis, s.staff + delta)) AudioManager.Play(Sfx.Pop);
+            CoasterManager cm = GameManager.Coasters;
+            bool changed = delta > 0 ? cm.AddStaff(project.id, axis) : cm.RemoveStaff(project.id, axis);
+            if (changed) AudioManager.Play(Sfx.Pop);
         }
 
         private void Update()
@@ -143,7 +144,7 @@ namespace CoasterInc.UI
             // Fenêtre : un mois de passé à gauche, puis jusqu'aux 6 prochains mois théoriques
             float window = Mathf.Min(GameConstants.PLANNING_WINDOW_MONTHS + HISTORY_MONTHS, months);
             float start = Mathf.Clamp(s.progress - HISTORY_MONTHS, 0f, Mathf.Max(0f, months - window));
-            float yMax = ScaleMax(s.guideline, s.staff, s.trace);
+            float yMax = ScaleMax(s.guideline, s.force, s.trace);
 
             graphic.Clear();
             DrawGrid(size, start, window, yMax);
@@ -180,30 +181,32 @@ namespace CoasterInc.UI
             bool done = s.progress >= months;
             float xNow = X(s.progress, start, window, size);
             if (!done) graphic.Line(new Vector2(xNow, BOTTOM_PAD), new Vector2(xNow, size.y - TOP_PAD), 1.5f, NowColor);
-            Vector2 head = P(new Vector2(s.progress, s.staff), start, window, yMax, size);
+            Vector2 head = P(new Vector2(s.progress, s.force), start, window, yMax, size);
             graphic.Disc(head, 7f, Color.white);
             graphic.Disc(head, 4.5f, color);
             graphic.Commit();
 
             // Textes et boutons
             float targetNow = ProductionModel.Target(s.guideline, project.pointsPerMonth, s.progress);
-            staffLabel.text = $"{s.staff} <size=16>sal.</size>";
-            status.text = done ? "<color=#2A9D8F>Terminé</color>" : StatusText(s.staff, targetNow);
-            minus.interactable = s.staff > 0;
+            staffLabel.text = $"{s.StaffCount} <size=16>pers.</size>";
+            status.text = done ? "<color=#2A9D8F>Terminé</color>" : StatusText(s.force, targetNow);
+            minus.interactable = s.StaffCount > 0;
             plus.interactable = GameManager.Coasters.FreeStaff > 0;
             UpdateLabels(size, start, window, yMax);
         }
 
-        private string StatusText(int staff, float target)
+        /// <summary>État de l'axe : charge fournie comparée à la charge requise (en salariés moyens)</summary>
+        private string StatusText(float force, float target)
         {
-            int needed = Mathf.Max(1, Mathf.RoundToInt(target));
-            if (staff == 0) return $"<color=#E63946>À l'arrêt</color> · {needed} requis";
-            float gap = staff - target;
+            string need = $"besoin {target:0.0}";
+            if (ProductionModel.IsStalled(force, target)) return $"<color=#E63946>Bloqué : personne</color> · {need}";
+            if (force <= 0f && target < GameConstants.GUIDELINE_IDLE) return "Rien à faire pour l'instant";
+            float gap = force - target;
             if (Mathf.Abs(gap) <= GameConstants.GUIDELINE_TOLERANCE)
-                return $"<color=#2A9D8F>Aligné</color> · {needed} requis";
+                return $"<color=#2A9D8F>Aligné</color> · {need}";
             if (gap > 0f)
-                return $"<color=#E76F51>Sur-effectif</color> · {needed} requis";
-            float speed = ProductionModel.Speed(staff, target);
+                return $"<color=#E76F51>Sur-effectif</color> · {need}";
+            float speed = ProductionModel.Speed(force, target);
             return $"<color=#E63946>Sous-effectif</color> · vitesse {speed * 100f:F0} %";
         }
 
@@ -233,9 +236,9 @@ namespace CoasterInc.UI
         // Éléments communs
         // ------------------------------------------------------------------
 
-        private static float ScaleMax(List<float> guideline, int staff, List<Vector2> trace)
+        private static float ScaleMax(List<float> guideline, float staff, List<Vector2> trace)
         {
-            float max = Mathf.Max(3f, ProductionModel.PeakStaff(guideline) + GameConstants.GUIDELINE_TOLERANCE, staff);
+            float max = Mathf.Max(2f, ProductionModel.PeakStaff(guideline) + GameConstants.GUIDELINE_TOLERANCE, staff);
             if (trace != null) foreach (Vector2 p in trace) max = Mathf.Max(max, p.y);
             return Mathf.Ceil(max + 0.5f);
         }

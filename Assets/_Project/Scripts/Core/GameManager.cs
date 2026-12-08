@@ -114,6 +114,18 @@ namespace CoasterInc.Core
         // LIFECYCLE UNITY
         // ===================================================================
 
+        /// <summary>
+        /// La culture française de Mono formate les pourcentages (« :P0 ») avec le signe arabe U+066A,
+        /// absent de la police LiberationSans (carré à l'écran) : on impose le « % » ordinaire.
+        /// </summary>
+        private static void FixPercentSymbol()
+        {
+            var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.CurrentCulture.Clone();
+            culture.NumberFormat.PercentSymbol = "%";
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
+        }
+
         private void Awake()
         {
             if (_instance != null && _instance != this)
@@ -125,6 +137,7 @@ namespace CoasterInc.Core
             _instance = this;
             DontDestroyOnLoad(gameObject);
 
+            FixPercentSymbol();
             InitializeManagerReferences();
             WireEvents();
 

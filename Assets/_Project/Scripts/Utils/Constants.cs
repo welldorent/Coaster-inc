@@ -384,19 +384,28 @@ namespace CoasterInc
         // PRODUCTION : TROIS AXES DE TRAVAIL ET LIGNES DIRECTRICES (D50)
         // ===================================================================
 
-        /// <summary>Salariés du bureau d'études à répartir sur les axes des projets (en attendant l'embauche, étape 5)</summary>
-        public const int STARTING_STAFF = 6;
+        /// <summary>
+        /// Compétence du fondateur sur chacun des trois axes (profil moyen). Au départ, il est le seul salarié :
+        /// il passe d'un axe à l'autre selon les besoins. La charge d'un axe = somme des compétences des salariés affectés.
+        /// </summary>
+        public const float FOUNDER_SKILL = 1f;
 
-        /// <summary>Salariés requis (ligne directrice) : plancher et plafond</summary>
-        public const float GUIDELINE_MIN_STAFF = 0.5f;
+        /// <summary>Charge requise au sommet du profil d'un axe : GUIDELINE_PEAK_BASE à difficulté 1, + GUIDELINE_PEAK_PER_DIFFICULTY par niveau</summary>
+        public const float GUIDELINE_PEAK_BASE = 0.9f;
+        public const float GUIDELINE_PEAK_PER_DIFFICULTY = 0.45f;
+
+        /// <summary>Largeur (part du projet) du pic de besoin d'un axe : les axes se chevauchent davantage sur un projet technique</summary>
+        public const float GUIDELINE_WIDTH_BASE = 0.13f;
+        public const float GUIDELINE_WIDTH_PER_DIFFICULTY = 0.03f;
+
+        /// <summary>En dessous de cette charge, l'axe n'a rien à faire (ligne directrice à zéro)</summary>
+        public const float GUIDELINE_IDLE = 0.15f;
+
+        /// <summary>Charge requise maximale sur un axe</summary>
         public const float GUIDELINE_MAX_STAFF = 7f;
 
-        /// <summary>Salariés requis sur un axe au sommet de son profil, à difficulté technique 0 (puis + GUIDELINE_STAFF_PER_DIFFICULTY par niveau)</summary>
-        public const float GUIDELINE_BASE_STAFF = 1.5f;
-        public const float GUIDELINE_STAFF_PER_DIFFICULTY = 0.35f;
-
-        /// <summary>Amplitude des variations de la ligne directrice par niveau de difficulté (salariés, ±)</summary>
-        public const float GUIDELINE_NOISE_PER_DIFFICULTY = 0.22f;
+        /// <summary>Amplitude des variations de la ligne directrice par niveau de difficulté (±)</summary>
+        public const float GUIDELINE_NOISE_PER_DIFFICULTY = 0.12f;
 
         /// <summary>Écart toléré à la ligne directrice (salariés) : dans cette zone, aucun bug et alignement parfait</summary>
         public const float GUIDELINE_TOLERANCE = 0.6f;

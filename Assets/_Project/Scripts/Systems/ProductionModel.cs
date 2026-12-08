@@ -6,21 +6,40 @@ using CoasterInc.Data;
 namespace CoasterInc.Systems
 {
     /// <summary>
+    /// Salarié du bureau d'études. Chacun a une compétence par axe de travail (1 = moyen) ;
+    /// le fondateur, seul salarié au départ, a un profil moyen partout. Les recrues (étape 5)
+    /// auront des profils variés. Un salarié travaille sur un seul axe à la fois et peut en changer à tout moment.
+    /// </summary>
+    [Serializable]
+    public class StaffMember
+    {
+        public int id;
+        public string name;
+        public float[] skills = new float[ProductionModel.AXIS_COUNT];
+        public int projectId = -1;      // -1 = libre
+        public int axis = -1;
+
+        public bool IsFree => projectId < 0;
+    }
+
+    /// <summary>
     /// État d'un axe de travail (Ingénierie et structure, Thématisation et décors, Sécurité et automatisation)
     /// pendant la production d'un projet (D50).
     ///
-    /// - guideline : ligne directrice = salariés requis, un point tous les 1/pointsPerMonth mois théoriques ;
-    /// - staff : salariés affectés par le joueur ;
-    /// - progress : mois théoriques accomplis. Il avance à vitesse normale si l'effectif atteint la ligne
-    ///   directrice, proportionnellement moins vite en sous-effectif (moitié des salariés = moitié de la vitesse),
-    ///   jamais plus vite en sur-effectif ;
-    /// - trace : courbe de charge réelle (mois théorique, salariés) dessinée sur le graphique.
+    /// - guideline : ligne directrice = charge requise (en « salariés moyens »), un point tous les 1/pointsPerMonth mois théoriques ;
+    /// - staffIds / force : salariés affectés par le joueur et charge fournie (somme de leurs compétences sur l'axe) ;
+    /// - progress : mois théoriques accomplis. Il avance à vitesse normale si la charge suit la ligne directrice,
+    ///   moins vite en sous-effectif, jamais plus vite en sur-effectif ;
+    /// - trace : courbe de charge réelle (mois théorique, charge) dessinée sur le graphique.
     /// </summary>
     [Serializable]
     public class AxisState
     {
-        public int staff;
+        public List<int> staffIds = new List<int>();
+        public float force;
         public float progress;
+
+        public int StaffCount => staffIds.Count;
         public List<float> guideline = new List<float>();
         public List<Vector2> trace = new List<Vector2>();
 
@@ -119,7 +138,8 @@ namespace CoasterInc.Systems
             plan.pointsPerMonth = PointsPerMonth(plan.difficulty);
 
             var rng = new System.Random(Seed(design, contract != null ? contract.id : -1));
-            float scale = GameConstants.GUIDELINE_BASE_STAFF + GameConstants.GUIDELINE_STAFF_PER_DIFFICULTY * plan.difficulty;
+            float peak = GameConstants.GUIDELINE_PEAK_BASE + GameConstants.GUIDELINE_PEAK_PER_DIFFICULTY * (plan.difficulty - 1);
+            float width = GameConstants.GUIDELINE_WIDTH_BASE + GameConstants.GUIDELINE_WIDTH_PER_DIFFICULTY * plan.difficulty;
             float noise = GameConstants.GUIDELINE_NOISE_PER_DIFFICULTY * plan.difficulty;
 
             float speedRatio = stats.speedCap > 0f ? Mathf.Clamp01(design.maxSpeed / stats.speedCap) : 0f;
@@ -129,9 +149,9 @@ namespace CoasterInc.Systems
 
             float[] weights =
             {
-                0.9f + 0.4f * speedRatio + 0.3f * lengthRatio,                                       // ingénierie
-                0.5f + (themed ? THEMING_OPTION_WEIGHT : 0f) + OPTION_WEIGHT * design.optionTechIds.Count, // thématisation
-                0.6f + 0.5f * invRatio + 0.3f * speedRatio                                            // sécurité
+                0.9f + 0.3f * speedRatio + 0.2f * lengthRatio,                                        // ingénierie
+                0.6f + (themed ? THEMING_OPTION_WEIGHT : 0f) + OPTION_WEIGHT * design.optionTechIds.Count, // thématisation
+                0.8f + 0.3f * invRatio + 0.2f * speedRatio                                            // sécurité
             };
 
             int count = plan.months * plan.pointsPerMonth + 1;
@@ -142,21 +162,31 @@ namespace CoasterInc.Systems
                 {
                     float u = count > 1 ? (float)i / (count - 1) : 0f;
                     float jitter = ((float)rng.NextDouble() * 2f - 1f) * noise;
-                    float value = scale * weights[a] * Profile(Axes[a], u) + jitter;
-                    points.Add(Mathf.Clamp(value, GameConstants.GUIDELINE_MIN_STAFF, GameConstants.GUIDELINE_MAX_STAFF));
+                    float value = peak * weights[a] * Profile(Axes[a], u, width);
+                    value = value < GameConstants.GUIDELINE_IDLE ? 0f : Mathf.Max(GameConstants.GUIDELINE_IDLE, value + jitter);
+                    points.Add(Mathf.Min(value, GameConstants.GUIDELINE_MAX_STAFF));
                 }
                 plan.guidelines[a] = points;
             }
             return plan;
         }
 
-        /// <summary>Forme du besoin dans le temps : l'ingénierie d'abord, la thématisation au milieu, la sécurité à la fin</summary>
-        private static float Profile(ProductionAxis axis, float u) => axis switch
+        /// <summary>
+        /// Forme du besoin dans le temps (u de 0 à 1) : l'ingénierie d'abord, la thématisation au milieu,
+        /// la sécurité à la fin. Sur un projet simple, les pics se suivent (un seul salarié peut passer
+        /// d'un axe à l'autre) ; sur un projet technique, ils s'élargissent et se chevauchent.
+        /// </summary>
+        private static float Profile(ProductionAxis axis, float u, float width)
         {
-            ProductionAxis.Engineering => 1f - 0.6f * u,
-            ProductionAxis.Theming     => 0.35f + 0.65f * Mathf.Exp(-Mathf.Pow((u - 0.6f) / 0.25f, 2f)),
-            _                          => 0.3f + 0.7f * u
-        };
+            switch (axis)
+            {
+                case ProductionAxis.Engineering: return u <= 0.25f ? 1f : Bell(u, 0.25f, width);
+                case ProductionAxis.Theming:     return Bell(u, 0.55f, width);
+                default:                         return u >= 0.8f ? 1f : Bell(u, 0.8f, width);
+            }
+        }
+
+        private static float Bell(float u, float center, float width) => Mathf.Exp(-Mathf.Pow((u - center) / width, 2f));
 
         /// <summary>Salariés requis au mois théorique « month » (interpolation douce entre les points)</summary>
         public static float Target(List<float> guideline, int pointsPerMonth, float month)
@@ -170,21 +200,33 @@ namespace CoasterInc.Systems
             return Mathf.Lerp(guideline[i], guideline[j], t);
         }
 
-        /// <summary>Vitesse d'avancement (0 à 1) : normale si l'effectif suffit, proportionnelle au déficit sinon</summary>
-        public static float Speed(int staff, float target) =>
-            target <= 0f ? 1f : Mathf.Clamp01(staff / target);
+        /// <summary>L'axe est bloqué : personne dessus alors que la ligne directrice demande du monde (hors tolérance)</summary>
+        public static bool IsStalled(float force, float target) =>
+            force <= 0f && target > GameConstants.GUIDELINE_TOLERANCE;
 
-        /// <summary>Précision (0 à 1) d'un effectif par rapport à la ligne directrice</summary>
-        public static float Accuracy(int staff, float target)
+        /// <summary>
+        /// Vitesse d'avancement (0 à 1) : normale dans la tolérance et en sur-effectif ; en sous-effectif,
+        /// proportionnelle à la charge fournie (tolérance comprise, pour rester continue) ; 0 si l'axe est bloqué.
+        /// </summary>
+        public static float Speed(float force, float target)
         {
-            float gap = Mathf.Abs(staff - target) - GameConstants.GUIDELINE_TOLERANCE;
+            if (IsStalled(force, target)) return 0f;
+            if (target <= 0f || force + GameConstants.GUIDELINE_TOLERANCE >= target) return 1f;
+            return Mathf.Clamp01((force + GameConstants.GUIDELINE_TOLERANCE) / target);
+        }
+
+        /// <summary>Précision (0 à 1) d'une charge par rapport à la ligne directrice</summary>
+        public static float Accuracy(float force, float target)
+        {
+            float gap = Mathf.Abs(force - target) - GameConstants.GUIDELINE_TOLERANCE;
             return gap <= 0f ? 1f : Mathf.Clamp01(1f - gap / Mathf.Max(1f, target));
         }
 
         /// <summary>Bugs générés par mois pour un écart à la ligne directrice (hors tolérance)</summary>
-        public static float BugRate(int staff, float target)
+        public static float BugRate(float force, float target)
         {
-            float diff = staff - target;
+            if (IsStalled(force, target)) return 0f;      // personne ne travaille : pas de bug, seulement du retard
+            float diff = force - target;
             float gap = Mathf.Abs(diff) - GameConstants.GUIDELINE_TOLERANCE;
             if (gap <= 0f) return 0f;
             return gap * (diff > 0f ? GameConstants.BUGS_PER_EXTRA_STAFF_MONTH : GameConstants.BUGS_PER_MISSING_STAFF_MONTH);

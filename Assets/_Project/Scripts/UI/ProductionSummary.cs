@@ -40,7 +40,7 @@ namespace CoasterInc.UI
             CoasterManager cm = GameManager.Coasters;
             string quality = $"{project.EstimatedQuality * 100f:F0} %";
             text.text =
-                $"Salariés libres : <b>{cm.FreeStaff}</b> / {cm.TotalStaff}\n" +
+                $"Salariés libres : <b>{cm.FreeStaff}</b> / {cm.TotalStaff}" + (cm.FreeStaff == 0 ? " <size=16>(- sur un axe pour le libérer)</size>" : "") + "\n" +
                 $"Difficulté <b>{project.difficulty}/{GameConstants.MAX_TECH_DIFFICULTY}</b> · {project.monthsTotal} mois théoriques\n" +
                 $"Écoulés : {project.monthsElapsed} mois · avancement <b>{project.Progress * 100f:F0} %</b>\n" +
                 $"Alignement : <b>{project.Alignment * 100f:F0} %</b> · <color=#E63946>Bugs : <b>{project.defects}</b></color>\n" +

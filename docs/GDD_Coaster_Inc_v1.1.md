@@ -138,7 +138,8 @@ Chaque montagne russe est définie par deux familles de paramètres :
 - Un **plan technique unique** de l'attraction se dessine en place, par calques : 25 % ingénierie et tracés (axe en pointillés), 50 % structure et rails, 75 % décors et thème, 100 % sécurité et automates (gare, freins, capteurs).
 - **Qualité finale** = qualité du plan x (0,6 + 0,4 x alignement moyen) + finitions - 4 % par bug restant. Les technologies de sécurité et de freinage réduisent les bugs (jusqu'à 60 %).
 - **La livraison est décidée par le joueur** (bouton « Livrer ») quand les trois axes sont terminés. En attendant, c'est la phase de **finitions** : les salariés restés sur le projet corrigent les bugs et peaufinent un peu (gain de qualité décroissant). Attendre a un prix : au-delà de l'échéance, les pénalités de retard du § 2.1.3 s'appliquent.
-- Le bureau d'études compte **6 salariés** à répartir entre les projets, en attendant l'embauche (étape 5).
+- Au début, le **fondateur est le seul salarié** (profil moyen : compétence 1 sur chaque axe). Il travaille sur un axe à la fois et passe de l'un à l'autre selon les pointillés ; sur un projet simple, les pics de besoin se suivent (ingénierie, puis décors, puis sécurité). Les recrues (étape 5) auront des compétences différentes selon l'axe ; la charge d'un axe = somme des compétences de ses salariés.
+- Un axe sans personne alors que la ligne demande plus que la tolérance est **bloqué** (ni progrès ni bug) ; quand la ligne est basse, il avance seul.
 
 ### 2.1.2 Arbre de Compétences & Recherche
 

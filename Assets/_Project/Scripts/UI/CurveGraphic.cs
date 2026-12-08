@@ -61,9 +61,10 @@ namespace CoasterInc.UI
                 while (t < len)
                 {
                     float phase = (walked + t) % period;
-                    float step = phase < dash ? Mathf.Min(dash - phase, len - t) : Mathf.Min(period - phase, len - t);
+                    // Pas d'au moins 0,5 px : évite des milliers de micro-tirets dus aux arrondis
+                    float step = Mathf.Min(Mathf.Max(phase < dash ? dash - phase : period - phase, 0.5f), len - t);
                     if (phase < dash) Line(Vector2.Lerp(a, b, t / len), Vector2.Lerp(a, b, (t + step) / len), width, color);
-                    t += Mathf.Max(step, 0.01f);
+                    t += Mathf.Max(step, 0.5f);
                 }
                 walked += len;
             }
@@ -135,6 +136,8 @@ namespace CoasterInc.UI
         {
             RectTransform rt = UIFactory.CreateRect(parent, name);
             UIFactory.Stretch(rt);
+            // Le CanvasRenderer doit exister avant le Graphic (sinon erreur à chaque image et canevas bloqué)
+            if (rt.GetComponent<CanvasRenderer>() == null) rt.gameObject.AddComponent<CanvasRenderer>();
             var g = rt.gameObject.AddComponent<CurveGraphic>();
             g.raycastTarget = false;
             return g;

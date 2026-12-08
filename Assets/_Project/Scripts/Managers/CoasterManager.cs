@@ -57,21 +57,23 @@ namespace CoasterInc.Systems
         public IReadOnlyList<BuiltCoaster> BuiltCoasters => builtCoasters;
         public bool CanStartNewProject => projects.Count < GameConstants.MAX_CONCURRENT_PROJECTS;
 
-        /// <summary>Salariés du bureau d'études (fixe en attendant l'embauche, étape 5)</summary>
-        public int TotalStaff => GameConstants.STARTING_STAFF;
+        [Header("=== SALARIÉS ===")]
+        [SerializeField] private List<StaffMember> staff = new List<StaffMember>();
+        [SerializeField] private int nextStaffId = 1;
 
-        /// <summary>Salariés affectés à un axe d'un projet</summary>
-        public int AssignedStaff
+        /// <summary>Salariés du bureau d'études (le fondateur seul au départ ; embauche à l'étape 5)</summary>
+        public IReadOnlyList<StaffMember> Staff => staff;
+        public int TotalStaff => staff.Count;
+
+        public int FreeStaff
         {
             get
             {
                 int n = 0;
-                foreach (CoasterProject p in projects) n += p.TotalStaff;
+                foreach (StaffMember m in staff) if (m.IsFree) n++;
                 return n;
             }
         }
-
-        public int FreeStaff => Mathf.Max(0, TotalStaff - AssignedStaff);
 
         // ===================================================================
         // ÉVÉNEMENTS
@@ -108,6 +110,12 @@ namespace CoasterInc.Systems
             projects.Clear();
             builtCoasters.Clear();
             nextProjectId = 1;
+
+            // Le fondateur, seul salarié au départ, au profil moyen sur les trois axes
+            staff.Clear();
+            nextStaffId = 1;
+            float s = GameConstants.FOUNDER_SKILL;
+            staff.Add(new StaffMember { id = nextStaffId++, name = "Fondateur", skills = new[] { s, s, s } });
 
             // Un contrat perdu (plus d'un an de retard, abandon) arrête le projet associé
             if (ContractSystem.Instance != null)
@@ -246,21 +254,69 @@ namespace CoasterInc.Systems
         }
 
         /// <summary>
-        /// Change l'effectif d'un axe. Limité par les salariés libres ; un axe terminé n'en accepte plus
-        /// (sauf pendant les finitions, où tous les salariés du projet corrigent les bugs).
+        /// Affecte à un axe le salarié libre le plus compétent sur cet axe (bouton +).
+        /// Pendant les finitions, les salariés restés sur le projet corrigent les bugs.
         /// </summary>
-        public bool SetStaff(int projectId, ProductionAxis axis, int staff)
+        public bool AddStaff(int projectId, ProductionAxis axis)
         {
             CoasterProject p = GetProject(projectId);
             if (p == null) return false;
-            AxisState s = p.axes[(int)axis];
-            int max = s.staff + FreeStaff;
-            int value = Mathf.Clamp(staff, 0, max);
-            if (value == s.staff) return false;
+            int a = (int)axis;
+            StaffMember best = null;
+            foreach (StaffMember m in staff)
+                if (m.IsFree && (best == null || m.skills[a] > best.skills[a])) best = m;
+            if (best == null) return false;
 
-            s.staff = value;
-            AddTracePoint(p, s, force: true);
+            best.projectId = p.id;
+            best.axis = a;
+            p.axes[a].staffIds.Add(best.id);
+            UpdateForce(p, a);
             return true;
+        }
+
+        /// <summary>Retire d'un axe son salarié le moins compétent sur cet axe (bouton -) : il redevient libre</summary>
+        public bool RemoveStaff(int projectId, ProductionAxis axis)
+        {
+            CoasterProject p = GetProject(projectId);
+            if (p == null) return false;
+            int a = (int)axis;
+            StaffMember worst = null;
+            foreach (int id in p.axes[a].staffIds)
+            {
+                StaffMember m = GetStaff(id);
+                if (m != null && (worst == null || m.skills[a] < worst.skills[a])) worst = m;
+            }
+            if (worst == null) return false;
+
+            p.axes[a].staffIds.Remove(worst.id);
+            worst.projectId = -1;
+            worst.axis = -1;
+            UpdateForce(p, a);
+            return true;
+        }
+
+        public StaffMember GetStaff(int id) => staff.Find(m => m.id == id);
+
+        /// <summary>Charge fournie sur un axe = somme des compétences de ses salariés</summary>
+        private void UpdateForce(CoasterProject p, int axis)
+        {
+            AxisState s = p.axes[axis];
+            float force = 0f;
+            foreach (int id in s.staffIds)
+            {
+                StaffMember m = GetStaff(id);
+                if (m != null) force += m.skills[axis];
+            }
+            s.force = force;
+            AddTracePoint(p, s, force: true);
+        }
+
+        /// <summary>Libère tous les salariés d'un projet (livraison, résiliation)</summary>
+        private void ReleaseStaff(CoasterProject p)
+        {
+            foreach (StaffMember m in staff)
+                if (m.projectId == p.id) { m.projectId = -1; m.axis = -1; }
+            foreach (AxisState s in p.axes) { s.staffIds.Clear(); s.force = 0f; }
         }
 
         /// <summary>
@@ -299,15 +355,16 @@ namespace CoasterInc.Systems
             for (int a = 0; a < p.axes.Count; a++)
             {
                 AxisState s = p.axes[a];
-                // Axe terminé, ou personne dessus : il n'avance pas (ni bug ni alignement, seulement du retard)
-                if (s.progress >= p.monthsTotal || s.staff == 0) continue;
+                if (s.progress >= p.monthsTotal) continue;
 
+                // Personne dessus alors qu'il y a du travail : l'axe est bloqué (ni bug ni alignement, seulement du retard)
                 float target = ProductionModel.Target(s.guideline, p.pointsPerMonth, s.progress);
-                s.progress = Mathf.Min(p.monthsTotal, s.progress + dt * ProductionModel.Speed(s.staff, target));
-                s.alignmentSum += ProductionModel.Accuracy(s.staff, target) * dt;
+                if (ProductionModel.IsStalled(s.force, target)) continue;
+                s.progress = Mathf.Min(p.monthsTotal, s.progress + dt * ProductionModel.Speed(s.force, target));
+                s.alignmentSum += ProductionModel.Accuracy(s.force, target) * dt;
                 s.alignmentTime += dt;
 
-                p.bugAccumulator[a] += ProductionModel.BugRate(s.staff, target) * bugFactor * dt;
+                p.bugAccumulator[a] += ProductionModel.BugRate(s.force, target) * bugFactor * dt;
                 while (p.bugAccumulator[a] >= 1f)
                 {
                     p.bugAccumulator[a] -= 1f;
@@ -335,7 +392,7 @@ namespace CoasterInc.Systems
             p.finishingTime += dt;
             p.polish += GameConstants.FINISHING_POLISH_RATE * Mathf.Pow(GameConstants.FINISHING_POLISH_DECAY, p.finishingTime) * dt;
 
-            p.fixAccumulator += p.TotalStaff * GameConstants.BUGS_FIXED_PER_STAFF_MONTH * dt;
+            p.fixAccumulator += p.TotalForce * GameConstants.BUGS_FIXED_PER_STAFF_MONTH * dt;
             while (p.fixAccumulator >= 1f && p.defects > 0)
             {
                 p.fixAccumulator -= 1f;
@@ -350,15 +407,15 @@ namespace CoasterInc.Systems
         private static void AddTracePoint(CoasterProject p, AxisState s, bool force)
         {
             Vector2 last = s.trace.Count > 0 ? s.trace[s.trace.Count - 1] : Vector2.zero;
-            bool staffChanged = !Mathf.Approximately(last.y, s.staff);
+            bool staffChanged = !Mathf.Approximately(last.y, s.force);
             if (staffChanged)
             {
                 if (s.progress > last.x) s.trace.Add(new Vector2(s.progress, last.y));
-                s.trace.Add(new Vector2(s.progress, s.staff));
+                s.trace.Add(new Vector2(s.progress, s.force));
                 return;
             }
             if (force || s.progress - last.x >= TRACE_STEP || (s.progress >= p.monthsTotal && last.x < p.monthsTotal))
-                s.trace.Add(new Vector2(s.progress, s.staff));
+                s.trace.Add(new Vector2(s.progress, s.force));
         }
 
         // ===================================================================
@@ -387,6 +444,7 @@ namespace CoasterInc.Systems
         private void CompleteProject(CoasterProject p, int year)
         {
             projects.Remove(p);
+            ReleaseStaff(p);
 
             // --- Qualité finale ---
             float alignment = p.Alignment;
@@ -441,6 +499,7 @@ namespace CoasterInc.Systems
             CoasterProject p = GetProjectForContract(contract.id);
             if (p == null) return;
             projects.Remove(p);
+            ReleaseStaff(p);
             OnProjectCancelled?.Invoke(p);
         }
 
@@ -471,7 +530,9 @@ namespace CoasterInc.Systems
         {
             projects = new List<CoasterProject>(projects),
             builtCoasters = new List<BuiltCoaster>(builtCoasters),
-            nextProjectId = nextProjectId
+            nextProjectId = nextProjectId,
+            staff = new List<StaffMember>(staff),
+            nextStaffId = nextStaffId
         };
 
         public void LoadFromSaveData(CoasterSaveData data)
@@ -479,6 +540,8 @@ namespace CoasterInc.Systems
             projects = new List<CoasterProject>(data.projects);
             builtCoasters = new List<BuiltCoaster>(data.builtCoasters);
             nextProjectId = data.nextProjectId;
+            staff = new List<StaffMember>(data.staff);
+            nextStaffId = data.nextStaffId;
         }
     }
 
@@ -530,8 +593,19 @@ namespace CoasterInc.Systems
             get
             {
                 int n = 0;
-                foreach (AxisState a in axes) n += a.staff;
+                foreach (AxisState a in axes) n += a.StaffCount;
                 return n;
+            }
+        }
+
+        /// <summary>Charge totale fournie sur le projet (somme des compétences des salariés affectés)</summary>
+        public float TotalForce
+        {
+            get
+            {
+                float f = 0f;
+                foreach (AxisState a in axes) f += a.force;
+                return f;
             }
         }
 
@@ -612,5 +686,7 @@ namespace CoasterInc.Systems
         public List<CoasterProject> projects = new List<CoasterProject>();
         public List<BuiltCoaster> builtCoasters = new List<BuiltCoaster>();
         public int nextProjectId = 1;
+        public List<StaffMember> staff = new List<StaffMember>();
+        public int nextStaffId = 1;
     }
 }

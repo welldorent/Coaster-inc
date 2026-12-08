@@ -760,11 +760,12 @@ namespace CoasterInc.UI
             {
                 if (p.IsReady) continue;
                 int idle = 0;
-                foreach (AxisState a in p.axes) if (a.staff == 0 && a.progress < p.monthsTotal) idle++;
+                foreach (AxisState a in p.axes)
+                    if (a.progress < p.monthsTotal && ProductionModel.IsStalled(a.force, ProductionModel.Target(a.guideline, p.pointsPerMonth, a.progress))) idle++;
                 if (idle == 0) continue;
                 any = true;
                 int projectId = p.id;
-                ActionRow(UIFactory.Danger, $"Équipe à affecter : {p.name}", $"{idle} axe(s) sans salarié : ils n'avancent pas · {cm.FreeStaff} salarié(s) libre(s)",
+                ActionRow(UIFactory.Danger, $"Équipe à affecter : {p.name}", $"{idle} axe(s) bloqué(s) faute de salarié · {cm.FreeStaff} libre(s) sur {cm.TotalStaff}",
                           UIFactory.Danger, "Équipe", UIFactory.TabColors[(int)Tab.Workshop], () => OpenProduction(projectId));
             }
 

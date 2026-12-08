@@ -571,6 +571,7 @@ Ils viennent de la structure cible de février :
 | D48 | **Capitalisation recalculée et expliquée** (corrige D40) : trésorerie - prêts + chiffre d'affaires des 12 derniers mois x 1,2 (même multiple que les bureaux d'études concurrents) + 300 € de 1950 par point de réputation + 3 x coût des brevets valides. Détail ligne par ligne dans Journal > Mon entreprise (`CompetitorManager.GetPlayerValueBreakdown`) — 08/12/2026 | Arnaud voyait 200 000 € de valeur pour 52 300 € en caisse : la réputation (2 000 € par point) pesait environ 100 000 € |
 | D49 | **Livraison décidée par le joueur** (façon Game Dev Tycoon) : à la fin du chantier, le projet passe en phase **Finitions** (`ProjectPhase.Finishing`, `CoasterProject.IsReady`) et l'événement `OnProjectReady` met le temps en pause. Le joueur touche **Livrer** (tableau de bord « À faire » ou carte du contrat) → `CoasterManager.DeliverProject` → qualité finale, inauguration, honoraires. Chaque mois d'attente corrige des défauts (comme les essais) et ajoute des points (`FINISHING_POINTS_SHARE` 4 % des points prévus, puis x `FINISHING_POINTS_DECAY` 0,6 par mois). Le retard se compte désormais au moment de la livraison (`Contract.MonthsLate` = max(0, -mois restants)). Vitesses : **trois boutons x1, x2, x3** (`TIME_SPEEDS`, `GameManager.SetSpeedIndex`) — 08/12/2026 | Demande d'Arnaud : « attendre un peu permet de réparer les bugs et d'aller gratter des points » |
 | D50 | **Production à trois axes** (remplace les points Sensations / Ingénierie, la priorité de l'équipe et le profil idéal de D27-D29 et D49) : chaque projet a une difficulté technique (1 à 5) et une durée théorique ; trois axes (Ingénierie & structure, Thématisation & décors, Sécurité & automatisation) ont chacun une ligne directrice (salariés requis, générée de façon déterministe par `ProductionModel.BuildPlanning`, identique en aperçu et en production). Simulation **continue** (`CoasterManager.Simulate`, appelée à chaque image par `GameManager.UpdateTime`) : vitesse = min(1, effectif / requis), bugs hors tolérance (0,6 salarié), 0 salarié = arrêt. Qualité = plan x (0,6 + 0,4 x alignement) + finitions - bugs. Finitions : les salariés restés dessus corrigent les bugs. 6 salariés fixes (`STARTING_STAFF`) en attendant l'embauche. UI : Atelier > Production (3 graphiques `AxisChart` à gauche, plan `BlueprintView` par paliers de 25 % à droite), page Planning (aperçu), tableau de bord « Équipe à affecter » — 08/12/2026 | Arnaud : « retravailler complètement le système de bulles pour ne pas copier », système de courbes façon oscilloscope |
+| D51 | **Salariés individuels, le fondateur seul au départ** (corrige D50, qui supposait 6 salariés) : `StaffMember` (compétence par axe, 1 = moyen), le fondateur a 1 partout ; + affecte le salarié libre le plus compétent sur l'axe, - retire le moins compétent ; charge d'un axe (`AxisState.force`) = somme des compétences. Lignes directrices en pics successifs (ingénierie, thématisation, sécurité) qui s'élargissent et se chevauchent avec la difficulté (`GUIDELINE_PEAK_*`, `GUIDELINE_WIDTH_*`), à zéro sous `GUIDELINE_IDLE`. Vitesse en sous-effectif = (charge + tolérance) / besoin ; axe **bloqué** si personne et besoin > tolérance — 08/12/2026 | Arnaud : « au début du jeu il n'y a que le personnage initial… il peut travailler sur un axe un mois puis changer pour un autre ; chaque salarié aura des capacités variables selon l'axe » |
 
 ---
 
@@ -1233,3 +1234,19 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 - Équilibrage à faire en jouant : hauteur des lignes (`GUIDELINE_*`), taux de bugs, 6 salariés pour 2 projets simultanés.
 - `CoasterData.idealSensationShare` n'est plus utilisé.
 - Performance des graphiques : maillage recalculé à chaque image (acceptable pour 3 graphiques, à optimiser si besoin).
+
+### Session du 8 décembre 2026 (suite 3) : correctif de l'Atelier et fondateur seul (D51)
+
+**Retour d'Arnaud.** « Rien ne s'affiche dans l'Atelier. » Au départ, seul le fondateur travaille (profil moyen) ; il change d'axe selon les besoins ; les futurs salariés auront des capacités variables selon l'axe.
+
+**Cause du bug** (trouvée dans `Logs/Editor.log`) : `MissingComponentException: There is no 'CanvasRenderer' attached to the "Curves" game object`, 1 429 fois. Le `CurveGraphic` était créé sans `CanvasRenderer` ; l'exception, levée pendant le rendu du canevas, bloquait tout l'affichage. Correctif : `CurveGraphic.Create` ajoute le `CanvasRenderer` avant le Graphic.
+
+**Autres changements.**
+- Modèle des salariés et des lignes directrices : voir D51.
+- Pointillés : pas minimal de 0,5 px (évite une boucle de micro-tirets).
+- Le signe « % » des formats `:P0` sortait en U+066A (carré, 1 845 avertissements TextMeshPro) avec la culture française de Mono : `GameManager.FixPercentSymbol` impose « % ».
+- Compilation : 0 erreur, 0 avertissement.
+
+**À vérifier dans Unity.** L'Atelier s'affiche ; en Production, le fondateur se place avec + et se retire avec - ; un axe sans personne affiche « Bloqué » quand la ligne monte ; les pourcentages s'affichent avec « % ».
+
+**Dette.** Équilibrage : avec le seul fondateur, un projet de difficulté 2 ou plus finit après sa durée théorique (axes bloqués à tour de rôle) ; à ajuster en jouant (`GUIDELINE_*`, délais des contrats).
