@@ -63,16 +63,16 @@ namespace CoasterInc.UI
                     title = "L'Atelier", icon = "PLAN", color = UIFactory.Primary,
                     body = "Dans l'Atelier, dessinez le coaster du client : longueur, vitesse, inversions et options (airtime, thématisation...). " +
                            "Le coût de construction (plafonné par le client), le délai et la qualité prévue s'affichent en direct.\n\n" +
-                           "Choisissez aussi la priorité de votre équipe : <b>Sensations</b>, <b>Équilibré</b> ou <b>Fiabilité</b>."
+                           "La page <b>Planning</b> montre la difficulté technique du projet, sa durée théorique et le nombre de salariés requis mois par mois."
                 },
                 new Page
                 {
-                    title = "Le chantier", icon = "", color = UIFactory.Engineering, showPoints = true,
-                    body = $"Pendant la construction, votre équipe produit des points de <b><color={UIFactory.Hex(UIFactory.Sensation)}>Sensations</color></b> (le frisson) " +
-                           $"et d'<b><color={UIFactory.Hex(UIFactory.Engineering)}>Ingénierie</color></b> (la solidité). " +
-                           $"Des <b><color={UIFactory.Hex(UIFactory.Defect)}>défauts</color></b> apparaissent aussi, surtout sur les plans ambitieux : ils sont corrigés pendant les essais, à la fin du chantier.\n\n" +
-                           "Une fois le chantier fini, c'est vous qui touchez <b>Livrer</b> : attendre un peu permet de corriger les derniers défauts et de gagner quelques points, mais gare au retard !\n\n" +
-                           "Chaque type de coaster a son équilibre idéal entre Sensations et Ingénierie. À vous de le découvrir !"
+                    title = "La production", icon = "", color = UIFactory.Engineering, showPoints = true,
+                    body = "Chaque projet avance sur trois axes : <b>Ingénierie & structure</b>, <b>Thématisation & décors</b> et <b>Sécurité & automatisation</b>. " +
+                           "Sur chaque graphique, les pointillés indiquent le nombre idéal de salariés, qui évolue au fil du projet.\n\n" +
+                           "Avec + et -, suivez cette ligne au plus près : <b>aligné</b>, tout va bien ; <b>trop</b> de monde, des bugs ; " +
+                           $"<b>pas assez</b>, l'axe ralentit et des <b><color={UIFactory.Hex(UIFactory.Defect)}>bugs</color></b> apparaissent.\n\n" +
+                           "Une fois les trois axes terminés, c'est vous qui touchez <b>Livrer</b> : attendre permet de corriger les derniers bugs, mais gare au retard !"
                 },
                 new Page
                 {
@@ -138,9 +138,10 @@ namespace CoasterInc.UI
             h.childAlignment = TextAnchor.MiddleCenter;
             if (page.showPoints)
             {
-                PointIcon(illus, UIFactory.Sensation, "+3", "Sensations");
-                PointIcon(illus, UIFactory.Engineering, "+2", "Ingénierie");
-                PointIcon(illus, UIFactory.Defect, "!", "Défaut");
+                PointIcon(illus, AxisChart.AxisColor(ProductionAxis.Engineering), "3", "Ingénierie");
+                PointIcon(illus, AxisChart.AxisColor(ProductionAxis.Theming), "2", "Décors");
+                PointIcon(illus, AxisChart.AxisColor(ProductionAxis.Safety), "1", "Sécurité");
+                PointIcon(illus, UIFactory.Defect, "!", "Bug");
             }
             else
             {

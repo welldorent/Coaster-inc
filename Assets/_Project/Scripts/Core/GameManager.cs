@@ -199,10 +199,14 @@ namespace CoasterInc.Core
         private void UpdateTime()
         {
             if (!IsTimeRunning) return;
-            monthElapsed += UnityEngine.Time.unscaledDeltaTime * TimeSpeed;
-            if (monthElapsed < GameConstants.MONTH_SECONDS) return;
+            float dt = UnityEngine.Time.unscaledDeltaTime * TimeSpeed;
+            monthElapsed += dt;
 
-            monthElapsed = 0f;
+            // Production en continu (courbes de charge tracées en temps réel)
+            coasterManager.Simulate(dt / GameConstants.MONTH_SECONDS);
+
+            if (monthElapsed < GameConstants.MONTH_SECONDS) return;
+            monthElapsed -= GameConstants.MONTH_SECONDS;
             timeManager.AdvanceMonths(1);
         }
 

@@ -5,6 +5,17 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.5] - 2026-12-08
+
+Demande d'Arnaud : remplacer les bulles de points (trop proches de Game Dev Tycoon) par un système de courbes.
+
+### Modifié
+- **Section 2.1.1 (Production et livraison)** : trois axes de travail (Ingénierie & structure, Thématisation & décors, Sécurité & automatisation) avec ligne directrice (salariés requis) et courbe de charge réelle ; difficulté technique distincte de la durée théorique ; bugs en sur-effectif et en sous-effectif ; plan de l'attraction dessiné par paliers de 25 % ; finitions = correction des bugs
+- **Section 5.2.2 (Atelier)** : sous-onglets Conception / Production ; la page Équipe devient Planning
+
+### Supprimé
+- Points Sensations / Ingénierie, priorité de l'équipe et profil idéal caché des types de coasters
+
 ## [1.4] - 2026-12-08
 
 ### Ajouté

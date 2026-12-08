@@ -7,20 +7,23 @@ using CoasterInc.Data;
 namespace CoasterInc.Systems
 {
     /// <summary>
-    /// Gère la production des coasters conçus par le joueur.
-    /// Un projet est lancé à partir d'un plan (CoasterDesign), souvent pour un contrat.
-    /// Pour un contrat (bureau d'études), la construction est payée par le client ; sans contrat
-    /// (production sur fonds propres, à venir), son coût est payé chaque mois. À la fin, le coaster
-    /// attend que le joueur le livre (DeliverProject) : chaque mois d'attente apporte des finitions
-    /// (défauts corrigés, quelques points), puis il est remis au client via ContractSystem.DeliverContract.
+    /// Gère la production des coasters conçus par le joueur (D50 : trois axes de travail).
     ///
-    /// Mécanique de points (inspirée de Game Dev Tycoon) :
-    /// - chaque mois de chantier produit des points Sensations et Ingénierie
-    ///   (répartis selon la priorité choisie) et des défauts (selon l'ambition du plan) ;
-    /// - les mois d'essais corrigent les défauts ;
-    /// - à la livraison, la qualité dépend des points obtenus, de l'écart au profil
-    ///   idéal du type de coaster (caché jusqu'au premier coaster de ce type)
-    ///   et des défauts restants. Le public donne une note sur 10.
+    /// Un projet est lancé à partir d'un plan (CoasterDesign), le plus souvent pour un contrat.
+    /// Il a une difficulté technique (1 à 5) et une durée théorique (mois), et trois axes de travail :
+    /// Ingénierie et structure, Thématisation et décors, Sécurité et automatisation.
+    /// Chaque axe a sa ligne directrice (salariés requis, qui évolue dans le temps) ; le joueur affecte
+    /// des salariés à chaque axe (+ / -) et doit suivre la ligne au plus près :
+    /// - dans la tolérance : vitesse normale, aucun bug ;
+    /// - au-dessus (sur-effectif) : vitesse normale, quelques bugs (défauts de coordination) ;
+    /// - en dessous (sous-effectif) : vitesse proportionnelle à l'effectif, et des bugs.
+    /// La simulation est continue (Simulate, appelée à chaque image par le GameManager quand le temps tourne).
+    ///
+    /// Quand les trois axes ont fini, le projet est prêt : le joueur décide quand livrer (DeliverProject).
+    /// En attendant, les salariés restés dessus corrigent les bugs et peaufinent un peu (finitions).
+    /// Pour un contrat, la construction est payée par le client ; sans contrat (fonds propres, à venir),
+    /// son coût est payé chaque mois. Qualité finale = qualité du plan x alignement sur le planning
+    /// + finitions - bugs restants.
     /// </summary>
     public class CoasterManager : MonoBehaviour
     {
@@ -38,6 +41,9 @@ namespace CoasterInc.Systems
             }
         }
 
+        /// <summary>Pas minimal (mois théoriques) entre deux points de la courbe réelle</summary>
+        private const float TRACE_STEP = 0.04f;
+
         // ===================================================================
         // ÉTAT
         // ===================================================================
@@ -51,20 +57,37 @@ namespace CoasterInc.Systems
         public IReadOnlyList<BuiltCoaster> BuiltCoasters => builtCoasters;
         public bool CanStartNewProject => projects.Count < GameConstants.MAX_CONCURRENT_PROJECTS;
 
+        /// <summary>Salariés du bureau d'études (fixe en attendant l'embauche, étape 5)</summary>
+        public int TotalStaff => GameConstants.STARTING_STAFF;
+
+        /// <summary>Salariés affectés à un axe d'un projet</summary>
+        public int AssignedStaff
+        {
+            get
+            {
+                int n = 0;
+                foreach (CoasterProject p in projects) n += p.TotalStaff;
+                return n;
+            }
+        }
+
+        public int FreeStaff => Mathf.Max(0, TotalStaff - AssignedStaff);
+
         // ===================================================================
         // ÉVÉNEMENTS
         // ===================================================================
 
         public event Action<CoasterProject> OnProjectStarted;
-        /// <summary>Construction terminée : le coaster attend que le joueur le livre (finitions en attendant)</summary>
+
+        /// <summary>Les trois axes sont terminés : le coaster attend que le joueur le livre (finitions en attendant)</summary>
         public event Action<CoasterProject> OnProjectReady;
 
         /// <summary>Coaster livré (inauguration)</summary>
         public event Action<CoasterProject> OnProjectCompleted;
         public event Action<CoasterProject> OnProjectCancelled;
 
-        /// <summary>Bilan mensuel d'un projet (points gagnés, défauts) — utilisé par l'animation des bulles</summary>
-        public event Action<CoasterProject, ProjectMonthReport> OnProjectMonthReport;
+        /// <summary>Un bug vient d'apparaître (true) ou d'être corrigé (false) sur un axe (-1 = finitions)</summary>
+        public event Action<CoasterProject, int, bool> OnBug;
 
         // ===================================================================
         // LIFECYCLE UNITY
@@ -86,7 +109,7 @@ namespace CoasterInc.Systems
             builtCoasters.Clear();
             nextProjectId = 1;
 
-            // Un contrat échoué (délai dépassé) arrête le projet associé
+            // Un contrat perdu (plus d'un an de retard, abandon) arrête le projet associé
             if (ContractSystem.Instance != null)
             {
                 ContractSystem.Instance.OnContractFailed -= HandleContractFailed;
@@ -119,8 +142,14 @@ namespace CoasterInc.Systems
             return CalculationSystem.Evaluate(design, unlocked, year, contract);
         }
 
+        /// <summary>Planning (difficulté, durée, lignes directrices) d'un plan, identique à celui du projet lancé</summary>
+        public ProductionPlanning PreviewPlanning(CoasterDesign design, Contract contract) =>
+            ProductionModel.BuildPlanning(design, Evaluate(design, contract), contract);
+
         /// <summary>Projet en cours pour un contrat donné (null si aucun)</summary>
         public CoasterProject GetProjectForContract(int contractId) => projects.Find(p => p.contractId == contractId);
+
+        public CoasterProject GetProject(int projectId) => projects.Find(p => p.id == projectId);
 
         /// <summary>Types de coasters que le joueur sait construire</summary>
         public List<CoasterData> GetUnlockedCoasterTypes()
@@ -136,84 +165,28 @@ namespace CoasterInc.Systems
             return list;
         }
 
-        /// <summary>Le joueur connaît le profil idéal d'un type s'il en a déjà livré un</summary>
-        public bool IsProfileKnown(string coasterId) => builtCoasters.Exists(b => b.coasterId == coasterId);
-
-        /// <summary>Description du profil idéal d'un type de coaster</summary>
-        public static string GetProfileName(float idealSensationShare) =>
-            idealSensationShare >= 0.6f ? "plutôt Sensations"
-          : idealSensationShare <= 0.4f ? "plutôt Ingénierie"
-          : "équilibré";
-
-        /// <summary>Nom affiché d'une priorité</summary>
-        public static string GetFocusName(ProjectFocus focus) => focus switch
-        {
-            ProjectFocus.Sensations  => "Sensations",
-            ProjectFocus.Reliability => "Fiabilité",
-            _                        => "Équilibré"
-        };
-
         /// <summary>Nom affiché d'une phase</summary>
         public static string GetPhaseName(ProjectPhase phase) => phase switch
         {
-            ProjectPhase.Design  => "Plans",
-            ProjectPhase.Testing => "Essais",
+            ProjectPhase.Design    => "Plans",
+            ProjectPhase.Testing   => "Essais",
             ProjectPhase.Finishing => "Finitions",
-            _                    => "Chantier"
+            _                      => "Chantier"
         };
 
-        /// <summary>Points Sensations + Ingénierie attendus sur tout le projet</summary>
-        public static float EstimatePoints(CoasterStats stats) =>
-            stats.pleasure * GameConstants.POINTS_PER_PLEASURE + stats.innovation * GameConstants.POINTS_PER_INNOVATION;
-
-        /// <summary>
-        /// Défauts attendus pendant la construction : un plan ambitieux (vitesse proche du
-        /// maximum, beaucoup d'inversions) en produit davantage ; les technologies de sécurité
-        /// et de freinage et la priorité « Fiabilité » en produisent moins.
-        /// </summary>
-        public static float EstimateDefects(CoasterDesign design, CoasterStats stats)
-        {
-            float speedRatio = stats.speedCap > 0f ? Mathf.Clamp01(design.maxSpeed / stats.speedCap) : 0f;
-            float invRatio = stats.inversionCap > 0 ? Mathf.Clamp01((float)design.inversions / stats.inversionCap) : 0f;
-            float ambition = 0.4f + speedRatio * speedRatio + 0.8f * invRatio;
-
-            float reliability = 0f;
-            foreach (string id in stats.appliedTechIds)
-            {
-                TechnologyData t = GameDatabase.GetTechnology(id);
-                if (t == null) continue;
-                if (t.category == TechnologyCategory.Safety || t.category == TechnologyCategory.Braking)
-                    reliability += GameConstants.DEFECT_REDUCTION_PER_SAFETY_TECH;
-                reliability += t.maintenanceReduction;
-            }
-            reliability = Mathf.Min(reliability, GameConstants.MAX_DEFECT_REDUCTION);
-
-            return GameConstants.DEFECTS_BASE_TOTAL * ambition
-                 * GameConstants.FOCUS_DEFECT_MULTIPLIER[(int)design.focus] * (1f - reliability);
-        }
-
-        /// <summary>Le mois d'indice monthIndex (0 = premier) est-il uniquement consacré aux essais ?</summary>
-        private static bool IsTestOnlyMonth(int monthIndex, int monthsTotal)
-        {
-            if (monthsTotal < 3) return false;
-            float mid = (monthIndex + 0.5f) / monthsTotal;
-            return mid >= 1f - GameConstants.TEST_PHASE_SHARE;
-        }
-
-        /// <summary>Phase du mois d'indice monthIndex</summary>
-        public static ProjectPhase GetPhase(int monthIndex, int monthsTotal)
-        {
-            if (monthIndex >= monthsTotal - 1 || IsTestOnlyMonth(monthIndex, monthsTotal)) return ProjectPhase.Testing;
-            float mid = (monthIndex + 0.5f) / monthsTotal;
-            return mid < GameConstants.DESIGN_PHASE_SHARE ? ProjectPhase.Design : ProjectPhase.Construction;
-        }
+        /// <summary>Phase affichée selon l'avancement global</summary>
+        public static ProjectPhase GetPhase(CoasterProject p) =>
+            p.IsReady ? ProjectPhase.Finishing
+          : p.Progress < GameConstants.DESIGN_PHASE_SHARE ? ProjectPhase.Design
+          : p.Progress >= GameConstants.TEST_PHASE_START ? ProjectPhase.Testing
+          : ProjectPhase.Construction;
 
         // ===================================================================
         // ACTIONS DU JOUEUR
         // ===================================================================
 
         /// <summary>
-        /// Lance la production d'un coaster.
+        /// Lance la production d'un coaster (aucun salarié affecté au départ : au joueur de les placer).
         /// </summary>
         /// <param name="design">Plan validé</param>
         /// <param name="contractId">Contrat à livrer (-1 = aucun, réservé aux ventes futures)</param>
@@ -237,10 +210,7 @@ namespace CoasterInc.Systems
             if (contract != null && contract.ExpectedMonthsLate(stats.buildMonths) > GameConstants.CONTRACT_LATE_MAX_MONTHS)
             { reason = "La construction finirait plus d'un an après la date limite : le client résilierait le contrat."; return false; }
 
-            int generationMonths = 0;
-            for (int m = 0; m < stats.buildMonths; m++)
-                if (!IsTestOnlyMonth(m, stats.buildMonths)) generationMonths++;
-
+            ProductionPlanning planning = ProductionModel.BuildPlanning(design, stats, contract);
             var project = new CoasterProject
             {
                 id = nextProjectId++,
@@ -249,26 +219,146 @@ namespace CoasterInc.Systems
                 contractId = contractId,
                 totalCost = stats.cost,
                 monthlyCost = Mathf.Round(stats.cost / stats.buildMonths),
-                monthsTotal = stats.buildMonths,
-                monthsDone = 0,
+                monthsTotal = planning.months,
+                difficulty = planning.difficulty,
+                pointsPerMonth = planning.pointsPerMonth,
                 pleasure = stats.pleasure,
                 innovation = stats.innovation,
                 quality = stats.quality,
                 finalQuality = stats.quality,
-                expectedPoints = EstimatePoints(stats),
-                expectedDefects = EstimateDefects(design, stats),
-                generationMonths = Mathf.Max(1, generationMonths),
-                phase = GetPhase(0, stats.buildMonths),
+                bugReduction = ProductionModel.Reliability(stats.appliedTechIds),
                 appliedTechIds = new List<string>(stats.appliedTechIds)
             };
+            for (int a = 0; a < ProductionModel.AXIS_COUNT; a++)
+            {
+                var axis = new AxisState { guideline = planning.guidelines[a] };
+                axis.trace.Add(Vector2.zero);
+                project.axes.Add(axis);
+            }
+            project.phase = GetPhase(project);
             projects.Add(project);
             OnProjectStarted?.Invoke(project);
-            ProduceMonth(project);              // résultats du premier mois, révélés pendant le mois
 
             if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[CoasterManager] Projet lancé : {project.name} ({project.monthsTotal} mois, {project.totalCost:N0} €, " +
-                          $"{project.expectedPoints:F0} points et {project.expectedDefects:F1} défauts attendus)");
+                Debug.Log($"[CoasterManager] Projet lancé : {project.name} ({project.monthsTotal} mois théoriques, difficulté {project.difficulty}, " +
+                          $"{project.totalCost:N0} €)");
             return true;
+        }
+
+        /// <summary>
+        /// Change l'effectif d'un axe. Limité par les salariés libres ; un axe terminé n'en accepte plus
+        /// (sauf pendant les finitions, où tous les salariés du projet corrigent les bugs).
+        /// </summary>
+        public bool SetStaff(int projectId, ProductionAxis axis, int staff)
+        {
+            CoasterProject p = GetProject(projectId);
+            if (p == null) return false;
+            AxisState s = p.axes[(int)axis];
+            int max = s.staff + FreeStaff;
+            int value = Mathf.Clamp(staff, 0, max);
+            if (value == s.staff) return false;
+
+            s.staff = value;
+            AddTracePoint(p, s, force: true);
+            return true;
+        }
+
+        /// <summary>
+        /// Livraison décidée par le joueur (bouton « Livrer ») : calcul de la qualité finale,
+        /// inauguration, puis remise au client et paiement des honoraires. Les salariés sont libérés.
+        /// </summary>
+        public bool DeliverProject(int projectId, out string reason)
+        {
+            reason = "";
+            CoasterProject p = GetProject(projectId);
+            if (p == null) { reason = "Projet introuvable."; return false; }
+            if (!p.IsReady) { reason = "La production n'est pas terminée."; return false; }
+            CompleteProject(p, GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR);
+            return true;
+        }
+
+        // ===================================================================
+        // SIMULATION CONTINUE (appelée à chaque image quand le temps tourne)
+        // ===================================================================
+
+        /// <summary>Fait avancer tous les projets de dtMonths mois de jeu</summary>
+        public void Simulate(float dtMonths)
+        {
+            if (dtMonths <= 0f) return;
+            for (int i = projects.Count - 1; i >= 0; i--)
+            {
+                CoasterProject p = projects[i];
+                if (p.IsReady) SimulateFinishing(p, dtMonths);
+                else SimulateProduction(p, dtMonths);
+            }
+        }
+
+        private void SimulateProduction(CoasterProject p, float dt)
+        {
+            float bugFactor = 1f - p.bugReduction;
+            for (int a = 0; a < p.axes.Count; a++)
+            {
+                AxisState s = p.axes[a];
+                // Axe terminé, ou personne dessus : il n'avance pas (ni bug ni alignement, seulement du retard)
+                if (s.progress >= p.monthsTotal || s.staff == 0) continue;
+
+                float target = ProductionModel.Target(s.guideline, p.pointsPerMonth, s.progress);
+                s.progress = Mathf.Min(p.monthsTotal, s.progress + dt * ProductionModel.Speed(s.staff, target));
+                s.alignmentSum += ProductionModel.Accuracy(s.staff, target) * dt;
+                s.alignmentTime += dt;
+
+                p.bugAccumulator[a] += ProductionModel.BugRate(s.staff, target) * bugFactor * dt;
+                while (p.bugAccumulator[a] >= 1f)
+                {
+                    p.bugAccumulator[a] -= 1f;
+                    p.defects++;
+                    s.bugMarks.Add(s.progress);
+                    OnBug?.Invoke(p, a, true);
+                }
+                AddTracePoint(p, s, force: false);
+            }
+
+            p.phase = GetPhase(p);
+            if (p.AllAxesDone)
+            {
+                p.ready = true;
+                p.phase = ProjectPhase.Finishing;
+                OnProjectReady?.Invoke(p);
+                if (GameConstants.DEBUG_MODE)
+                    Debug.Log($"[CoasterManager] Production terminée : {p.name} (alignement {p.Alignment:P0}, {p.defects} bug(s))");
+            }
+        }
+
+        /// <summary>Finitions : les salariés restés sur le projet corrigent les bugs ; petit gain de qualité décroissant</summary>
+        private void SimulateFinishing(CoasterProject p, float dt)
+        {
+            p.finishingTime += dt;
+            p.polish += GameConstants.FINISHING_POLISH_RATE * Mathf.Pow(GameConstants.FINISHING_POLISH_DECAY, p.finishingTime) * dt;
+
+            p.fixAccumulator += p.TotalStaff * GameConstants.BUGS_FIXED_PER_STAFF_MONTH * dt;
+            while (p.fixAccumulator >= 1f && p.defects > 0)
+            {
+                p.fixAccumulator -= 1f;
+                p.defects--;
+                p.defectsFixed++;
+                OnBug?.Invoke(p, -1, false);
+            }
+            if (p.defects == 0) p.fixAccumulator = 0f;
+        }
+
+        /// <summary>Ajoute un point à la courbe réelle (palier vertical si l'effectif a changé)</summary>
+        private static void AddTracePoint(CoasterProject p, AxisState s, bool force)
+        {
+            Vector2 last = s.trace.Count > 0 ? s.trace[s.trace.Count - 1] : Vector2.zero;
+            bool staffChanged = !Mathf.Approximately(last.y, s.staff);
+            if (staffChanged)
+            {
+                if (s.progress > last.x) s.trace.Add(new Vector2(s.progress, last.y));
+                s.trace.Add(new Vector2(s.progress, s.staff));
+                return;
+            }
+            if (force || s.progress - last.x >= TRACE_STEP || (s.progress >= p.monthsTotal && last.x < p.monthsTotal))
+                s.trace.Add(new Vector2(s.progress, s.staff));
         }
 
         // ===================================================================
@@ -277,142 +367,36 @@ namespace CoasterInc.Systems
 
         public void OnMonthTick(int year, int month)
         {
-            for (int i = projects.Count - 1; i >= 0; i--)
+            foreach (CoasterProject p in projects)
             {
-                CoasterProject p = projects[i];
-
-                // Coaster terminé, en attente de livraison : un mois de finitions de plus
-                if (p.IsReady)
-                {
-                    p.finishingMonths++;
-                    ProduceFinishingMonth(p);
-                    continue;
-                }
+                p.monthsElapsed++;
 
                 // Production sur fonds propres uniquement : paiement mensuel (le découvert est autorisé).
                 // Pour un contrat, le client paie la construction.
-                float payment = p.contractId >= 0 ? 0f
-                              : p.monthsDone == p.monthsTotal - 1 ? p.totalCost - p.paidSoFar : p.monthlyCost;
-                if (payment > 0f)
-                {
-                    GameManager.Finance?.RemoveMoney(payment, $"Construction : {p.name}", allowDebt: true);
-                    p.paidSoFar += payment;
-                }
-
-                p.monthsDone++;
-                if (p.monthsDone >= p.monthsTotal)
-                {
-                    // Le joueur décide quand livrer (DeliverProject) ; en attendant, finitions
-                    p.phase = ProjectPhase.Finishing;
-                    OnProjectReady?.Invoke(p);
-                }
-                else
-                {
-                    p.phase = GetPhase(p.monthsDone, p.monthsTotal);
-                    ProduceMonth(p);            // résultats du mois qui commence
-                }
+                if (p.contractId >= 0 || p.IsReady || p.paidSoFar >= p.totalCost) continue;
+                float payment = Mathf.Min(p.monthlyCost, p.totalCost - p.paidSoFar);
+                GameManager.Finance?.RemoveMoney(payment, $"Construction : {p.name}", allowDebt: true);
+                p.paidSoFar += payment;
             }
         }
 
-        /// <summary>
-        /// Production d'un mois, calculée au DÉBUT du mois (monthsDone = indice du mois qui commence)
-        /// pour que l'interface puisse l'animer pendant le mois.
-        /// </summary>
-        private void ProduceMonth(CoasterProject p)
-        {
-            var report = new ProjectMonthReport { projectId = p.id, phase = GetPhase(p.monthsDone, p.monthsTotal) };
-            bool isLast = p.monthsDone >= p.monthsTotal - 1;
-
-            if (!IsTestOnlyMonth(p.monthsDone, p.monthsTotal))
-            {
-                float variation = GameConstants.POINTS_MONTHLY_VARIATION;
-                float monthPoints = p.expectedPoints / p.generationMonths * UnityEngine.Random.Range(1f - variation, 1f + variation);
-                float share = GameConstants.FOCUS_SENSATION_SHARE[(int)p.design.focus];
-                report.sensationPoints = Mathf.Max(1, Mathf.RoundToInt(monthPoints * share));
-                report.engineeringPoints = Mathf.Max(1, Mathf.RoundToInt(monthPoints * (1f - share)));
-
-                float defects = p.expectedDefects / p.generationMonths;
-                report.defectsAdded = Mathf.FloorToInt(defects) + (UnityEngine.Random.value < defects - Mathf.Floor(defects) ? 1 : 0);
-            }
-
-            p.sensationPoints += report.sensationPoints;
-            p.engineeringPoints += report.engineeringPoints;
-            p.defects += report.defectsAdded;
-
-            // Essais : correction des défauts (plus rapide avec beaucoup d'Ingénierie)
-            if (isLast || report.phase == ProjectPhase.Testing)
-            {
-                int capacity = GameConstants.DEFECTS_FIXED_PER_TEST_MONTH
-                             + Mathf.RoundToInt(p.EngineeringShare * GameConstants.DEFECTS_FIXED_ENGINEERING_BONUS);
-                report.defectsFixed = Mathf.Min(capacity, p.defects);
-                p.defects -= report.defectsFixed;
-                p.defectsFixed += report.defectsFixed;
-            }
-
-            OnProjectMonthReport?.Invoke(p, report);
-        }
-
-        /// <summary>
-        /// Un mois de finitions écoulé (coaster terminé, pas encore livré) : correction des défauts
-        /// comme pendant les essais, et quelques points de plus, de moins en moins chaque mois.
-        /// </summary>
-        private void ProduceFinishingMonth(CoasterProject p)
-        {
-            var report = new ProjectMonthReport { projectId = p.id, phase = ProjectPhase.Finishing };
-
-            float points = p.expectedPoints * GameConstants.FINISHING_POINTS_SHARE
-                         * Mathf.Pow(GameConstants.FINISHING_POINTS_DECAY, p.finishingMonths - 1);
-            float share = GameConstants.FOCUS_SENSATION_SHARE[(int)p.design.focus];
-            report.sensationPoints = Mathf.RoundToInt(points * share);
-            report.engineeringPoints = Mathf.RoundToInt(points * (1f - share));
-            p.sensationPoints += report.sensationPoints;
-            p.engineeringPoints += report.engineeringPoints;
-
-            int capacity = GameConstants.DEFECTS_FIXED_PER_TEST_MONTH
-                         + Mathf.RoundToInt(p.EngineeringShare * GameConstants.DEFECTS_FIXED_ENGINEERING_BONUS);
-            report.defectsFixed = Mathf.Min(capacity, p.defects);
-            p.defects -= report.defectsFixed;
-            p.defectsFixed += report.defectsFixed;
-
-            OnProjectMonthReport?.Invoke(p, report);
-        }
-
-        /// <summary>
-        /// Livraison décidée par le joueur (bouton « Livrer ») : calcul de la qualité finale,
-        /// inauguration, puis remise au client et paiement des honoraires.
-        /// </summary>
-        public bool DeliverProject(int projectId, out string reason)
-        {
-            reason = "";
-            CoasterProject p = projects.Find(x => x.id == projectId);
-            if (p == null) { reason = "Projet introuvable."; return false; }
-            if (!p.IsReady) { reason = "La construction n'est pas terminée."; return false; }
-            CompleteProject(p, GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR);
-            return true;
-        }
+        // ===================================================================
+        // LIVRAISON
+        // ===================================================================
 
         private void CompleteProject(CoasterProject p, int year)
         {
             projects.Remove(p);
 
             // --- Qualité finale ---
-            CoasterData type = GameDatabase.GetCoaster(p.design.coasterId);
-            float ideal = type != null ? type.idealSensationShare : 0.5f;
-            float totalPoints = p.sensationPoints + p.engineeringPoints;
-            float luck = p.expectedPoints > 0f ? Mathf.Clamp(totalPoints / p.expectedPoints, 0.7f, 1.3f) : 1f;
-            float gap = p.SensationShare - ideal;
-            float mismatch = Mathf.Abs(gap);
+            float alignment = p.Alignment;
+            p.finalQuality = p.EstimatedQuality;
 
-            p.finalQuality = Mathf.Clamp01(p.quality * luck * (1f - mismatch * GameConstants.PROFILE_MISMATCH_PENALTY)
-                                           - p.defects * GameConstants.DEFECT_QUALITY_PENALTY);
-
-            p.feedback = mismatch <= GameConstants.PROFILE_TOLERANCE
-                ? "Équilibre idéal entre sensations et ingénierie pour ce type de coaster !"
-                : gap < 0f
-                    ? "Le public aurait aimé davantage de sensations sur ce type de coaster."
-                    : "Beaucoup d'effets mais pas assez de solidité : misez plus sur l'ingénierie pour ce type.";
+            p.feedback = alignment >= 0.9f ? "Planning suivi à la perfection : le public sent le travail soigné !"
+                       : alignment >= 0.7f ? "Équipe bien dimensionnée la plupart du temps."
+                       : "Le planning a souvent été mal suivi : sous-effectif ou sur-effectif se ressentent.";
             if (p.defects > 0)
-                p.feedback += $" {p.defects} défaut(s) non corrigé(s) à l'ouverture.";
+                p.feedback += $" {p.defects} bug(s) non corrigé(s) à l'ouverture.";
 
             builtCoasters.Add(new BuiltCoaster
             {
@@ -424,8 +408,8 @@ namespace CoasterInc.Systems
                 quality = p.finalQuality,
                 cost = p.totalCost,
                 contractId = p.contractId,
-                sensationPoints = p.sensationPoints,
-                engineeringPoints = p.engineeringPoints,
+                difficulty = p.difficulty,
+                alignment = alignment,
                 defects = p.defects
             });
 
@@ -437,6 +421,7 @@ namespace CoasterInc.Systems
             // Livraison au client
             if (p.contractId >= 0 && ContractSystem.Instance != null)
             {
+                CoasterData type = GameDatabase.GetCoaster(p.design.coasterId);
                 ContractSystem.Instance.DeliverContract(p.contractId, new ContractDelivery
                 {
                     coasterType = type != null ? type.coasterType : CoasterType.Wooden,
@@ -448,8 +433,7 @@ namespace CoasterInc.Systems
             }
 
             if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[CoasterManager] Coaster terminé : {p.name} (qualité {p.finalQuality:P0}, " +
-                          $"{p.sensationPoints} S / {p.engineeringPoints} I, {p.defects} défauts)");
+                Debug.Log($"[CoasterManager] Coaster livré : {p.name} (qualité {p.finalQuality:P0}, alignement {alignment:P0}, {p.defects} bug(s))");
         }
 
         private void HandleContractFailed(Contract contract)
@@ -498,7 +482,7 @@ namespace CoasterInc.Systems
         }
     }
 
-    /// <summary>Coaster en cours de construction</summary>
+    /// <summary>Coaster en production</summary>
     [Serializable]
     public class CoasterProject
     {
@@ -509,23 +493,29 @@ namespace CoasterInc.Systems
         public float totalCost;
         public float monthlyCost;
         public float paidSoFar;
-        public int monthsTotal;
-        public int monthsDone;
         public ProjectPhase phase;
+
+        [Header("Planning")]
+        public int monthsTotal;             // durée théorique (mois)
+        public int difficulty;              // difficulté technique (1 à 5)
+        public int pointsPerMonth;          // points de ligne directrice par mois
+        public int monthsElapsed;           // mois réellement écoulés depuis le lancement
+        public List<AxisState> axes = new List<AxisState>();
 
         [Header("Prévisions du plan")]
         public float pleasure;
         public float innovation;
         public float quality;               // qualité prévue par le plan
-        public float expectedPoints;
-        public float expectedDefects;
-        public int generationMonths;
+        public float bugReduction;          // apportée par les technologies de sécurité
 
         [Header("Production")]
-        public int sensationPoints;
-        public int engineeringPoints;
-        public int defects;                 // défauts restants
+        public int defects;                 // bugs restants
         public int defectsFixed;
+        public float[] bugAccumulator = new float[ProductionModel.AXIS_COUNT];
+        public float fixAccumulator;
+        public bool ready;                  // les trois axes ont fini
+        public float finishingTime;         // mois de finitions écoulés
+        public float polish;                // gain de qualité des finitions
 
         [Header("Résultat")]
         public float finalQuality;          // qualité réelle à la livraison
@@ -533,34 +523,69 @@ namespace CoasterInc.Systems
 
         public List<string> appliedTechIds = new List<string>();
 
-        public int finishingMonths;         // mois de finitions écoulés depuis la fin de la construction
+        public bool IsReady => ready;
 
-        /// <summary>Construction terminée : le joueur peut livrer</summary>
-        public bool IsReady => monthsDone >= monthsTotal;
+        public int TotalStaff
+        {
+            get
+            {
+                int n = 0;
+                foreach (AxisState a in axes) n += a.staff;
+                return n;
+            }
+        }
 
-        public float Progress => monthsTotal > 0 ? Mathf.Clamp01((float)monthsDone / monthsTotal) : 0f;
+        public bool AllAxesDone
+        {
+            get
+            {
+                foreach (AxisState a in axes) if (a.progress < monthsTotal) return false;
+                return axes.Count > 0;
+            }
+        }
 
-        /// <summary>« Chantier 3/8 » ou « Finitions, 2 mois »</summary>
+        /// <summary>Avancement global (moyenne des trois axes), de 0 à 1</summary>
+        public float Progress
+        {
+            get
+            {
+                if (axes.Count == 0 || monthsTotal <= 0) return 0f;
+                float sum = 0f;
+                foreach (AxisState a in axes) sum += a.progress;
+                return Mathf.Clamp01(sum / (axes.Count * monthsTotal));
+            }
+        }
+
+        /// <summary>Alignement moyen des trois axes sur leur ligne directrice (0 à 1)</summary>
+        public float Alignment
+        {
+            get
+            {
+                if (axes.Count == 0) return 1f;
+                float sum = 0f;
+                foreach (AxisState a in axes) sum += a.Alignment;
+                return sum / axes.Count;
+            }
+        }
+
+        /// <summary>Qualité si le coaster était livré maintenant : plan x alignement + finitions - bugs restants</summary>
+        public float EstimatedQuality
+        {
+            get
+            {
+                float floor = GameConstants.ALIGNMENT_QUALITY_FLOOR;
+                return Mathf.Clamp01(quality * (floor + (1f - floor) * Alignment) + polish
+                                     - defects * GameConstants.DEFECT_QUALITY_PENALTY);
+            }
+        }
+
+        /// <summary>Note du public sur 10 (à l'inauguration)</summary>
+        public float PublicScore => Mathf.Clamp(finalQuality * 10f, 0f, 10f);
+
+        /// <summary>« Plans 18 % », « Finitions, 2 mois » ou « Prêt à livrer »</summary>
         public string PhaseLabel => IsReady
-            ? (finishingMonths > 0 ? $"Finitions, {finishingMonths} mois" : "Prêt à livrer")
-            : $"{CoasterManager.GetPhaseName(phase)} {monthsDone + 1}/{monthsTotal}";
-        public int TotalPoints => sensationPoints + engineeringPoints;
-        public float SensationShare => TotalPoints > 0 ? (float)sensationPoints / TotalPoints : 0.5f;
-        public float EngineeringShare => TotalPoints > 0 ? (float)engineeringPoints / TotalPoints : 0.5f;
-
-        /// <summary>Note du public sur 10</summary>
-        public float PublicScore => Mathf.Round(finalQuality * 100f) / 10f;
-    }
-
-    /// <summary>Bilan d'un mois de production (pour l'affichage)</summary>
-    public class ProjectMonthReport
-    {
-        public int projectId;
-        public ProjectPhase phase;
-        public int sensationPoints;
-        public int engineeringPoints;
-        public int defectsAdded;
-        public int defectsFixed;
+            ? (finishingTime >= 1f ? $"Finitions, {Mathf.FloorToInt(finishingTime)} mois" : "Prêt à livrer")
+            : $"{CoasterManager.GetPhaseName(phase)} {Progress * 100f:F0} %";
     }
 
     /// <summary>Coaster terminé (portfolio de l'entreprise)</summary>
@@ -575,8 +600,8 @@ namespace CoasterInc.Systems
         public float quality;
         public float cost;
         public int contractId;
-        public int sensationPoints;
-        public int engineeringPoints;
+        public int difficulty;
+        public float alignment;
         public int defects;
     }
 

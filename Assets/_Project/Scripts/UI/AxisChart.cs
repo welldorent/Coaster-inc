@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using CoasterInc.Core;
+using CoasterInc.Data;
+using CoasterInc.Systems;
+
+namespace CoasterInc.UI
+{
+    // =======================================================================
+    // GRAPHIQUE D'UN AXE DE TRAVAIL (« oscilloscope »)
+    // =======================================================================
+
+    /// <summary>
+    /// Graphique d'un axe : ligne directrice en pointillés (salariés requis) avec sa zone de tolérance,
+    /// et courbe de charge réelle tracée en temps réel de gauche à droite (verte dans la tolérance,
+    /// orange en sur-effectif, rouge en sous-effectif). Abscisse = mois théoriques du projet
+    /// (fenêtre de PLANNING_WINDOW_MONTHS mois qui suit l'avancement), ordonnée = salariés.
+    /// En mode aperçu (Atelier, avant le lancement), seule la ligne directrice des premiers mois est montrée.
+    /// </summary>
+    public class AxisChart : MonoBehaviour
+    {
+        public static readonly Color PlotBackground = new Color32(0x16, 0x2A, 0x3A, 0xFF);
+        private static readonly Color GridColor = new Color(1f, 1f, 1f, 0.08f);
+        private static readonly Color NowColor = new Color(1f, 1f, 1f, 0.45f);
+        private const float LEFT_PAD = 34f;      // place des graduations de salariés
+        private const float BOTTOM_PAD = 24f;    // place des mois
+        private const float TOP_PAD = 10f;
+        private const float HISTORY_MONTHS = 1f;     // passé visible à gauche de la position actuelle
+
+        private CoasterProject project;
+        private ProductionAxis axis;
+        private List<float> previewGuideline;
+        private int previewMonths, previewPointsPerMonth;
+
+        private CurveGraphic graphic;
+        private RectTransform plot;
+        private TextMeshProUGUI status, staffLabel;
+        private Button minus, plus;
+        private readonly List<TextMeshProUGUI> monthLabels = new List<TextMeshProUGUI>();
+        private readonly List<TextMeshProUGUI> staffTicks = new List<TextMeshProUGUI>();
+        private Color color;
+
+        public static Color AxisColor(ProductionAxis axis) => axis switch
+        {
+            ProductionAxis.Engineering => UIFactory.Engineering,
+            ProductionAxis.Theming     => new Color32(0x9B, 0x5D, 0xE5, 0xFF),
+            _                          => new Color32(0x2E, 0xC4, 0xB6, 0xFF)
+        };
+
+        /// <summary>Graphique interactif d'un projet en production (+ / - pour les salariés)</summary>
+        public static AxisChart Create(Transform parent, CoasterProject project, ProductionAxis axis, float height)
+        {
+            AxisChart c = Build(parent, axis, height, interactive: true);
+            c.project = project;
+            return c;
+        }
+
+        /// <summary>Aperçu de la ligne directrice (Atelier) : premiers mois, sans boutons</summary>
+        public static AxisChart CreatePreview(Transform parent, ProductionPlanning plan, ProductionAxis axis, float height)
+        {
+            AxisChart c = Build(parent, axis, height, interactive: false);
+            c.previewGuideline = plan.guidelines[(int)axis];
+            c.previewMonths = plan.months;
+            c.previewPointsPerMonth = plan.pointsPerMonth;
+            c.status.text = $"jusqu'à <b>{Mathf.CeilToInt(ProductionModel.PeakStaff(c.previewGuideline) - 0.01f)}</b> salarié(s)";
+            return c;
+        }
+
+        private static AxisChart Build(Transform parent, ProductionAxis axis, float height, bool interactive)
+        {
+            RectTransform card = UIFactory.CreateCard(parent);
+            var layout = card.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(14, 14, 8, 10);
+            layout.spacing = 6f;
+            UIFactory.SetHeight(card, height);
+
+            AxisChart c = card.gameObject.AddComponent<AxisChart>();
+            c.axis = axis;
+            c.color = AxisColor(axis);
+
+            // En-tête : nom + état à gauche, effectif et boutons à droite
+            float headerHeight = interactive ? 60f : 34f;
+            RectTransform header = UIFactory.CreateRow(card, headerHeight, 8f);
+            header.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            RectTransform texts = UIFactory.CreateRect(header, "Texts");
+            UIFactory.AddVertical(texts.gameObject, 0f, new RectOffset(), fitHeight: false);
+            texts.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            UIFactory.SetWidth(texts, 200f, 1f);
+            TextMeshProUGUI title = UIFactory.CreateText(texts, ProductionModel.AxisName(axis), 22f, c.color, TextAlignmentOptions.MidlineLeft, true);
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            c.status = UIFactory.CreateText(texts, "", 18f, UIFactory.TextMuted, TextAlignmentOptions.MidlineLeft);
+            c.status.textWrappingMode = TextWrappingModes.NoWrap;
+            c.status.overflowMode = TextOverflowModes.Ellipsis;
+
+            if (interactive)
+            {
+                c.staffLabel = UIFactory.CreateText(header, "", 22f, UIFactory.TextMain, TextAlignmentOptions.MidlineRight, true);
+                c.staffLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                UIFactory.SetWidth(c.staffLabel.rectTransform, 96f);
+                c.minus = UIFactory.CreateButton(header, "-", () => c.ChangeStaff(-1), UIFactory.SurfaceAlt, 60f, fontSize: 30f);
+                UIFactory.SetWidth((RectTransform)c.minus.transform, 60f);
+                c.plus = UIFactory.CreateButton(header, "+", () => c.ChangeStaff(1), c.color, 60f, fontSize: 30f);
+                UIFactory.SetWidth((RectTransform)c.plus.transform, 60f);
+            }
+
+            // Zone de tracé
+            c.plot = UIFactory.CreatePanel(card, "Plot", PlotBackground);
+            UISprites.MakeRounded(c.plot.GetComponent<Image>(), 10f);
+            UIFactory.SetHeight(c.plot, Mathf.Max(60f, height - headerHeight - 26f));
+            c.plot.gameObject.AddComponent<RectMask2D>();
+            c.graphic = CurveGraphic.Create(c.plot);
+            return c;
+        }
+
+        private void ChangeStaff(int delta)
+        {
+            if (project == null) return;
+            AxisState s = project.axes[(int)axis];
+            if (GameManager.Coasters.SetStaff(project.id, axis, s.staff + delta)) AudioManager.Play(Sfx.Pop);
+        }
+
+        private void Update()
+        {
+            if (plot == null) return;
+            Vector2 size = plot.rect.size;
+            if (size.x < 10f || size.y < 10f) return;
+
+            if (project != null) RedrawProject(size);
+            else RedrawPreview(size);
+        }
+
+        // ------------------------------------------------------------------
+        // Projet en production
+        // ------------------------------------------------------------------
+
+        private void RedrawProject(Vector2 size)
+        {
+            AxisState s = project.axes[(int)axis];
+            int months = project.monthsTotal;
+            // Fenêtre : un mois de passé à gauche, puis jusqu'aux 6 prochains mois théoriques
+            float window = Mathf.Min(GameConstants.PLANNING_WINDOW_MONTHS + HISTORY_MONTHS, months);
+            float start = Mathf.Clamp(s.progress - HISTORY_MONTHS, 0f, Mathf.Max(0f, months - window));
+            float yMax = ScaleMax(s.guideline, s.staff, s.trace);
+
+            graphic.Clear();
+            DrawGrid(size, start, window, yMax);
+            DrawGuideline(size, s.guideline, project.pointsPerMonth, months, start, window, yMax);
+
+            // Fin du projet
+            if (months <= start + window)
+            {
+                float xEnd = X(months, start, window, size);
+                graphic.Line(new Vector2(xEnd, BOTTOM_PAD), new Vector2(xEnd, size.y - TOP_PAD), 2f, new Color(1f, 1f, 1f, 0.3f));
+            }
+
+            // Courbe réelle, colorée selon l'écart à la ligne directrice
+            for (int i = 1; i < s.trace.Count; i++)
+            {
+                Vector2 a = s.trace[i - 1], b = s.trace[i];
+                if (b.x < start || a.x > start + window) continue;
+                float mid = (a.x + b.x) * 0.5f;
+                float target = ProductionModel.Target(s.guideline, project.pointsPerMonth, mid);
+                Color c = SegmentColor(a.y, target);
+                if (Mathf.Approximately(a.x, b.x)) c = new Color(c.r, c.g, c.b, 0.7f);    // palier (changement d'effectif)
+                graphic.Line(P(a, start, window, yMax, size), P(b, start, window, yMax, size), 4f, c);
+            }
+
+            // Bugs apparus
+            foreach (float m in s.bugMarks)
+            {
+                if (m < start || m > start + window) continue;
+                Vector2 p = new Vector2(X(m, start, window, size), size.y - TOP_PAD - 6f);
+                graphic.Disc(p, 5f, UIFactory.Danger, 8);
+            }
+
+            // Position actuelle
+            bool done = s.progress >= months;
+            float xNow = X(s.progress, start, window, size);
+            if (!done) graphic.Line(new Vector2(xNow, BOTTOM_PAD), new Vector2(xNow, size.y - TOP_PAD), 1.5f, NowColor);
+            Vector2 head = P(new Vector2(s.progress, s.staff), start, window, yMax, size);
+            graphic.Disc(head, 7f, Color.white);
+            graphic.Disc(head, 4.5f, color);
+            graphic.Commit();
+
+            // Textes et boutons
+            float targetNow = ProductionModel.Target(s.guideline, project.pointsPerMonth, s.progress);
+            staffLabel.text = $"{s.staff} <size=16>sal.</size>";
+            status.text = done ? "<color=#2A9D8F>Terminé</color>" : StatusText(s.staff, targetNow);
+            minus.interactable = s.staff > 0;
+            plus.interactable = GameManager.Coasters.FreeStaff > 0;
+            UpdateLabels(size, start, window, yMax);
+        }
+
+        private string StatusText(int staff, float target)
+        {
+            int needed = Mathf.Max(1, Mathf.RoundToInt(target));
+            if (staff == 0) return $"<color=#E63946>À l'arrêt</color> · {needed} requis";
+            float gap = staff - target;
+            if (Mathf.Abs(gap) <= GameConstants.GUIDELINE_TOLERANCE)
+                return $"<color=#2A9D8F>Aligné</color> · {needed} requis";
+            if (gap > 0f)
+                return $"<color=#E76F51>Sur-effectif</color> · {needed} requis";
+            float speed = ProductionModel.Speed(staff, target);
+            return $"<color=#E63946>Sous-effectif</color> · vitesse {speed * 100f:F0} %";
+        }
+
+        private Color SegmentColor(float staff, float target)
+        {
+            float gap = staff - target;
+            if (Mathf.Abs(gap) <= GameConstants.GUIDELINE_TOLERANCE) return color;
+            return gap > 0f ? UIFactory.Warning : UIFactory.Danger;
+        }
+
+        // ------------------------------------------------------------------
+        // Aperçu (Atelier)
+        // ------------------------------------------------------------------
+
+        private void RedrawPreview(Vector2 size)
+        {
+            float window = Mathf.Min(GameConstants.PLANNING_WINDOW_MONTHS, previewMonths);
+            float yMax = ScaleMax(previewGuideline, 0, null);
+            graphic.Clear();
+            DrawGrid(size, 0f, window, yMax);
+            DrawGuideline(size, previewGuideline, previewPointsPerMonth, previewMonths, 0f, window, yMax);
+            graphic.Commit();
+            UpdateLabels(size, 0f, window, yMax);
+        }
+
+        // ------------------------------------------------------------------
+        // Éléments communs
+        // ------------------------------------------------------------------
+
+        private static float ScaleMax(List<float> guideline, int staff, List<Vector2> trace)
+        {
+            float max = Mathf.Max(3f, ProductionModel.PeakStaff(guideline) + GameConstants.GUIDELINE_TOLERANCE, staff);
+            if (trace != null) foreach (Vector2 p in trace) max = Mathf.Max(max, p.y);
+            return Mathf.Ceil(max + 0.5f);
+        }
+
+        private void DrawGrid(Vector2 size, float start, float window, float yMax)
+        {
+            for (int k = Mathf.CeilToInt(start); k <= start + window + 0.001f; k++)
+            {
+                float x = X(k, start, window, size);
+                graphic.Line(new Vector2(x, BOTTOM_PAD), new Vector2(x, size.y - TOP_PAD), 1f, GridColor);
+            }
+            for (int v = 1; v <= yMax; v++)
+            {
+                float y = Y(v, yMax, size);
+                graphic.Line(new Vector2(LEFT_PAD, y), new Vector2(size.x, y), 1f, GridColor);
+            }
+            graphic.Line(new Vector2(LEFT_PAD, BOTTOM_PAD), new Vector2(size.x, BOTTOM_PAD), 1.5f, new Color(1f, 1f, 1f, 0.25f));
+        }
+
+        private void DrawGuideline(Vector2 size, List<float> guideline, int ppm, int months, float start, float window, float yMax)
+        {
+            const float STEP = 0.1f;
+            var line = new List<Vector2>();
+            Vector2 prevLow = Vector2.zero, prevHigh = Vector2.zero;
+            Color band = new Color(color.r, color.g, color.b, 0.13f);
+            float end = Mathf.Min(start + window, months);
+            for (float m = start; m <= end + 0.0001f; m += STEP)
+            {
+                float t = ProductionModel.Target(guideline, ppm, m);
+                float x = X(m, start, window, size);
+                Vector2 low = new Vector2(x, Y(Mathf.Max(0f, t - GameConstants.GUIDELINE_TOLERANCE), yMax, size));
+                Vector2 high = new Vector2(x, Y(t + GameConstants.GUIDELINE_TOLERANCE, yMax, size));
+                if (line.Count > 0) graphic.Fill(prevLow, prevHigh, high, low, band);
+                prevLow = low; prevHigh = high;
+                line.Add(new Vector2(x, Y(t, yMax, size)));
+            }
+            graphic.Dashed(line, 3f, new Color(color.r, color.g, color.b, 0.95f), 9f, 6f);
+        }
+
+        private void UpdateLabels(Vector2 size, float start, float window, float yMax)
+        {
+            // Mois en bas
+            int first = Mathf.CeilToInt(start);
+            int count = 0;
+            for (int k = first; k < start + window - 0.2f; k++, count++)
+            {
+                TextMeshProUGUI t = Label(monthLabels, count);
+                t.text = $"M{k + 1}";
+                Place(t, new Vector2(X(k + 0.5f, start, window, size), BOTTOM_PAD * 0.5f));
+            }
+            for (int i = count; i < monthLabels.Count; i++) monthLabels[i].gameObject.SetActive(false);
+
+            // Salariés à gauche
+            int ticks = 0;
+            int stepValue = yMax > 6f ? 2 : 1;
+            for (int v = 0; v <= yMax; v += stepValue, ticks++)
+            {
+                TextMeshProUGUI t = Label(staffTicks, ticks);
+                t.text = v.ToString();
+                Place(t, new Vector2(LEFT_PAD * 0.5f, Y(v, yMax, size)));
+            }
+            for (int i = ticks; i < staffTicks.Count; i++) staffTicks[i].gameObject.SetActive(false);
+        }
+
+        private TextMeshProUGUI Label(List<TextMeshProUGUI> pool, int index)
+        {
+            while (pool.Count <= index)
+            {
+                TextMeshProUGUI t = UIFactory.CreateText(plot, "", 15f, new Color(1f, 1f, 1f, 0.55f), TextAlignmentOptions.Center);
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+                t.raycastTarget = false;
+                t.rectTransform.anchorMin = t.rectTransform.anchorMax = Vector2.zero;
+                t.rectTransform.sizeDelta = new Vector2(44f, 20f);
+                pool.Add(t);
+            }
+            pool[index].gameObject.SetActive(true);
+            return pool[index];
+        }
+
+        private static void Place(TextMeshProUGUI t, Vector2 pos) => t.rectTransform.anchoredPosition = pos;
+
+        private static float X(float month, float start, float window, Vector2 size) =>
+            LEFT_PAD + (month - start) / Mathf.Max(0.01f, window) * (size.x - LEFT_PAD - 6f);
+
+        private static float Y(float staff, float yMax, Vector2 size) =>
+            BOTTOM_PAD + staff / Mathf.Max(0.01f, yMax) * (size.y - BOTTOM_PAD - TOP_PAD);
+
+        private static Vector2 P(Vector2 point, float start, float window, float yMax, Vector2 size) =>
+            new Vector2(X(point.x, start, window, size), Y(point.y, yMax, size));
+    }
+}

@@ -9,7 +9,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.4 - Livraison décidée par le joueur (finitions), vitesses x1 / x2 / x3 |
+| **Version** | 1.5 - Production à trois axes (courbes de charge et lignes directrices), plan de l'attraction par paliers |
 | **Date** | 08/12/2026 |
 | **Plateforme** | Mobile (Android/iOS) puis PC |
 | **Moteur** | Unity (C#) |
@@ -125,10 +125,20 @@ Chaque montagne russe est définie par deux familles de paramètres :
 - Longueur totale du circuit
 - Système de freinage
 
-#### CHANTIER ET LIVRAISON
+#### PRODUCTION ET LIVRAISON (trois axes, D50)
 
-- Pendant le chantier (plans, construction, essais), l'équipe produit chaque mois des points Sensations et Ingénierie et des défauts ; les bulles apparaissent étalées sur tout le mois (début, milieu, fin).
-- **La livraison est décidée par le joueur** (bouton « Livrer »), comme la sortie d'un jeu dans Game Dev Tycoon. Une fois la construction terminée, chaque mois d'attente est un mois de **finitions** : les défauts restants sont corrigés et quelques points s'ajoutent (4 % des points prévus le premier mois, puis 60 % du mois précédent). Attendre a un prix : au-delà de l'échéance, les pénalités de retard du § 2.1.3 s'appliquent.
+- Chaque projet a une **difficulté technique** (1 à 5 : vitesse proche du maximum, inversions, options, exigence du client) et une **durée théorique** (mois de travail si l'équipe est bien dimensionnée). Ce sont deux choses distinctes : un petit projet peut être très technique.
+- La production avance sur **trois axes indépendants** : **Ingénierie & structure**, **Thématisation & décors**, **Sécurité & automatisation**. Chaque axe a sa **ligne directrice** : le nombre idéal de salariés au fil du projet (l'ingénierie pèse au début, la thématisation au milieu, la sécurité à la fin). Plus le projet est technique, plus la ligne est haute et plus elle bouge en cours de mois (1 point par mois à difficulté 1-2, jusqu'à 4 points par mois à difficulté 5).
+- Le joueur affecte ses salariés (+ / -) sur chaque axe. Règles, axe par axe :
+  - **aligné** (écart de 0,6 salarié au plus) : vitesse normale, aucun bug ;
+  - **au-dessus** (sur-effectif) : vitesse normale (pas d'accélération), quelques bugs de coordination ;
+  - **en dessous** (sous-effectif) : vitesse proportionnelle (moitié des salariés = moitié de la vitesse), et des bugs ;
+  - **personne** : l'axe est à l'arrêt (ni bug ni progrès, seulement du retard).
+- Chaque axe a son graphique façon oscilloscope : abscisse = mois théoriques (un mois passé et jusqu'aux 6 suivants), ordonnée = salariés. La ligne directrice est en pointillés avec sa zone de tolérance ; la **courbe de charge réelle** se trace en temps réel de gauche à droite (sa hauteur = l'effectif ; avec moins de salariés que prévu, elle n'atteint pas la distance d'un mois en un mois). L'aperçu des 6 premiers mois est visible dans l'Atelier avant le lancement.
+- Un **plan technique unique** de l'attraction se dessine en place, par calques : 25 % ingénierie et tracés (axe en pointillés), 50 % structure et rails, 75 % décors et thème, 100 % sécurité et automates (gare, freins, capteurs).
+- **Qualité finale** = qualité du plan x (0,6 + 0,4 x alignement moyen) + finitions - 4 % par bug restant. Les technologies de sécurité et de freinage réduisent les bugs (jusqu'à 60 %).
+- **La livraison est décidée par le joueur** (bouton « Livrer ») quand les trois axes sont terminés. En attendant, c'est la phase de **finitions** : les salariés restés sur le projet corrigent les bugs et peaufinent un peu (gain de qualité décroissant). Attendre a un prix : au-delà de l'échéance, les pénalités de retard du § 2.1.3 s'appliquent.
+- Le bureau d'études compte **6 salariés** à répartir entre les projets, en attendant l'embauche (étape 5).
 
 ### 2.1.2 Arbre de Compétences & Recherche
 
@@ -360,7 +370,8 @@ Certaines combinaisons sont plus efficaces :
 ### 5.2.2 Atelier de Conception
 
 - Sélection du type de coaster
-- Sous-onglets sans défilement : **Tracé** (une ligne compacte par réglage chiffré ; les réglages débloqués par la recherche, comme la hauteur ou les trains, s'y ajoutent), **Éléments** (options de technologies), **Équipe** (priorité Sensations / Équilibré / Fiabilité), **Bilan** (détail chiffré et alertes)
+- Sous-onglets sans défilement : **Tracé** (une ligne compacte par réglage chiffré ; les réglages débloqués par la recherche, comme la hauteur ou les trains, s'y ajoutent), **Éléments** (options de technologies), **Planning** (difficulté technique, durée théorique, aperçu des salariés requis sur les 6 premiers mois), **Bilan** (détail chiffré et alertes)
+- Sous-onglet **Production** (à côté de Conception) : à gauche, les trois graphiques des axes avec leurs boutons - / + ; à droite, le plan de l'attraction qui se dessine par paliers, l'état du projet (salariés libres, alignement, bugs, qualité estimée) et le bouton Livrer
 - Résumé toujours visible sous chaque page : qualité du plan, délai (et retard prévu), coût de construction (plafonné par le client), risque de défauts
 - Ajout de technologies et éléments via drag & drop (plus tard)
 - Aperçu en temps réel des stats client et coûts

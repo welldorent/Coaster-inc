@@ -11,8 +11,8 @@ namespace CoasterInc.UI
     /// <summary>
     /// Petite mise en scène animée du bureau d'études (esprit Game Dev Tycoon) :
     /// le fondateur travaille à sa table à dessin, une bulle au-dessus de lui montre
-    /// les projets en cours, et des bulles de points (Sensations, Ingénierie, défauts)
-    /// s'envolent vers les compteurs pendant la construction. Par la fenêtre, on voit
+    /// les projets en cours (avancement, salariés, bugs), et une pastille rouge s'envole
+    /// à chaque bug apparu (D50). Par la fenêtre, on voit
     /// le chantier : le circuit se construit au fil des mois, puis un wagon le parcourt.
     ///
     /// Tout est dessiné en code avec des formes simples (UISprites). Ce composant ne
@@ -27,8 +27,7 @@ namespace CoasterInc.UI
         private const int TRACK_SEGMENTS = 30;
         private const float TRACK_THICKNESS = 7f;
         private const float BUBBLE_SIZE = 58f;
-        private const float BUBBLE_WINDOW = 0.95f;        // part du mois pendant laquelle les bulles apparaissent
-        private const int MAX_BUBBLES_PER_KIND = 8;       // bulles d'une même couleur par mois
+
         private const float RESEARCH_BUBBLE_MIN = 0.55f;  // intervalle entre bulles de recherche (s, à vitesse 1)
         private const float RESEARCH_BUBBLE_MAX = 1.0f;
         private const float CART_SPEED = 0.16f;           // tours de circuit par seconde
@@ -78,23 +77,11 @@ namespace CoasterInc.UI
         private class ProjectView
         {
             public int id;
-            public TextMeshProUGUI phase, sens, eng, def;
-            public RectTransform sensIcon, engIcon, defIcon, progressFill;
-            public int shownSens, shownEng, shownDef;
-        }
-
-        private enum BubbleKind { Sensation, Engineering, Defect, Fix }
-
-        private class PendingBubble
-        {
-            public float time;
-            public int projectId;
-            public BubbleKind kind;
-            public int value;
+            public TextMeshProUGUI phase, staff, def;
+            public RectTransform defIcon, progressFill;
         }
 
         private readonly List<ProjectView> views = new List<ProjectView>();
-        private readonly List<PendingBubble> pending = new List<PendingBubble>();
         private RectTransform researchIcon;
         private TextMeshProUGUI researchLabel;
         private string viewSignature = "";
@@ -105,10 +92,8 @@ namespace CoasterInc.UI
         private float cartPosition;
         private bool bound;
 
-        // Durée d'affichage d'un mois joué : les bulles du mois s'envolent pendant ce temps
         private static float MonthSeconds => GameManager.Instance.MonthSeconds;
         private float lastTickClock = -100f;
-        private readonly Dictionary<int, float> shownProgress = new Dictionary<int, float>();
 
         // ===================================================================
         // CONSTRUCTION
@@ -257,7 +242,7 @@ namespace CoasterInc.UI
         {
             if (bound) return;
             bound = true;
-            GameManager.Coasters.OnProjectMonthReport += HandleReport;
+            GameManager.Coasters.OnBug += HandleBug;
             GameManager.Instance.OnMonthProcessed += HandleMonth;
         }
 
@@ -265,89 +250,46 @@ namespace CoasterInc.UI
         {
             if (!bound) return;
             bound = false;
-            if (GameManager.Coasters != null) GameManager.Coasters.OnProjectMonthReport -= HandleReport;
+            if (GameManager.Coasters != null) GameManager.Coasters.OnBug -= HandleBug;
             if (GameManager.Instance != null) GameManager.Instance.OnMonthProcessed -= HandleMonth;
         }
 
         /// <summary>Remet la scène à zéro (nouvelle partie)</summary>
         public void ResetScene()
         {
-            pending.Clear();
             views.Clear();
             viewSignature = "#";
-            shownProgress.Clear();
             if (fx != null)
                 for (int i = fx.childCount - 1; i >= 0; i--) Destroy(fx.GetChild(i).gameObject);
         }
 
         private void HandleMonth(int year, int month) => lastTickClock = clock;
 
-        /// <summary>Retour sur l'onglet Bureau : les bulles en retard sont appliquées sans animation</summary>
-        private void OnEnable()
+        /// <summary>Un bug apparaît (pastille rouge « ! ») ou est corrigé pendant les finitions (« OK »)</summary>
+        private void HandleBug(CoasterProject project, int axis, bool added)
         {
-            var ids = new HashSet<int>();
-            foreach (PendingBubble b in pending) if (b.time <= clock) ids.Add(b.projectId);
-            foreach (int id in ids) FlushPending(id);
-        }
+            if (!isActiveAndEnabled || fx == null) return;
+            ProjectView v = views.Find(x => x.id == project.id);
+            if (v == null) return;
 
-        /// <summary>Planifie les bulles du mois qui commence pour un projet</summary>
-        private void HandleReport(CoasterProject project, ProjectMonthReport report)
-        {
-            FlushPending(project.id);
-
-            float window = MonthSeconds * BUBBLE_WINDOW;
-            Schedule(project.id, BubbleKind.Sensation, report.sensationPoints, window, 0.02f, 1f);
-            Schedule(project.id, BubbleKind.Engineering, report.engineeringPoints, window, 0.02f, 1f);
-            for (int i = 0; i < report.defectsAdded; i++)
-                Add(project.id, BubbleKind.Defect, 1, window * Random.Range(0.1f, 0.8f));
-            for (int i = 0; i < report.defectsFixed; i++)
-                Add(project.id, BubbleKind.Fix, 1, window * Random.Range(0.75f, 1f));
-
-            // Scène masquée (autre onglet ouvert) : pas d'animation, les compteurs sont mis à jour directement
-            if (!isActiveAndEnabled) FlushPending(project.id);
-        }
-
-        /// <summary>
-        /// Répartit les points du mois en plusieurs bulles étalées sur tout le mois
-        /// (une part du mois par bulle, avec un décalage aléatoire) : début, milieu et fin de mois.
-        /// </summary>
-        private void Schedule(int projectId, BubbleKind kind, int points, float window, float from, float to)
-        {
-            if (points <= 0) return;
-            int count = Mathf.Clamp(Mathf.CeilToInt(points / 3f), 1, MAX_BUBBLES_PER_KIND);
-            int baseValue = points / count, remainder = points % count;
-            for (int i = 0; i < count; i++)
+            if (!added)
             {
-                float slot = (i + Random.Range(0.15f, 0.85f)) / count;
-                Add(projectId, kind, baseValue + (i < remainder ? 1 : 0), window * Mathf.Lerp(from, to, slot));
+                UIEffects.Pulse(v.defIcon, 0.4f);
+                RectTransform ok = MakeBubble(UIFactory.Success, "OK", 44f);
+                ok.position = v.defIcon.position;
+                UIEffects.FloatUp(ok, 70f, 1.1f);
+                return;
             }
-        }
 
-        private void Add(int projectId, BubbleKind kind, int value, float delay) =>
-            pending.Add(new PendingBubble { projectId = projectId, kind = kind, value = value, time = clock + delay });
-
-        /// <summary>Applique immédiatement les bulles en attente d'un projet (nouveau mois)</summary>
-        private void FlushPending(int projectId)
-        {
-            ProjectView v = views.Find(x => x.id == projectId);
-            for (int i = pending.Count - 1; i >= 0; i--)
+            RectTransform bubble = MakeBubble(UIFactory.Defect, "!", BUBBLE_SIZE);
+            float scale = root.lossyScale.x;
+            bubble.position = head.position + new Vector3(Random.Range(-60f, 60f), Random.Range(30f, 70f), 0f) * scale;
+            RectTransform target = v.defIcon;
+            UIEffects.FlyTo(bubble, target, () =>
             {
-                PendingBubble b = pending[i];
-                if (b.projectId != projectId) continue;
-                if (v != null) Apply(v, b.kind, b.value);
-                pending.RemoveAt(i);
-            }
-        }
-
-        private static void Apply(ProjectView v, BubbleKind kind, int value)
-        {
-            switch (kind)
-            {
-                case BubbleKind.Sensation:   v.shownSens += value; break;
-                case BubbleKind.Engineering: v.shownEng += value; break;
-                case BubbleKind.Defect:      v.shownDef += value; break;
-                case BubbleKind.Fix:         v.shownDef = Mathf.Max(0, v.shownDef - value); break;
-            }
+                UIEffects.Pulse(target, 0.45f);
+                AudioManager.Play(Sfx.Pop);
+            });
         }
 
         // ===================================================================
@@ -360,13 +302,11 @@ namespace CoasterInc.UI
 
             float dt = Time.unscaledDeltaTime;
             animTime += dt;
-            // Horloge de la scène : elle s'arrête avec le temps du jeu (bulles et chantier en pause)
+            // Horloge de la scène : elle s'arrête avec le temps du jeu
             float gameDt = GameManager.Instance.IsTimeRunning ? dt : 0f;
             clock += gameDt;
-            UpdateProgress(gameDt);
 
             SyncViews();
-            SpawnDueBubbles();
             UpdateRoom();
             UpdatePanel();
             UpdateResearch(dt);
@@ -414,10 +354,6 @@ namespace CoasterInc.UI
             if (signature == viewSignature) return;
             viewSignature = signature;
 
-            // Bulles en attente de projets disparus
-            pending.RemoveAll(b => !ContainsProject(projects, b.projectId));
-
-            var old = new List<ProjectView>(views);
             views.Clear();
             for (int i = panelContent.childCount - 1; i >= 0; i--) Destroy(panelContent.GetChild(i).gameObject);
 
@@ -429,11 +365,7 @@ namespace CoasterInc.UI
                 UIFactory.SetHeight(idle.rectTransform, 120f);
             }
 
-            foreach (CoasterProject p in projects)
-            {
-                ProjectView previous = old.Find(v => v.id == p.id);
-                views.Add(BuildProjectRow(p, previous));
-            }
+            foreach (CoasterProject p in projects) views.Add(BuildProjectRow(p));
 
             // Ligne de recherche
             RectTransform row = UIFactory.CreateRow(panelContent, 30f, 8f);
@@ -445,13 +377,7 @@ namespace CoasterInc.UI
             UIFactory.SetWidth(researchLabel.rectTransform, 300f, 1f);
         }
 
-        private static bool ContainsProject(IReadOnlyList<CoasterProject> list, int id)
-        {
-            foreach (CoasterProject p in list) if (p.id == id) return true;
-            return false;
-        }
-
-        private ProjectView BuildProjectRow(CoasterProject p, ProjectView previous)
+        private ProjectView BuildProjectRow(CoasterProject p)
         {
             var v = new ProjectView { id = p.id };
 
@@ -468,39 +394,15 @@ namespace CoasterInc.UI
             // Ligne 2 : barre de progression
             v.progressFill = UIFactory.CreateProgressBarImage(panelContent, p.Progress, UIFactory.Success, 12f);
 
-            // Ligne 3 : compteurs
+            // Ligne 3 : salariés affectés et bugs
             RectTransform line3 = UIFactory.CreateRow(panelContent, 28f, 14f);
             line3.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            v.sens = Counter(line3, UIFactory.Sensation, out v.sensIcon);
-            v.eng  = Counter(line3, UIFactory.Engineering, out v.engIcon);
-            v.def  = Counter(line3, UIFactory.Defect, out v.defIcon);
-
-            if (previous != null)
-            {
-                v.shownSens = previous.shownSens; v.shownEng = previous.shownEng; v.shownDef = previous.shownDef;
-            }
-            else
-            {
-                // Valeurs déjà révélées = total moins les bulles encore en attente
-                v.shownSens = p.sensationPoints; v.shownEng = p.engineeringPoints; v.shownDef = p.defects;
-                foreach (PendingBubble b in pending)
-                {
-                    if (b.projectId != p.id) continue;
-                    if (b.kind == BubbleKind.Sensation) v.shownSens -= b.value;
-                    else if (b.kind == BubbleKind.Engineering) v.shownEng -= b.value;
-                    else if (b.kind == BubbleKind.Defect) v.shownDef -= b.value;
-                    else v.shownDef += b.value;
-                }
-                v.shownSens = Mathf.Max(0, v.shownSens); v.shownEng = Mathf.Max(0, v.shownEng); v.shownDef = Mathf.Max(0, v.shownDef);
-            }
+            v.staff = UIFactory.CreateText(line3, "", 20f, UIFactory.TextMuted, TextAlignmentOptions.MidlineLeft);
+            v.staff.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.SetWidth(v.staff.rectTransform, 170f);
+            v.def = UIFactory.CreateCounter(line3, UIFactory.Defect, "0", out v.defIcon, 24f);
+            v.def.fontSize = 22f;
             return v;
-        }
-
-        private static TextMeshProUGUI Counter(Transform parent, Color color, out RectTransform icon)
-        {
-            TextMeshProUGUI t = UIFactory.CreateCounter(parent, color, "0", out icon, 24f);
-            t.fontSize = 22f;
-            return t;
         }
 
         private void UpdatePanel()
@@ -509,18 +411,16 @@ namespace CoasterInc.UI
             {
                 CoasterProject p = FindProject(v.id);
                 if (p == null) continue;
-                v.sens.text = v.shownSens.ToString();
-                v.eng.text = v.shownEng.ToString();
-                v.def.text = v.shownDef.ToString();
+                v.def.text = p.defects.ToString();
+                int staff = p.TotalStaff;
+                v.staff.text = staff > 0 ? $"{staff} salarié(s)" : "<color=#E63946>Personne dessus</color>";
 
                 ProjectPhase phase = p.phase;
                 Color phaseColor = phase == ProjectPhase.Design ? UIFactory.Research
                                  : phase == ProjectPhase.Testing ? UIFactory.Success
                                  : phase == ProjectPhase.Finishing ? UIFactory.Gold : UIFactory.Sensation;
                 v.phase.text = $"<color={UIFactory.Hex(phaseColor)}>{p.PhaseLabel}</color>";
-
-                float progress = SmoothProgress(p);
-                v.progressFill.anchorMax = new Vector2(progress, 1f);
+                v.progressFill.anchorMax = new Vector2(p.Progress, 1f);
             }
 
             TechnologyManager tm = GameManager.Technologies;
@@ -530,77 +430,10 @@ namespace CoasterInc.UI
                     : "Aucune recherche en cours";
         }
 
-        /// <summary>Progression affichée : rejoint en douceur la progression réelle après chaque mois joué</summary>
-        private float SmoothProgress(CoasterProject p) => shownProgress.TryGetValue(p.id, out float v) ? v : p.Progress;
-
-        private void UpdateProgress(float dt)
-        {
-            var alive = new HashSet<int>();
-            foreach (CoasterProject p in GameManager.Coasters.Projects)
-            {
-                alive.Add(p.id);
-                float current = shownProgress.TryGetValue(p.id, out float v) ? v : 0f;
-                shownProgress[p.id] = Mathf.MoveTowards(current, p.Progress, dt / (MonthSeconds * Mathf.Max(1, p.monthsTotal)));
-            }
-            var dead = new List<int>();
-            foreach (int id in shownProgress.Keys) if (!alive.Contains(id)) dead.Add(id);
-            foreach (int id in dead) shownProgress.Remove(id);
-        }
-
         private static CoasterProject FindProject(int id)
         {
             foreach (CoasterProject p in GameManager.Coasters.Projects) if (p.id == id) return p;
             return null;
-        }
-
-        // ---------------------------------------------------------------
-        // Bulles de points
-        // ---------------------------------------------------------------
-
-        private void SpawnDueBubbles()
-        {
-            for (int i = pending.Count - 1; i >= 0; i--)
-            {
-                PendingBubble b = pending[i];
-                if (b.time > clock) continue;
-                pending.RemoveAt(i);
-
-                ProjectView v = views.Find(x => x.id == b.projectId);
-                if (v == null) continue;
-                SpawnBubble(v, b);
-            }
-        }
-
-        private void SpawnBubble(ProjectView v, PendingBubble b)
-        {
-            if (b.kind == BubbleKind.Fix)
-            {
-                // Défaut corrigé : le compteur baisse et une pastille « OK » s'envole
-                Apply(v, b.kind, b.value);
-                UIEffects.Pulse(v.defIcon, 0.4f);
-                RectTransform ok = MakeBubble(UIFactory.Success, "OK", 44f);
-                ok.position = v.defIcon.position;
-                UIEffects.FloatUp(ok, 70f, 1.1f);
-                return;
-            }
-
-            Color color; string label; RectTransform target;
-            switch (b.kind)
-            {
-                case BubbleKind.Sensation:   color = UIFactory.Sensation;   label = $"+{b.value}"; target = v.sensIcon; break;
-                case BubbleKind.Engineering: color = UIFactory.Engineering; label = $"+{b.value}"; target = v.engIcon;  break;
-                default:                     color = UIFactory.Defect;      label = "!";           target = v.defIcon;  break;
-            }
-
-            RectTransform bubble = MakeBubble(color, label, BUBBLE_SIZE);
-            float scale = root.lossyScale.x;
-            bubble.position = head.position + new Vector3(Random.Range(-60f, 60f), Random.Range(30f, 70f), 0f) * scale;
-            UIEffects.FlyTo(bubble, target, () =>
-            {
-                Apply(v, b.kind, b.value);
-                UIEffects.Pulse(target, 0.45f);
-                AudioManager.Play(Sfx.Pop);
-            });
         }
 
         private RectTransform MakeBubble(Color color, string label, float size)
@@ -684,7 +517,7 @@ namespace CoasterInc.UI
 
             string coasterId = project != null ? project.design.coasterId : last?.coasterId;
             bool wooden = coasterId == null || coasterId == "wooden";
-            float visible = project != null ? SmoothProgress(project) : last != null ? 1f : 0f;
+            float visible = project != null ? project.Progress : last != null ? 1f : 0f;
 
             Color trackColor = wooden ? WoodDark : Steel;
             Color supportColor = wooden ? Wood : Support;

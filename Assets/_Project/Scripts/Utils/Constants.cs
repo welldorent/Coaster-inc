@@ -381,57 +381,61 @@ namespace CoasterInc
         public static readonly float[] TIME_SPEEDS = { 1f, 2f, 3f };
 
         // ===================================================================
-        // CONSTRUCTION : POINTS ET DÉFAUTS (inspiré de Game Dev Tycoon)
+        // PRODUCTION : TROIS AXES DE TRAVAIL ET LIGNES DIRECTRICES (D50)
         // ===================================================================
 
-        /// <summary>Points attendus pour tout le projet = plaisir × ce facteur + innovation × POINTS_PER_INNOVATION</summary>
-        public const float POINTS_PER_PLEASURE = 1.5f;
-        public const float POINTS_PER_INNOVATION = 0.5f;
+        /// <summary>Salariés du bureau d'études à répartir sur les axes des projets (en attendant l'embauche, étape 5)</summary>
+        public const int STARTING_STAFF = 6;
 
-        /// <summary>Variation aléatoire des points produits chaque mois (±)</summary>
-        public const float POINTS_MONTHLY_VARIATION = 0.25f;
+        /// <summary>Salariés requis (ligne directrice) : plancher et plafond</summary>
+        public const float GUIDELINE_MIN_STAFF = 0.5f;
+        public const float GUIDELINE_MAX_STAFF = 7f;
 
-        /// <summary>Part des points en Sensations selon la priorité (Sensations, Équilibré, Fiabilité)</summary>
-        public static readonly float[] FOCUS_SENSATION_SHARE = { 0.7f, 0.5f, 0.3f };
+        /// <summary>Salariés requis sur un axe au sommet de son profil, à difficulté technique 0 (puis + GUIDELINE_STAFF_PER_DIFFICULTY par niveau)</summary>
+        public const float GUIDELINE_BASE_STAFF = 1.5f;
+        public const float GUIDELINE_STAFF_PER_DIFFICULTY = 0.35f;
 
-        /// <summary>Multiplicateur de défauts selon la priorité (Sensations, Équilibré, Fiabilité)</summary>
-        public static readonly float[] FOCUS_DEFECT_MULTIPLIER = { 1.5f, 1f, 0.6f };
+        /// <summary>Amplitude des variations de la ligne directrice par niveau de difficulté (salariés, ±)</summary>
+        public const float GUIDELINE_NOISE_PER_DIFFICULTY = 0.22f;
 
-        /// <summary>Défauts attendus sur un projet « moyen » (avant ambition et fiabilité)</summary>
-        public const float DEFECTS_BASE_TOTAL = 4f;
+        /// <summary>Écart toléré à la ligne directrice (salariés) : dans cette zone, aucun bug et alignement parfait</summary>
+        public const float GUIDELINE_TOLERANCE = 0.6f;
 
-        /// <summary>Réduction de défauts par technologie de sécurité ou de freinage appliquée</summary>
+        /// <summary>Niveaux de difficulté technique d'un projet (1 = simple, 5 = très technique)</summary>
+        public const int MAX_TECH_DIFFICULTY = 5;
+
+        /// <summary>Mois théoriques affichés d'un coup sur les graphiques (abscisse)</summary>
+        public const int PLANNING_WINDOW_MONTHS = 6;
+
+        /// <summary>Bugs générés par mois et par salarié en trop au-delà de la tolérance (sur-effectif : défauts de coordination)</summary>
+        public const float BUGS_PER_EXTRA_STAFF_MONTH = 0.5f;
+
+        /// <summary>Bugs générés par mois et par salarié manquant au-delà de la tolérance (sous-effectif)</summary>
+        public const float BUGS_PER_MISSING_STAFF_MONTH = 0.8f;
+
+        /// <summary>Réduction des bugs par technologie de sécurité ou de freinage appliquée</summary>
         public const float DEFECT_REDUCTION_PER_SAFETY_TECH = 0.1f;
 
-        /// <summary>Réduction maximale des défauts apportée par les technologies</summary>
+        /// <summary>Réduction maximale des bugs apportée par les technologies</summary>
         public const float MAX_DEFECT_REDUCTION = 0.6f;
 
-        /// <summary>Défauts corrigés par mois d'essais (avant bonus d'ingénierie)</summary>
-        public const int DEFECTS_FIXED_PER_TEST_MONTH = 2;
+        /// <summary>Finitions (projet terminé, pas encore livré) : bugs corrigés par mois et par salarié resté sur le projet</summary>
+        public const float BUGS_FIXED_PER_STAFF_MONTH = 0.8f;
 
-        /// <summary>Défauts corrigés en plus par mois d'essais, à 100 % d'Ingénierie</summary>
-        public const int DEFECTS_FIXED_ENGINEERING_BONUS = 3;
+        /// <summary>Finitions : gain de qualité le premier mois, puis x FINISHING_POLISH_DECAY chaque mois</summary>
+        public const float FINISHING_POLISH_RATE = 0.02f;
+        public const float FINISHING_POLISH_DECAY = 0.6f;
 
-        /// <summary>Finitions (coaster terminé mais pas encore livré) : part des points prévus gagnée le premier mois</summary>
-        public const float FINISHING_POINTS_SHARE = 0.04f;
+        /// <summary>Qualité finale = qualité du plan x (ALIGNMENT_QUALITY_FLOOR + (1 - plancher) x alignement) + finitions - bugs</summary>
+        public const float ALIGNMENT_QUALITY_FLOOR = 0.6f;
 
-        /// <summary>Finitions : chaque mois supplémentaire rapporte cette fraction des points du mois précédent</summary>
-        public const float FINISHING_POINTS_DECAY = 0.6f;
-
-        /// <summary>Perte de qualité par défaut restant à la livraison</summary>
+        /// <summary>Perte de qualité par bug restant à la livraison</summary>
         public const float DEFECT_QUALITY_PENALTY = 0.04f;
 
-        /// <summary>Perte de qualité par point d'écart au profil idéal (0,2 d'écart = -10 %)</summary>
-        public const float PROFILE_MISMATCH_PENALTY = 0.5f;
-
-        /// <summary>Écart au profil idéal toléré sans commentaire du public</summary>
-        public const float PROFILE_TOLERANCE = 0.1f;
-
-        /// <summary>Part finale de la construction consacrée aux essais (projets de 3 mois et plus)</summary>
-        public const float TEST_PHASE_SHARE = 0.34f;
-
-        /// <summary>Part initiale de la construction consacrée aux plans</summary>
+        /// <summary>Phases affichées selon l'avancement : Plans jusqu'à cette part, Essais à partir de TEST_PHASE_START</summary>
         public const float DESIGN_PHASE_SHARE = 0.25f;
+        public const float TEST_PHASE_START = 0.8f;
+
 
         // ===================================================================
         // UI & FEEDBACK

@@ -570,6 +570,7 @@ Ils viennent de la structure cible de février :
 | D47 | **Aucun défilement** : chaque écran tient en entier, l'excès d'informations va dans des **sous-onglets**. Atelier : Tracé / Éléments / Équipe / Bilan, avec résumé (qualité, délai, coût, défauts) et boutons toujours visibles ; un réglage = une ligne compacte (`ParamRow`), pour ajouter facilement ceux que débloquera la recherche. Contrats : Mes contrats / Offres (5 offres au maximum) — 08/12/2026 | Arnaud : « que tout s'affiche à l'écran, plusieurs écrans plutôt que glisser » ; boutons de réglage trop gros |
 | D48 | **Capitalisation recalculée et expliquée** (corrige D40) : trésorerie - prêts + chiffre d'affaires des 12 derniers mois x 1,2 (même multiple que les bureaux d'études concurrents) + 300 € de 1950 par point de réputation + 3 x coût des brevets valides. Détail ligne par ligne dans Journal > Mon entreprise (`CompetitorManager.GetPlayerValueBreakdown`) — 08/12/2026 | Arnaud voyait 200 000 € de valeur pour 52 300 € en caisse : la réputation (2 000 € par point) pesait environ 100 000 € |
 | D49 | **Livraison décidée par le joueur** (façon Game Dev Tycoon) : à la fin du chantier, le projet passe en phase **Finitions** (`ProjectPhase.Finishing`, `CoasterProject.IsReady`) et l'événement `OnProjectReady` met le temps en pause. Le joueur touche **Livrer** (tableau de bord « À faire » ou carte du contrat) → `CoasterManager.DeliverProject` → qualité finale, inauguration, honoraires. Chaque mois d'attente corrige des défauts (comme les essais) et ajoute des points (`FINISHING_POINTS_SHARE` 4 % des points prévus, puis x `FINISHING_POINTS_DECAY` 0,6 par mois). Le retard se compte désormais au moment de la livraison (`Contract.MonthsLate` = max(0, -mois restants)). Vitesses : **trois boutons x1, x2, x3** (`TIME_SPEEDS`, `GameManager.SetSpeedIndex`) — 08/12/2026 | Demande d'Arnaud : « attendre un peu permet de réparer les bugs et d'aller gratter des points » |
+| D50 | **Production à trois axes** (remplace les points Sensations / Ingénierie, la priorité de l'équipe et le profil idéal de D27-D29 et D49) : chaque projet a une difficulté technique (1 à 5) et une durée théorique ; trois axes (Ingénierie & structure, Thématisation & décors, Sécurité & automatisation) ont chacun une ligne directrice (salariés requis, générée de façon déterministe par `ProductionModel.BuildPlanning`, identique en aperçu et en production). Simulation **continue** (`CoasterManager.Simulate`, appelée à chaque image par `GameManager.UpdateTime`) : vitesse = min(1, effectif / requis), bugs hors tolérance (0,6 salarié), 0 salarié = arrêt. Qualité = plan x (0,6 + 0,4 x alignement) + finitions - bugs. Finitions : les salariés restés dessus corrigent les bugs. 6 salariés fixes (`STARTING_STAFF`) en attendant l'embauche. UI : Atelier > Production (3 graphiques `AxisChart` à gauche, plan `BlueprintView` par paliers de 25 % à droite), page Planning (aperçu), tableau de bord « Équipe à affecter » — 08/12/2026 | Arnaud : « retravailler complètement le système de bulles pour ne pas copier », système de courbes façon oscilloscope |
 
 ---
 
@@ -1198,3 +1199,37 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 2. À la fin du chantier : pause automatique, message « prêt à livrer », bouton **Livrer** dans le Bureau et dans Mes contrats ; le chantier affiche « Finitions, N mois ».
 3. Attendre un ou deux mois : défauts corrigés, quelques points de plus ; après l'échéance, le retard s'affiche et la pénalité s'applique à la livraison.
 4. Les boutons x1, x2, x3 : celui choisi est doré.
+
+### Session du 8 décembre 2026 (suite) : production à trois axes (D50)
+
+**Demande d'Arnaud.** Remplacer les bulles de points (trop proches de Game Dev Tycoon) par des courbes : trois axes de travail, une ligne directrice (salariés idéaux) par axe, une courbe de charge réelle tracée en temps réel, un plan unique de l'attraction qui se dessine par paliers.
+
+**Architecture.**
+- Modèle (`Systems/ProductionModel.cs`, C# sans état) :
+  - `AxisState` : salariés, progression (mois théoriques), ligne directrice (points), courbe réelle (`trace`), marques de bugs, alignement cumulé ;
+  - `ProductionPlanning` : difficulté, durée, points par mois, trois lignes directrices ;
+  - `BuildPlanning` : graine déterministe (contrat + plan), profils dans le temps (ingénierie au début, thématisation au milieu, sécurité à la fin), poids selon le plan, bruit proportionnel à la difficulté ;
+  - `Target` (interpolation cosinus), `Speed`, `Accuracy`, `BugRate`, `Reliability`.
+- Simulation (`CoasterManager.Simulate(dtMois)`) appelée à chaque image quand le temps tourne ; le tick mensuel reste pour les finances et les contrats.
+- `CoasterProject` : `difficulty`, `pointsPerMonth`, `monthsElapsed`, `axes`, `defects` (bugs), `polish`, `ready`, `Alignment`, `EstimatedQuality`. `SetStaff` limite au nombre de salariés libres.
+- UI (`UI/CurveGraphic.cs`, `AxisChart.cs`, `BlueprintView.cs`, `ProductionSummary.cs`) :
+  - `CurveGraphic` (MaskableGraphic, traits, pointillés et disques dans un seul maillage) ;
+  - `AxisChart` (graphique d'un axe, redessiné à chaque image, mode aperçu) ;
+  - `BlueprintView` (plan vu de dessus, spline fermée, 4 calques) ;
+  - `ProductionSummary` (état et bouton Livrer).
+- Atelier : sous-onglets **Conception** / **Production (n)** ; la page Équipe devient **Planning** ; lancer une construction ouvre la Production.
+- Bureau : la bulle de la scène affiche salariés et bugs, une pastille rouge par bug ; tableau de bord « Équipe à affecter » ; carte Chantiers avec bouton Équipe.
+- Supprimés : `ProjectFocus`, `OnProjectMonthReport`, points Sensations / Ingénierie, profil idéal, constantes `POINTS_*`, `FOCUS_*`, `DEFECTS_*`, `FINISHING_POINTS_*`, `PROFILE_*`.
+- Compilation : 0 erreur, 0 avertissement.
+
+**À vérifier dans Unity.**
+1. Atelier > Conception > Planning : difficulté, durée et trois aperçus en pointillés.
+2. Lancer la construction : l'écran Production s'ouvre, tout tient sans défilement (3 graphiques à gauche, plan à droite).
+3. En lecture, avec des salariés sur un axe, la courbe se trace de gauche à droite ; verte (couleur de l'axe) si alignée, orange au-dessus, rouge en dessous ; points rouges = bugs.
+4. Le plan se complète : pointillés, puis rails et loopings, puis décors, puis gare, freins et capteurs.
+5. Fin des trois axes : pause automatique, bouton Livrer ; les salariés restés corrigent les bugs.
+
+**Dette.**
+- Équilibrage à faire en jouant : hauteur des lignes (`GUIDELINE_*`), taux de bugs, 6 salariés pour 2 projets simultanés.
+- `CoasterData.idealSensationShare` n'est plus utilisé.
+- Performance des graphiques : maillage recalculé à chaque image (acceptable pour 3 graphiques, à optimiser si besoin).

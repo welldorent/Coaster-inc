@@ -330,14 +330,6 @@ namespace CoasterInc
         Extreme = 1 << 8            // Sensations extrêmes (256)
     }
 
-    /// <summary>Priorité donnée à l'équipe pendant la construction (choisie dans l'Atelier)</summary>
-    public enum ProjectFocus
-    {
-        Sensations,     // plus de points Sensations, plus de défauts
-        Balanced,       // équilibré
-        Reliability     // plus de points Ingénierie, moins de défauts
-    }
-
     /// <summary>Phase d'un projet de construction</summary>
     public enum ProjectPhase
     {
@@ -345,5 +337,13 @@ namespace CoasterInc
         Construction,   // chantier
         Testing,        // essais et réglages : les défauts sont corrigés
         Finishing       // construction terminée, en attente de livraison : finitions (défauts corrigés, quelques points)
+    }
+
+    /// <summary>Axe de travail d'un projet : chacun a sa ligne directrice (salariés requis) et ses salariés affectés</summary>
+    public enum ProductionAxis
+    {
+        Engineering,    // Ingénierie et structure
+        Theming,        // Thématisation et décors
+        Safety          // Sécurité et automatisation
     }
 }
