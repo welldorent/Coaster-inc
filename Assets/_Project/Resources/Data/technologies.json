@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "id": "chain_lift", "name": "Lift à chaîne", "category": "Track", "difficulty": "Basic",
+      "description": "Une chaîne hisse le train au sommet de la première descente. La base de toute montagne russe.",
+      "unlockedAtStart": true, "isOptional": false,
+      "availableFromYear": 1950, "historicalFirstYear": 1950, "historicalFirstCoaster": "", "historicalNote": "Technique utilisée depuis la fin du XIXe siècle.",
+      "prerequisites": [], "requiredPatents": [], "minimumReputation": 0,
+      "researchCost": 0, "researchTimeDays": 30, "implementationCost": 0, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 0, "innovationBonus": 0, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "friction_brakes", "name": "Freins à friction", "category": "Braking", "difficulty": "Basic",
+      "description": "Des patins frottent sous le train pour le ralentir en fin de parcours.",
+      "unlockedAtStart": true, "isOptional": false,
+      "availableFromYear": 1950, "historicalFirstYear": 1950, "historicalFirstCoaster": "", "historicalNote": "",
+      "prerequisites": [], "requiredPatents": [], "minimumReputation": 0,
+      "researchCost": 0, "researchTimeDays": 30, "implementationCost": 0, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 0, "innovationBonus": 0, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "upstop_wheels", "name": "Roues anti-soulèvement", "category": "Safety", "difficulty": "Basic",
+      "description": "Des roues sous le rail empêchent le train de décoller dans les bosses.",
+      "unlockedAtStart": true, "isOptional": false,
+      "availableFromYear": 1950, "historicalFirstYear": 1950, "historicalFirstCoaster": "", "historicalNote": "Brevetées par John Miller en 1919.",
+      "prerequisites": [], "requiredPatents": [], "minimumReputation": 0,
+      "researchCost": 0, "researchTimeDays": 30, "implementationCost": 0, "implementationTimeDays": 0,
+      "speedBonus": 5, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 0, "innovationBonus": 0, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "lap_bar", "name": "Barre de maintien ventrale", "category": "Restraint", "difficulty": "Basic",
+      "description": "Une barre individuelle maintient chaque passager : plus de confiance, plus de sensations.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1950, "historicalFirstYear": 1950, "historicalFirstCoaster": "", "historicalNote": "",
+      "prerequisites": [], "requiredPatents": [], "minimumReputation": 0,
+      "researchCost": 3000, "researchTimeDays": 60, "implementationCost": 1000, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 3, "innovationBonus": 2, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "airtime_1", "name": "Collines d'airtime (niv. 1)", "category": "Element", "difficulty": "Basic",
+      "description": "Des bosses qui soulèvent les passagers de leur siège. Option de conception.",
+      "unlockedAtStart": false, "isOptional": true,
+      "availableFromYear": 1950, "historicalFirstYear": 1950, "historicalFirstCoaster": "", "historicalNote": "Les « camelbacks » existent depuis les années 1920.",
+      "prerequisites": ["lap_bar"], "requiredPatents": [], "minimumReputation": 0,
+      "researchCost": 4000, "researchTimeDays": 60, "implementationCost": 3000, "implementationTimeDays": 15,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 5, "innovationBonus": 3, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Wooden", "Steel", "Launched"]
+    },
+    {
+      "id": "theming", "name": "Thématisation", "category": "Marketing", "difficulty": "Basic",
+      "description": "Décors, histoire et ambiance autour de l'attraction. Option de conception.",
+      "unlockedAtStart": false, "isOptional": true,
+      "availableFromYear": 1950, "historicalFirstYear": 1955, "historicalFirstCoaster": "Disneyland", "historicalNote": "Disneyland (1955) popularise les attractions entièrement thématisées.",
+      "prerequisites": [], "requiredPatents": [], "minimumReputation": 0,
+      "researchCost": 5000, "researchTimeDays": 90, "implementationCost": 5000, "implementationTimeDays": 20,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 6, "innovationBonus": 8, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "steel_compact", "name": "Rails en acier compacts", "category": "Track", "difficulty": "Intermediate",
+      "description": "Un rail en acier léger pour de petits wagons et des virages serrés. Débloque la souris folle.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1950, "historicalFirstYear": 1958, "historicalFirstCoaster": "Wilde Maus (Mack)", "historicalNote": "Les souris folles en acier se répandent à la fin des années 1950. [à vérifier RCDB]",
+      "prerequisites": [], "requiredPatents": [], "minimumReputation": 0,
+      "researchCost": 6000, "researchTimeDays": 90, "implementationCost": 0, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 0, "innovationBonus": 6, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "tubular_steel", "name": "Rails tubulaires en acier", "category": "Track", "difficulty": "Intermediate",
+      "description": "Des rails en tubes d'acier, plus précis et plus résistants. Débloque la montagne russe en acier.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1950, "historicalFirstYear": 1959, "historicalFirstCoaster": "Matterhorn Bobsleds (Disneyland, Arrow)", "historicalNote": "Premier coaster à rails tubulaires en acier.",
+      "prerequisites": ["steel_compact"], "requiredPatents": ["high_strength_steel"], "minimumReputation": 0,
+      "researchCost": 8000, "researchTimeDays": 120, "implementationCost": 0, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 0, "innovationBonus": 10, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "pu_wheels", "name": "Roues en polyuréthane", "category": "Train", "difficulty": "Intermediate",
+      "description": "Des roues plus silencieuses et plus douces : plus de vitesse, moins d'usure.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1952, "historicalFirstYear": 1959, "historicalFirstCoaster": "Matterhorn Bobsleds (Disneyland, Arrow)", "historicalNote": "[à vérifier RCDB]",
+      "prerequisites": ["tubular_steel"], "requiredPatents": ["pu_elastomer"], "minimumReputation": 0,
+      "researchCost": 6000, "researchTimeDays": 90, "implementationCost": 2000, "implementationTimeDays": 0,
+      "speedBonus": 8, "capacityBonus": 0, "maintenanceReduction": 0.1, "pleasureBonus": 2, "innovationBonus": 4, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Steel", "WildMouse", "Inverted", "Launched"]
+    },
+    {
+      "id": "block_system", "name": "Cantonnement automatique", "category": "Safety", "difficulty": "Intermediate",
+      "description": "Le circuit est découpé en blocs : plusieurs trains peuvent rouler en même temps sans risque.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1955, "historicalFirstYear": 1965, "historicalFirstCoaster": "", "historicalNote": "Date approximative. [à vérifier]",
+      "prerequisites": ["lap_bar"], "requiredPatents": [], "minimumReputation": 0,
+      "researchCost": 7000, "researchTimeDays": 90, "implementationCost": 3000, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0.3, "maintenanceReduction": 0, "pleasureBonus": 0, "innovationBonus": 3, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "shoulder_harness", "name": "Harnais d'épaules", "category": "Restraint", "difficulty": "Intermediate",
+      "description": "Un harnais qui maintient le haut du corps. Indispensable pour retourner les passagers.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1962, "historicalFirstYear": 1975, "historicalFirstCoaster": "Corkscrew (Knott's Berry Farm, Arrow)", "historicalNote": "[à vérifier RCDB]",
+      "prerequisites": ["lap_bar", "tubular_steel"], "requiredPatents": ["plc"], "minimumReputation": 0,
+      "researchCost": 8000, "researchTimeDays": 120, "implementationCost": 3000, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 1, "innovationBonus": 4, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Steel", "Inverted", "Launched"]
+    },
+    {
+      "id": "corkscrew", "name": "Corkscrew (tire-bouchon)", "category": "Element", "difficulty": "Advanced",
+      "description": "Une vrille complète autour de l'axe du rail. Jusqu'à 2 inversions. Option de conception.",
+      "unlockedAtStart": false, "isOptional": true,
+      "availableFromYear": 1963, "historicalFirstYear": 1975, "historicalFirstCoaster": "Corkscrew (Knott's Berry Farm, Arrow)", "historicalNote": "Premier coaster moderne à inversion.",
+      "prerequisites": ["shoulder_harness"], "requiredPatents": [], "minimumReputation": 15,
+      "researchCost": 10000, "researchTimeDays": 150, "implementationCost": 12000, "implementationTimeDays": 30,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 6, "innovationBonus": 12, "productionTimeReduction": 0, "inversionsBonus": 2,
+      "compatibleCoasterTypes": ["Steel", "Inverted", "Launched"]
+    },
+    {
+      "id": "vertical_loop", "name": "Looping vertical (clothoïde)", "category": "Element", "difficulty": "Advanced",
+      "description": "Le looping en forme de goutte d'eau, supportable pour le corps humain. Jusqu'à 2 inversions. Option de conception.",
+      "unlockedAtStart": false, "isOptional": true,
+      "availableFromYear": 1964, "historicalFirstYear": 1976, "historicalFirstCoaster": "Revolution (Six Flags Magic Mountain, Schwarzkopf)", "historicalNote": "Premier looping vertical moderne.",
+      "prerequisites": ["shoulder_harness"], "requiredPatents": ["clothoid_loop"], "minimumReputation": 15,
+      "researchCost": 12000, "researchTimeDays": 150, "implementationCost": 15000, "implementationTimeDays": 30,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 7, "innovationBonus": 15, "productionTimeReduction": 0, "inversionsBonus": 2,
+      "compatibleCoasterTypes": ["Steel", "Inverted", "Launched"]
+    },
+    {
+      "id": "cad_design", "name": "Conception assistée par ordinateur", "category": "Track", "difficulty": "Advanced",
+      "description": "Des calculs informatiques pour dessiner des tracés plus fluides et plus rapides à fabriquer.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1970, "historicalFirstYear": 1985, "historicalFirstCoaster": "", "historicalNote": "Date approximative. [à vérifier]",
+      "prerequisites": ["tubular_steel"], "requiredPatents": ["cad_software"], "minimumReputation": 20,
+      "researchCost": 12000, "researchTimeDays": 180, "implementationCost": 0, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0.05, "pleasureBonus": 2, "innovationBonus": 5, "productionTimeReduction": 0.2, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "airtime_2", "name": "Airtime niv. 2", "category": "Element", "difficulty": "Advanced",
+      "description": "De grandes bosses à haute vitesse et une première descente vertigineuse. Option de conception.",
+      "unlockedAtStart": false, "isOptional": true,
+      "availableFromYear": 1975, "historicalFirstYear": 1989, "historicalFirstCoaster": "Magnum XL-200 (Cedar Point, Arrow)", "historicalNote": "Premier coaster de plus de 60 m de haut.",
+      "prerequisites": ["airtime_1", "tubular_steel"], "requiredPatents": [], "minimumReputation": 25,
+      "researchCost": 12000, "researchTimeDays": 150, "implementationCost": 10000, "implementationTimeDays": 20,
+      "speedBonus": 10, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 7, "innovationBonus": 10, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Wooden", "Steel", "Launched"]
+    },
+    {
+      "id": "cobra_roll", "name": "Cobra roll", "category": "Element", "difficulty": "Advanced",
+      "description": "Un demi-looping suivi d'une demi-vrille, deux fois. 2 inversions. Option de conception.",
+      "unlockedAtStart": false, "isOptional": true,
+      "availableFromYear": 1975, "historicalFirstYear": 1984, "historicalFirstCoaster": "Boomerang (Vekoma)", "historicalNote": "[à vérifier RCDB]",
+      "prerequisites": ["vertical_loop"], "requiredPatents": [], "minimumReputation": 25,
+      "researchCost": 14000, "researchTimeDays": 150, "implementationCost": 18000, "implementationTimeDays": 30,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 7, "innovationBonus": 12, "productionTimeReduction": 0, "inversionsBonus": 2,
+      "compatibleCoasterTypes": ["Steel", "Inverted"]
+    },
+    {
+      "id": "magnetic_brakes", "name": "Freins magnétiques", "category": "Braking", "difficulty": "Advanced",
+      "description": "Des aimants freinent le train sans contact : silencieux, doux et presque sans entretien.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1978, "historicalFirstYear": 1990, "historicalFirstCoaster": "", "historicalNote": "Date approximative. [à vérifier]",
+      "prerequisites": ["cad_design"], "requiredPatents": ["ndfeb_magnet"], "minimumReputation": 30,
+      "researchCost": 15000, "researchTimeDays": 180, "implementationCost": 5000, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0.1, "maintenanceReduction": 0.2, "pleasureBonus": 2, "innovationBonus": 6, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "inverted_train", "name": "Train suspendu inversé", "category": "Train", "difficulty": "Expert",
+      "description": "Le train roule sous le rail, les pieds des passagers dans le vide. Débloque le coaster inversé.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1980, "historicalFirstYear": 1992, "historicalFirstCoaster": "Batman: The Ride (Six Flags Great America, B&M)", "historicalNote": "Premier coaster inversé moderne.",
+      "prerequisites": ["vertical_loop", "cad_design"], "requiredPatents": ["carbon_fiber"], "minimumReputation": 35,
+      "researchCost": 20000, "researchTimeDays": 240, "implementationCost": 0, "implementationTimeDays": 0,
+      "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 3, "innovationBonus": 15, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Inverted"]
+    },
+    {
+      "id": "lim_launch", "name": "Lancement électromagnétique (LIM)", "category": "Launch", "difficulty": "Expert",
+      "description": "Des moteurs linéaires propulsent le train sans lift. Débloque le coaster à propulsion.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1984, "historicalFirstYear": 1996, "historicalFirstCoaster": "Flight of Fear (Kings Island, Premier Rides)", "historicalNote": "Premiers lancements par moteurs linéaires.",
+      "prerequisites": ["magnetic_brakes"], "requiredPatents": ["igbt"], "minimumReputation": 40,
+      "researchCost": 25000, "researchTimeDays": 240, "implementationCost": 0, "implementationTimeDays": 0,
+      "speedBonus": 10, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 4, "innovationBonus": 18, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Launched"]
+    },
+    {
+      "id": "cable_lift", "name": "Lift à câble rapide", "category": "Track", "difficulty": "Expert",
+      "description": "Un câble remonte le train à grande vitesse : premières descentes plus hautes, cycles plus courts.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1988, "historicalFirstYear": 2000, "historicalFirstCoaster": "Millennium Force (Cedar Point, Intamin)", "historicalNote": "",
+      "prerequisites": ["airtime_2", "magnetic_brakes"], "requiredPatents": ["uhmwpe_rope"], "minimumReputation": 45,
+      "researchCost": 22000, "researchTimeDays": 210, "implementationCost": 8000, "implementationTimeDays": 0,
+      "speedBonus": 25, "capacityBonus": 0.1, "maintenanceReduction": 0, "pleasureBonus": 3, "innovationBonus": 10, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Steel"]
+    },
+    {
+      "id": "airtime_3", "name": "Airtime niv. 3 (hyper)", "category": "Element", "difficulty": "Expert",
+      "description": "Des bosses gigantesques pour un airtime prolongé. Option de conception.",
+      "unlockedAtStart": false, "isOptional": true,
+      "availableFromYear": 1990, "historicalFirstYear": 2000, "historicalFirstCoaster": "Millennium Force (Cedar Point, Intamin)", "historicalNote": "[à vérifier]",
+      "prerequisites": ["airtime_2"], "requiredPatents": [], "minimumReputation": 45,
+      "researchCost": 20000, "researchTimeDays": 180, "implementationCost": 25000, "implementationTimeDays": 30,
+      "speedBonus": 10, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 9, "innovationBonus": 12, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Steel", "Launched"]
+    },
+    {
+      "id": "hydraulic_launch", "name": "Lancement hydraulique", "category": "Launch", "difficulty": "Expert",
+      "description": "Un treuil hydraulique catapulte le train à des vitesses record.",
+      "unlockedAtStart": false, "isOptional": false,
+      "availableFromYear": 1990, "historicalFirstYear": 2002, "historicalFirstCoaster": "Xcelerator (Knott's Berry Farm, Intamin)", "historicalNote": "",
+      "prerequisites": ["lim_launch"], "requiredPatents": ["hp_accumulator"], "minimumReputation": 55,
+      "researchCost": 30000, "researchTimeDays": 240, "implementationCost": 15000, "implementationTimeDays": 0,
+      "speedBonus": 40, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 5, "innovationBonus": 15, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Launched"]
+    }
+  ]
+}

@@ -9,8 +9,8 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.1 - Ajout système de parts et compétition parcs |
-| **Date** | 01/02/2026 |
+| **Version** | 1.5 - Production à trois axes (courbes de charge et lignes directrices), plan de l'attraction par paliers |
+| **Date** | 08/12/2026 |
 | **Plateforme** | Mobile (Android/iOS) puis PC |
 | **Moteur** | Unity (C#) |
 | **Genre** | Simulation / Gestion / Tycoon |
@@ -24,6 +24,9 @@
 |---------|------|---------------|
 | 1.0 | 01/02/2026 | Document initial |
 | 1.1 | 01/02/2026 | Ajout système rachat/vente parts de parcs + précision compétition franchises |
+| 1.2 | 07/12/2026 | § 2.0 : concepteur et exploitant cumulables, passage automatique en exploitant, achat d'attraction possible dès le début ; concurrents réels (base historique) |
+| 1.3 | 08/12/2026 | § 2.1.3 : contrats à honoraires (pas de budget), pénalités de retard par palier ; § 3.1 : temps en lecture / pause (5 s par mois, x2) ; § 5.1 et 5.2.2 : pas de défilement, Atelier en sous-onglets ; § 5.2.1 : capitalisation détaillée |
+| 1.4 | 08/12/2026 | § 2.1.1 : livraison décidée par le joueur, mois de finitions (défauts corrigés, quelques points) ; § 3.1 : boutons x1, x2, x3 |
 
 ---
 
@@ -34,6 +37,7 @@
    - 1.2 [Piliers de Gameplay](#12-piliers-de-gameplay)
    - 1.3 [Proposition Unique de Vente (USP)](#13-proposition-unique-de-vente-usp)
 2. [Mécaniques de Jeu Principales](#2-mécaniques-de-jeu-principales)
+   - 2.0 [Évolution de l'entreprise : concepteur ET exploitant](#20-évolution-de-lentreprise--concepteur-et-exploitant)
    - 2.1 [Phase 1 : Concepteur de Montagnes Russes](#21-phase-1--concepteur-de-montagnes-russes)
    - 2.2 [Phase 2 : Gestionnaire de Parcs d'Attractions](#22-phase-2--gestionnaire-de-parcs-dattractions)
 3. [Progression & Timeline Historique](#3-progression--timeline-historique)
@@ -76,6 +80,26 @@ Le joueur vivra une progression historique réaliste, débutant dans les années
 
 # 2. MÉCANIQUES DE JEU PRINCIPALES
 
+## 2.0 Évolution de l'entreprise : concepteur ET exploitant
+
+> Ajouté en v1.2 (07/12/2026), décision d'Arnaud. Cette section prime sur les mentions de « déblocage » de la Phase 2.
+
+Les deux phases ne se succèdent pas : ce sont **deux activités cumulables** de la même entreprise. Le joueur ne choisit pas de mode, son entreprise évolue d'elle-même selon ce qu'il fait. Modèle réel : le **groupe Mack**, constructeur (Mack Rides) devenu aussi exploitant (Europa-Park, ouvert en 1975) sans abandonner la construction.
+
+1. **Début de partie : bureau d'études uniquement.** Le joueur conçoit des attractions pour des clients (appels d'offres, contrats). Ses concurrents sont les bureaux d'études et constructeurs.
+2. **Production sur fonds propres.** Quand ses économies le permettent, il peut financer lui-même la construction d'une attraction, sans client. Une fois l'attraction construite, deux choix :
+   - **la vendre clé en main** à un parc (revenu ponctuel, marge plus forte qu'un contrat, mais risque d'invendu) ;
+   - **l'exploiter lui-même** (revenus réguliers de billetterie, charges mensuelles).
+3. **Passage automatique en exploitant.** Dès qu'il exploite sa première attraction, le mode exploitant s'ouvre automatiquement (gestion de l'exploitation, puis des parcs). **Il garde son bureau d'études** : les deux activités continuent en parallèle (contrats, recherche, conception d'un côté ; exploitation de l'autre).
+4. **Raccourci possible dès le début : acheter une attraction.** Rien n'empêche le joueur de devenir exploitant tout de suite en achetant un modèle déjà proposé à la vente par un autre concepteur (catalogue des concurrents). Mais :
+   - le **coût instantané est très élevé** (prix de vente du concurrent, sa marge comprise, plus l'installation) ;
+   - les **coûts mensuels réguliers** (personnel, entretien, assurance, terrain, énergie) sont lourds ;
+   - il sera donc **difficile à rentabiliser** en début de partie. C'est un choix risqué, pas une voie interdite.
+5. **Pas de seuil de déblocage arbitraire** : la seule barrière est financière (et la réputation, qui attire ou non le public).
+6. **Concurrence.** Bureau d'études : classement face aux constructeurs (Arrow, Schwarzkopf, Intamin, Vekoma, B&M, Mack Rides, Zamperla…). Dès qu'il est exploitant, il apparaît **aussi** dans le classement des exploitants (Disney, Universal, Six Flags, Cedar Fair, Compagnie des Alpes, Merlin, Chimelong, Europa-Park…). La valeur de l'entreprise additionne les deux activités.
+
+---
+
 ## 2.1 Phase 1 : Concepteur de Montagnes Russes
 
 ### 2.1.1 Système de Conception
@@ -100,6 +124,22 @@ Chaque montagne russe est définie par deux familles de paramètres :
 - Nombre de trains et de wagons
 - Longueur totale du circuit
 - Système de freinage
+
+#### PRODUCTION ET LIVRAISON (trois axes, D50)
+
+- Chaque projet a une **difficulté technique** (1 à 5 : vitesse proche du maximum, inversions, options, exigence du client) et une **durée théorique** (mois de travail si l'équipe est bien dimensionnée). Ce sont deux choses distinctes : un petit projet peut être très technique.
+- La production avance sur **trois axes indépendants** : **Ingénierie & structure**, **Thématisation & décors**, **Sécurité & automatisation**. Chaque axe a sa **ligne directrice** : le nombre idéal de salariés au fil du projet (l'ingénierie pèse au début, la thématisation au milieu, la sécurité à la fin). Plus le projet est technique, plus la ligne est haute et plus elle bouge en cours de mois (1 point par mois à difficulté 1-2, jusqu'à 4 points par mois à difficulté 5).
+- Le joueur affecte ses salariés (+ / -) sur chaque axe. Règles, axe par axe :
+  - **aligné** (écart de 0,6 salarié au plus) : vitesse normale, aucun bug ;
+  - **au-dessus** (sur-effectif) : vitesse normale (pas d'accélération), quelques bugs de coordination ;
+  - **en dessous** (sous-effectif) : vitesse proportionnelle (moitié des salariés = moitié de la vitesse), et des bugs ;
+  - **personne** : l'axe est à l'arrêt (ni bug ni progrès, seulement du retard).
+- Chaque axe a son graphique façon oscilloscope : abscisse = mois théoriques (un mois passé et jusqu'aux 6 suivants), ordonnée = salariés. La ligne directrice est en pointillés avec sa zone de tolérance ; la **courbe de charge réelle** se trace en temps réel de gauche à droite (sa hauteur = l'effectif ; avec moins de salariés que prévu, elle n'atteint pas la distance d'un mois en un mois). L'aperçu des 6 premiers mois est visible dans l'Atelier avant le lancement.
+- Un **plan technique unique** de l'attraction se dessine en place, par calques : 25 % ingénierie et tracés (axe en pointillés), 50 % structure et rails, 75 % décors et thème, 100 % sécurité et automates (gare, freins, capteurs).
+- **Qualité finale** = qualité du plan x (0,6 + 0,4 x alignement moyen) + finitions - 4 % par bug restant. Les technologies de sécurité et de freinage réduisent les bugs (jusqu'à 60 %).
+- **La livraison est décidée par le joueur** (bouton « Livrer ») quand les trois axes sont terminés. En attendant, c'est la phase de **finitions** : les salariés restés sur le projet corrigent les bugs et peaufinent un peu (gain de qualité décroissant). Attendre a un prix : au-delà de l'échéance, les pénalités de retard du § 2.1.3 s'appliquent.
+- Au début, le **fondateur est le seul salarié** (profil moyen : compétence 1 sur chaque axe). Il travaille sur un axe à la fois et passe de l'un à l'autre selon les pointillés ; sur un projet simple, les pics de besoin se suivent (ingénierie, puis décors, puis sécurité). Les recrues (étape 5) auront des compétences différentes selon l'axe ; la charge d'un axe = somme des compétences de ses salariés.
+- Un axe sans personne alors que la ligne demande plus que la tolérance est **bloqué** (ni progrès ni bug) ; quand la ligne est basse, il avance seul.
 
 ### 2.1.2 Arbre de Compétences & Recherche
 
@@ -136,7 +176,7 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 
 ### 2.1.3 Sources de Revenus
 
-- **Appels d'offres** : Répondre aux demandes de parcs existants (contrats à budget fixe)
+- **Appels d'offres** : Répondre aux demandes de parcs existants. Le bureau d'études ne paie pas la construction (le client la finance, dans la limite d'un plafond) : il touche des **honoraires** à la livraison, +10 % si la qualité atteint 80 %. Ses seules dépenses sont ses frais fixes (salaires, loyer) et la recherche. **Retard** : 1 à 3 mois = 20 % des honoraires retenus (moitié de la réputation promise) ; 4 à 12 mois = 50 % retenus (aucune réputation) ; plus d'un an = contrat résilié, indemnité de 25 % des honoraires (comme un abandon).
 - **Ventes sur fonds propres** : Concevoir et vendre des attractions à l'initiative du joueur
 - **Fêtes foraines** : Présenter ses créations dans des événements pour générer des revenus directs
 - **Licences et royalties** : Si un parc utilise une de vos attractions avec succès
@@ -152,7 +192,7 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 
 ### 2.2.1 Création de Parcs
 
-Débloqué après avoir atteint un seuil de capital ou de réputation, le joueur peut :
+Ouvert automatiquement dès que le joueur exploite sa première attraction (voir § 2.0 : pas de seuil arbitraire, la barrière est financière). Le joueur peut alors :
 
 - Participer à des fêtes foraines avec ses propres attractions
 - Ouvrir des parcs permanents à travers le monde
@@ -219,7 +259,7 @@ Basé sur des données démographiques pré-enregistrées :
 
 ## 3.1 Déroulement Temporel
 
-Le jeu débute en 1950 (5 ans avant Disneyland) et progresse par années.
+Le jeu débute en 1950 (5 ans avant Disneyland) et progresse mois par mois. Le joueur contrôle le temps avec **Lecture / Pause** (barre du haut) : en lecture, un mois dure environ 5 secondes, les boutons **x1**, **x2** et **x3** règlent la vitesse. Chaque partie commence en pause ; le temps se met en pause tout seul sur les événements importants (coaster terminé, recherche aboutie, contrat perdu), option désactivable.
 Chaque décennie apporte de nouvelles technologies, tendances et événements historiques.
 
 ## 3.2 Événements Historiques Clés
@@ -313,7 +353,8 @@ Certaines combinaisons sont plus efficaces :
 
 - **ÉPURÉ** : Interfaces minimalistes inspirées de Console Tycoon
 - **INTUITIF** : Chaque écran doit être compréhensible sans tutoriel
-- **MOBILE-FIRST** : Boutons suffisamment grands, gestes tactiles fluides
+- **MOBILE-FIRST** : Boutons compacts (environ 60 px, police 24) mais faciles à toucher, gestes tactiles fluides
+- **SANS DÉFILEMENT** : chaque écran tient en entier ; s'il y a trop d'informations, on les répartit en sous-onglets plutôt que de faire glisser le doigt
 - **INFORMATIONS HIÉRARCHISÉES** : Important en gros, détails accessibles en sous-menus
 - **FEEDBACK VISUEL** : Animations et effets pour valider les actions
 
@@ -323,13 +364,17 @@ Certaines combinaisons sont plus efficaces :
 
 - Résumé financier (trésorerie, revenus mensuels, dépenses)
 - Niveau de réputation et classement mondial
+- Capitalisation (valeur estimée) détaillée dans Journal > Mon entreprise : trésorerie - prêts + chiffre d'affaires des 12 derniers mois x 1,2 (même multiple que les bureaux d'études concurrents) + notoriété (réputation) + brevets valides
 - Notifications (nouveaux contrats, événements, récompenses)
 - Accès rapide : Conception, Recherche, Parcs, Employés, Statistiques
 
 ### 5.2.2 Atelier de Conception
 
 - Sélection du type de coaster
-- Ajout de technologies et éléments via drag & drop
+- Sous-onglets sans défilement : **Tracé** (une ligne compacte par réglage chiffré ; les réglages débloqués par la recherche, comme la hauteur ou les trains, s'y ajoutent), **Éléments** (options de technologies), **Planning** (difficulté technique, durée théorique, aperçu des salariés requis sur les 6 premiers mois), **Bilan** (détail chiffré et alertes)
+- Sous-onglet **Production** (à côté de Conception) : à gauche, les trois graphiques des axes avec leurs boutons - / + ; à droite, le plan de l'attraction qui se dessine par paliers, l'état du projet (salariés libres, alignement, bugs, qualité estimée) et le bouton Livrer
+- Résumé toujours visible sous chaque page : qualité du plan, délai (et retard prévu), coût de construction (plafonné par le client), risque de défauts
+- Ajout de technologies et éléments via drag & drop (plus tard)
 - Aperçu en temps réel des stats client et coûts
 - Indicateur de compatibilité technologies/type
 - Bouton 'Valider conception' ou 'Soumettre à appel d'offre'

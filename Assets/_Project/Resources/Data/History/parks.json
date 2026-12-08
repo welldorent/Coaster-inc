@@ -1,0 +1,211 @@
+{
+  "_comment": "Parcs d'attractions réels. opened : date d'ouverture officielle (AAAA-MM-JJ, AAAA-MM ou AAAA). operators : exploitants successifs (companyId = id dans companies.json, vide si l'entreprise n'est pas dans la base ; to = 0 : jusqu'à aujourd'hui). attendance : visiteurs par an, en millions. Les attractions du parc sont dans attractions.json (champ parkId) : ne pas les recopier ici. partial = fiche minimale à compléter.",
+  "items": [
+    { "id": "disneyland", "name": "Disneyland", "formerNames": [], "city": "Anaheim", "region": "Californie", "country": "États-Unis", "opened": "1955-07-17", "closed": "", "areaHa": 65,
+      "operators": [ { "companyId": "disney", "name": "", "from": 1955, "to": 0 } ],
+      "attendance": [ { "year": 1955, "millions": 1.0 }, { "year": 1960, "millions": 5.0 }, { "year": 1965, "millions": 6.5 }, { "year": 1970, "millions": 10.0 }, { "year": 1975, "millions": 9.8 }, { "year": 1980, "millions": 11.5 }, { "year": 1985, "millions": 12.0 }, { "year": 1990, "millions": 12.9 }, { "year": 1995, "millions": 14.1 }, { "year": 2000, "millions": 13.9 }, { "year": 2005, "millions": 14.26 }, { "year": 2010, "millions": 15.98 }, { "year": 2015, "millions": 18.28 }, { "year": 2019, "millions": 18.66 }, { "year": 2020, "millions": 3.67 }, { "year": 2022, "millions": 16.88 }, { "year": 2024, "millions": 17.33 }, { "year": 2025, "millions": 17.406 } ],
+      "notes": "Inauguré le 17 juillet 1955 (ouverture au public le lendemain). Détenu les cinq premières années par Walt Disney Productions, Walt Disney, Western Publishing et ABC.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Disneyland" ] },
+
+    { "id": "magic_kingdom", "name": "Magic Kingdom", "formerNames": [], "city": "Bay Lake (près d'Orlando)", "region": "Floride", "country": "États-Unis", "opened": "1971-10-01", "closed": "", "areaHa": 43,
+      "operators": [ { "companyId": "disney", "name": "", "from": 1971, "to": 0 } ],
+      "attendance": [ { "year": 2000, "millions": 15.4 }, { "year": 2005, "millions": 16.1 }, { "year": 2010, "millions": 16.972 }, { "year": 2015, "millions": 20.492 }, { "year": 2019, "millions": 20.963 }, { "year": 2020, "millions": 6.941 }, { "year": 2022, "millions": 17.133 }, { "year": 2024, "millions": 17.836 }, { "year": 2025, "millions": 17.8 } ],
+      "notes": "Parc le plus visité au monde.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Magic_Kingdom" ] },
+
+    { "id": "epcot", "name": "EPCOT", "formerNames": [ { "name": "EPCOT Center", "from": 1982, "to": 1994 }, { "name": "Epcot", "from": 1996, "to": 2020 } ], "city": "Bay Lake (près d'Orlando)", "region": "Floride", "country": "États-Unis", "opened": "1982-10-01", "closed": "", "areaHa": 123,
+      "operators": [ { "companyId": "disney", "name": "", "from": 1982, "to": 0 } ],
+      "attendance": [ { "year": 2011, "millions": 10.8 }, { "year": 2015, "millions": 11.7 }, { "year": 2019, "millions": 12.4 }, { "year": 2020, "millions": 4.04 }, { "year": 2022, "millions": 10.0 }, { "year": 2024, "millions": 12.13 }, { "year": 2025, "millions": 12.109 } ],
+      "notes": "Noms intermédiaires « Epcot '94 » et « Epcot '95 » non repris.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Epcot" ] },
+
+    { "id": "hollywood_studios", "name": "Disney's Hollywood Studios", "formerNames": [ { "name": "Disney-MGM Studios", "from": 1989, "to": 2008 } ], "city": "Bay Lake (près d'Orlando)", "region": "Floride", "country": "États-Unis", "opened": "1989-05-01", "closed": "", "areaHa": 55,
+      "operators": [ { "companyId": "disney", "name": "", "from": 1989, "to": 0 } ],
+      "attendance": [ { "year": 2011, "millions": 9.699 }, { "year": 2015, "millions": 10.828 }, { "year": 2019, "millions": 11.483 }, { "year": 2020, "millions": 3.675 }, { "year": 2022, "millions": 10.9 }, { "year": 2024, "millions": 10.333 }, { "year": 2025, "millions": 10.312 } ],
+      "notes": "Renommé le 7 janvier 2008.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Disney%27s_Hollywood_Studios" ] },
+
+    { "id": "disney_california_adventure", "name": "Disney California Adventure", "formerNames": [], "city": "Anaheim", "region": "Californie", "country": "États-Unis", "opened": "2001-02", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "disney", "name": "", "from": 2001, "to": 0 } ],
+      "attendance": [], "notes": "", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/Disney_Experiences" ] },
+
+    { "id": "disneyland_paris", "name": "Disneyland Park (Paris)", "formerNames": [ { "name": "Euro Disneyland", "from": 1992, "to": 1994 }, { "name": "Disneyland Paris", "from": 1994, "to": 2002 } ], "city": "Chessy (Marne-la-Vallée)", "region": "Île-de-France", "country": "France", "opened": "1992-04-12", "closed": "", "areaHa": 56.7,
+      "operators": [ { "companyId": "disney", "name": "", "from": 1992, "to": 0 } ],
+      "attendance": [ { "year": 2008, "millions": 12.688 }, { "year": 2010, "millions": 10.5 }, { "year": 2015, "millions": 10.36 }, { "year": 2019, "millions": 9.745 }, { "year": 2020, "millions": 2.62 }, { "year": 2022, "millions": 9.93 }, { "year": 2023, "millions": 10.4 }, { "year": 2024, "millions": 10.214 } ],
+      "notes": "Exploité par Euro Disneyland Participations ; Disney détient la totalité depuis 2017.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Disneyland_Park_(Paris)" ] },
+
+    { "id": "disney_adventure_world", "name": "Disney Adventure World", "formerNames": [ { "name": "Walt Disney Studios Park", "from": 2002, "to": 2026, "approx": true } ], "city": "Chessy (Marne-la-Vallée)", "region": "Île-de-France", "country": "France", "opened": "2002", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "disney", "name": "", "from": 2002, "to": 0 } ],
+      "attendance": [], "notes": "Second parc de Disneyland Paris. Date d'ouverture et du changement de nom à vérifier.", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/Remy%27s_Ratatouille_Adventure" ] },
+
+    { "id": "tokyo_disneyland", "name": "Tokyo Disneyland", "formerNames": [], "city": "Urayasu", "region": "Chiba", "country": "Japon", "opened": "1983-04-15", "closed": "", "areaHa": 51,
+      "operators": [ { "companyId": "olc", "name": "", "from": 1983, "to": 0 } ],
+      "attendance": [ { "year": 2006, "millions": 12.9 }, { "year": 2010, "millions": 14.452 }, { "year": 2013, "millions": 17.214 }, { "year": 2015, "millions": 16.6 }, { "year": 2019, "millions": 17.91 }, { "year": 2020, "millions": 4.16 }, { "year": 2022, "millions": 12.0 }, { "year": 2024, "millions": 15.104 } ],
+      "notes": "Propriété d'Oriental Land, sous licence Disney.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Tokyo_Disneyland" ] },
+
+    { "id": "universal_studios_hollywood", "name": "Universal Studios Hollywood", "formerNames": [], "city": "Los Angeles", "region": "Californie", "country": "États-Unis", "opened": "1964-07-15", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "universal", "name": "", "from": 1964, "to": 0 } ],
+      "attendance": [], "notes": "", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/Universal_Destinations_%26_Experiences" ] },
+
+    { "id": "universal_studios_florida", "name": "Universal Studios Florida", "formerNames": [], "city": "Orlando", "region": "Floride", "country": "États-Unis", "opened": "1990-06-07", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "universal", "name": "", "from": 1990, "to": 0 } ],
+      "attendance": [ { "year": 2008, "millions": 6.231 }, { "year": 2010, "millions": 5.925 }, { "year": 2015, "millions": 9.585 }, { "year": 2019, "millions": 10.922 }, { "year": 2020, "millions": 4.096 }, { "year": 2022, "millions": 10.75 }, { "year": 2023, "millions": 9.75 }, { "year": 2024, "millions": 9.5 }, { "year": 2025, "millions": 9.3 } ],
+      "notes": "Construit à parts égales par MCA Universal et Rank Organisation ; 100 % NBCUniversal depuis 2011.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Universal_Studios_Florida" ] },
+
+    { "id": "islands_of_adventure", "name": "Universal Islands of Adventure", "formerNames": [ { "name": "Universal Studios Islands of Adventure", "from": 1999, "to": 2001 }, { "name": "Universal's Islands of Adventure", "from": 2001, "to": 2023 } ], "city": "Orlando", "region": "Floride", "country": "États-Unis", "opened": "1999-05-28", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "universal", "name": "", "from": 1999, "to": 0 } ],
+      "attendance": [ { "year": 2008, "millions": 5.29 }, { "year": 2010, "millions": 5.949 }, { "year": 2015, "millions": 8.792 }, { "year": 2019, "millions": 10.375 }, { "year": 2020, "millions": 4.005 }, { "year": 2022, "millions": 11.025 }, { "year": 2024, "millions": 9.45 }, { "year": 2025, "millions": 9.2 } ],
+      "notes": "", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Universal_Islands_of_Adventure" ] },
+
+    { "id": "universal_studios_japan", "name": "Universal Studios Japan", "formerNames": [], "city": "Osaka (Konohana-ku)", "region": "Osaka", "country": "Japon", "opened": "2001-03-31", "closed": "", "areaHa": 54,
+      "operators": [ { "companyId": "", "name": "USJ (sous licence Universal)", "from": 2001, "to": 2017 }, { "companyId": "universal", "name": "", "from": 2017, "to": 0 } ],
+      "attendance": [ { "year": 2001, "millions": 11.0 }, { "year": 2010, "millions": 8.16 }, { "year": 2015, "millions": 13.9 }, { "year": 2019, "millions": 14.5 }, { "year": 2020, "millions": 4.901 }, { "year": 2022, "millions": 12.35 }, { "year": 2024, "millions": 16.0 } ],
+      "notes": "Comcast détient 51 % en 2015 puis la totalité en 2017.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Universal_Studios_Japan" ] },
+
+    { "id": "europa_park", "name": "Europa-Park", "formerNames": [], "city": "Rust", "region": "Bade-Wurtemberg", "country": "Allemagne", "opened": "1975-07-12", "closed": "", "areaHa": 95,
+      "operators": [ { "companyId": "europa_park", "name": "", "from": 1975, "to": 0 } ],
+      "attendance": [ { "year": 1975, "millions": 0.25 }, { "year": 1976, "millions": 0.7 }, { "year": 1978, "millions": 1.0, "approx": true }, { "year": 1991, "millions": 2.0, "approx": true }, { "year": 2001, "millions": 3.1 }, { "year": 2009, "millions": 4.25 }, { "year": 2011, "millions": 4.5 }, { "year": 2015, "millions": 5.5 }, { "year": 2019, "millions": 5.75 }, { "year": 2020, "millions": 2.5 }, { "year": 2022, "millions": 5.4 }, { "year": 2023, "millions": 6.0 } ],
+      "notes": "16 ha à l'ouverture.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Europa-Park" ] },
+
+    { "id": "phantasialand", "name": "Phantasialand", "formerNames": [], "city": "Brühl", "region": "Rhénanie-du-Nord-Westphalie", "country": "Allemagne", "opened": "1967-04-30", "closed": "", "areaHa": 28,
+      "operators": [ { "companyId": "phantasialand", "name": "", "from": 1967, "to": 0 } ],
+      "attendance": [ { "year": 2019, "millions": 2.0, "approx": true } ],
+      "notes": "« Environ 2 millions par an » (année non précisée, rangée en 2019). Incendie de 2001 : deux coasters détruits.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Phantasialand" ] },
+
+    { "id": "efteling", "name": "Efteling", "formerNames": [], "city": "Kaatsheuvel", "region": "Brabant-Septentrional", "country": "Pays-Bas", "opened": "1952-05-31", "closed": "", "areaHa": 72,
+      "operators": [ { "companyId": "efteling", "name": "", "from": 1952, "to": 0 } ],
+      "attendance": [ { "year": 1952, "millions": 0.223 }, { "year": 1983, "millions": 1.9 }, { "year": 1991, "millions": 2.6 }, { "year": 2007, "millions": 3.24 }, { "year": 2009, "millions": 4.0, "approx": true }, { "year": 2015, "millions": 4.68 }, { "year": 2017, "millions": 5.18 }, { "year": 2025, "millions": 5.78 } ],
+      "notes": "Parc naturel ouvert le 11 mai 1951 ; la Forêt des contes le 31 mai 1952.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Efteling" ] },
+
+    { "id": "parc_asterix", "name": "Parc Astérix", "formerNames": [], "city": "Plailly", "region": "Hauts-de-France (Oise)", "country": "France", "opened": "1989-04-30", "closed": "", "areaHa": 34,
+      "operators": [ { "companyId": "", "name": "Parc Astérix SA (Barclays et 20 investisseurs)", "from": 1989, "to": 2002 }, { "companyId": "cda", "name": "", "from": 2002, "to": 0 } ],
+      "attendance": [ { "year": 2023, "millions": 2.81 } ],
+      "notes": "Fréquentation tombée de 30 % après l'ouverture de Disneyland Paris (1992), puis stabilisée autour de 2 millions.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Parc_Ast%C3%A9rix", "https://fr.wikipedia.org/wiki/Compagnie_des_Alpes" ] },
+
+    { "id": "futuroscope", "name": "Futuroscope", "formerNames": [ { "name": "Planète Futuroscope", "from": 1987, "to": 0, "approx": true } ], "city": "Chasseneuil-du-Poitou et Jaunay-Marigny", "region": "Nouvelle-Aquitaine (Vienne)", "country": "France", "opened": "1987-05-31", "closed": "", "areaHa": 53,
+      "operators": [ { "companyId": "", "name": "Département de la Vienne", "from": 1987, "to": 2011, "approx": true }, { "companyId": "cda", "name": "", "from": 2011, "to": 0 } ],
+      "attendance": [ { "year": 2015, "millions": 1.83 } ],
+      "notes": "Compagnie des Alpes : 45 % en 2011, majoritaire en 2020. Premier exploitant à préciser.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Futuroscope" ] },
+
+    { "id": "cedar_point", "name": "Cedar Point", "formerNames": [], "city": "Sandusky", "region": "Ohio", "country": "États-Unis", "opened": "1870", "closed": "", "areaHa": 147,
+      "operators": [ { "companyId": "cedar_fair", "name": "", "from": 1887, "to": 2024 }, { "companyId": "six_flags", "name": "", "from": 2024, "to": 0 } ],
+      "attendance": [ { "year": 1960, "millions": 1.0, "approx": true }, { "year": 1965, "millions": 2.0, "approx": true }, { "year": 1975, "millions": 3.0, "approx": true }, { "year": 1994, "millions": 3.6 }, { "year": 2005, "millions": 3.1 }, { "year": 2010, "millions": 3.05 }, { "year": 2015, "millions": 3.51 }, { "year": 2019, "millions": 3.73 }, { "year": 2020, "millions": 1.02 }, { "year": 2022, "millions": 3.44 }, { "year": 2024, "millions": 3.78 } ],
+      "notes": "Plage de bains à partir de 1870.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Cedar_Point" ] },
+
+    { "id": "kings_island", "name": "Kings Island", "formerNames": [], "city": "Mason", "region": "Ohio", "country": "États-Unis", "opened": "1972-04-29", "closed": "", "areaHa": 147,
+      "operators": [ { "companyId": "paramount_parks", "name": "", "from": 1972, "to": 2006 }, { "companyId": "cedar_fair", "name": "", "from": 2006, "to": 2024 }, { "companyId": "six_flags", "name": "", "from": 2024, "to": 0 } ],
+      "attendance": [ { "year": 2017, "millions": 3.469 }, { "year": 2019, "millions": 3.521 }, { "year": 2020, "millions": 1.626 }, { "year": 2021, "millions": 3.181 }, { "year": 2024, "millions": 3.465 } ],
+      "notes": "Grande ouverture le 27 mai 1972. Vendu en 1987 à American Financial Corp. (période non détaillée ici).", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Kings_Island" ] },
+
+    { "id": "knotts", "name": "Knott's Berry Farm", "formerNames": [], "city": "Buena Park", "region": "Californie", "country": "États-Unis", "opened": "1941-07-17", "closed": "", "areaHa": 23,
+      "operators": [ { "companyId": "knott", "name": "", "from": 1941, "to": 1997 }, { "companyId": "cedar_fair", "name": "", "from": 1997, "to": 2024 }, { "companyId": "six_flags", "name": "", "from": 2024, "to": 0 } ],
+      "attendance": [ { "year": 2008, "millions": 3.565 }, { "year": 2010, "millions": 3.6 }, { "year": 2015, "millions": 3.867 }, { "year": 2019, "millions": 4.238 }, { "year": 2020, "millions": 0.811 }, { "year": 2022, "millions": 3.899 }, { "year": 2024, "millions": 4.503 } ],
+      "notes": "Stand de baies en 1923 ; parc à thème en 1941.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Knott%27s_Berry_Farm" ] },
+
+    { "id": "carowinds", "name": "Carowinds", "formerNames": [], "city": "Charlotte", "region": "Caroline du Nord / Caroline du Sud", "country": "États-Unis", "opened": "1973-03-31", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "", "name": "Carowinds Corporation", "from": 1973, "to": 1975 }, { "companyId": "paramount_parks", "name": "", "from": 1975, "to": 2006 }, { "companyId": "cedar_fair", "name": "", "from": 2006, "to": 2024 }, { "companyId": "six_flags", "name": "", "from": 2024, "to": 0 } ],
+      "attendance": [ { "year": 2024, "millions": 2.3, "approx": true } ],
+      "notes": "Le parc chevauche la frontière entre les deux Carolines. Fréquentation non datée dans la source.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Carowinds" ] },
+
+    { "id": "six_flags_over_texas", "name": "Six Flags Over Texas", "formerNames": [], "city": "Arlington", "region": "Texas", "country": "États-Unis", "opened": "1961-08-05", "closed": "", "areaHa": 86,
+      "operators": [ { "companyId": "six_flags", "name": "", "from": 1961, "to": 0 } ],
+      "attendance": [ { "year": 1961, "millions": 0.55 }, { "year": 1974, "millions": 2.184 } ],
+      "notes": "Premier parc Six Flags (investissement initial : 10 millions $).", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Six_Flags_Over_Texas" ] },
+
+    { "id": "six_flags_magic_mountain", "name": "Six Flags Magic Mountain", "formerNames": [ { "name": "Magic Mountain", "from": 1971, "to": 1979, "approx": true } ], "city": "Valencia", "region": "Californie", "country": "États-Unis", "opened": "1971-05-29", "closed": "", "areaHa": 85,
+      "operators": [ { "companyId": "", "name": "Newhall Land and Farming et Sea World Inc.", "from": 1971, "to": 1979 }, { "companyId": "six_flags", "name": "", "from": 1979, "to": 0 } ],
+      "attendance": [ { "year": 2006, "millions": 2.55 }, { "year": 2010, "millions": 2.5, "approx": true }, { "year": 2015, "millions": 3.1 }, { "year": 2019, "millions": 3.61 }, { "year": 2020, "millions": 0.69 }, { "year": 2022, "millions": 2.99 }, { "year": 2024, "millions": 3.317 } ],
+      "notes": "Date exacte de l'ajout de « Six Flags » au nom non documentée.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Six_Flags_Magic_Mountain" ] },
+
+    { "id": "six_flags_great_adventure", "name": "Six Flags Great Adventure", "formerNames": [ { "name": "Great Adventure", "from": 1974, "to": 1977, "approx": true } ], "city": "Jackson", "region": "New Jersey", "country": "États-Unis", "opened": "1974-07-01", "closed": "", "areaHa": 65,
+      "operators": [ { "companyId": "", "name": "Great Adventure (Warner LeRoy)", "from": 1974, "to": 1977 }, { "companyId": "six_flags", "name": "", "from": 1977, "to": 0 } ],
+      "attendance": [ { "year": 2006, "millions": 2.73 }, { "year": 2010, "millions": 2.7 }, { "year": 2015, "millions": 3.05 }, { "year": 2019, "millions": 3.45 }, { "year": 2020, "millions": 0.6 }, { "year": 2022, "millions": 2.15 }, { "year": 2023, "millions": 2.5 } ],
+      "notes": "", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Six_Flags_Great_Adventure" ] },
+
+    { "id": "six_flags_great_america", "name": "Six Flags Great America", "formerNames": [ { "name": "Marriott's Great America", "from": 1976, "to": 1984 } ], "city": "Gurnee", "region": "Illinois", "country": "États-Unis", "opened": "1976-05-29", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "", "name": "Marriott Corporation", "from": 1976, "to": 1984 }, { "companyId": "six_flags", "name": "", "from": 1984, "to": 0 } ],
+      "attendance": [ { "year": 2024, "millions": 3.045 } ],
+      "notes": "", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Six_Flags_Great_America" ] },
+
+    { "id": "busch_gardens_tampa", "name": "Busch Gardens Tampa Bay", "formerNames": [], "city": "Tampa", "region": "Floride", "country": "États-Unis", "opened": "1959-06-01", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "united_parks", "name": "", "from": 1959, "to": 0 } ],
+      "attendance": [], "notes": "", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/United_Parks_%26_Resorts" ] },
+
+    { "id": "busch_gardens_williamsburg", "name": "Busch Gardens Williamsburg", "formerNames": [ { "name": "Busch Gardens: The Old Country", "from": 1975, "to": 2006, "approx": true }, { "name": "Busch Gardens Europe", "from": 2006, "to": 2008 } ], "city": "Williamsburg (comté de James City)", "region": "Virginie", "country": "États-Unis", "opened": "1975-05-16", "closed": "", "areaHa": 171,
+      "operators": [ { "companyId": "united_parks", "name": "", "from": 1975, "to": 0 } ],
+      "attendance": [ { "year": 2008, "millions": 3.094 }, { "year": 2010, "millions": 2.8 }, { "year": 2015, "millions": 2.78 } ],
+      "notes": "", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Busch_Gardens_Williamsburg" ] },
+
+    { "id": "seaworld_orlando", "name": "SeaWorld Orlando", "formerNames": [], "city": "Orlando", "region": "Floride", "country": "États-Unis", "opened": "1973-12-15", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "seaworld_inc", "name": "", "from": 1973, "to": 1989 }, { "companyId": "united_parks", "name": "", "from": 1989, "to": 0 } ],
+      "attendance": [ { "year": 2022, "millions": 4.454 } ],
+      "notes": "", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/SeaWorld_Orlando" ] },
+
+    { "id": "blackpool_pleasure_beach", "name": "Blackpool Pleasure Beach", "formerNames": [], "city": "Blackpool", "region": "Lancashire", "country": "Royaume-Uni", "opened": "1896", "closed": "", "areaHa": 17,
+      "operators": [ { "companyId": "blackpool", "name": "", "from": 1896, "to": 0 } ],
+      "attendance": [], "notes": "Rebaptisé « Pleasure Beach Resort » en février 2024.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Blackpool_Pleasure_Beach" ] },
+
+    { "id": "alton_towers", "name": "Alton Towers", "formerNames": [], "city": "Alton", "region": "Staffordshire", "country": "Royaume-Uni", "opened": "1980-04-04", "closed": "", "areaHa": 370,
+      "operators": [ { "companyId": "", "name": "John Broome", "from": 1980, "to": 1990 }, { "companyId": "tussauds", "name": "", "from": 1990, "to": 2007 }, { "companyId": "merlin", "name": "", "from": 2007, "to": 0 } ],
+      "attendance": [ { "year": 1994, "millions": 3.0, "approx": true }, { "year": 2010, "millions": 3.0, "approx": true }, { "year": 2018, "millions": 2.1 }, { "year": 2019, "millions": 2.13 }, { "year": 2025, "millions": 2.875 } ],
+      "notes": "Superficie : tout le domaine. Jardins ouverts au public depuis 1924.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Alton_Towers_Resort" ] },
+
+    { "id": "thorpe_park", "name": "Thorpe Park", "formerNames": [], "city": "Chertsey", "region": "Surrey", "country": "Royaume-Uni", "opened": "1979-05-24", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "", "name": "Leisure Sport Ltd (RMC)", "from": 1979, "to": 1998 }, { "companyId": "tussauds", "name": "", "from": 1998, "to": 2007 }, { "companyId": "merlin", "name": "", "from": 2007, "to": 0 } ],
+      "attendance": [ { "year": 2025, "millions": 1.5 } ],
+      "notes": "", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Thorpe_Park" ] },
+
+    { "id": "tivoli_gardens", "name": "Tivoli", "formerNames": [], "city": "Copenhague", "region": "", "country": "Danemark", "opened": "1843-08-15", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "tivoli", "name": "", "from": 1843, "to": 0 } ],
+      "attendance": [ { "year": 2024, "millions": 4.25 } ],
+      "notes": "Deuxième plus ancien parc d'attractions en activité.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Tivoli_Gardens" ] },
+
+    { "id": "liseberg", "name": "Liseberg", "formerNames": [], "city": "Göteborg", "region": "", "country": "Suède", "opened": "1923-05-08", "closed": "", "areaHa": 17,
+      "operators": [ { "companyId": "liseberg", "name": "", "from": 1925, "to": 0 } ],
+      "attendance": [ { "year": 1924, "millions": 0.473 }, { "year": 1930, "millions": 0.84 }, { "year": 1940, "millions": 0.88 }, { "year": 1950, "millions": 1.853 }, { "year": 1955, "millions": 1.834 }, { "year": 1960, "millions": 1.822 }, { "year": 1965, "millions": 1.693 }, { "year": 1967, "millions": 1.643 }, { "year": 1985, "millions": 2.41 }, { "year": 1990, "millions": 2.7 }, { "year": 2000, "millions": 3.1 }, { "year": 2005, "millions": 3.1 }, { "year": 2010, "millions": 2.7 }, { "year": 2015, "millions": 3.1 }, { "year": 2018, "millions": 3.055 }, { "year": 2019, "millions": 3.1 } ],
+      "notes": "Table complète année par année disponible dans la source (1923-2020).", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Liseberg" ] },
+
+    { "id": "portaventura_park", "name": "PortAventura Park", "formerNames": [], "city": "Salou et Vila-seca", "region": "Catalogne", "country": "Espagne", "opened": "1995-05-01", "closed": "", "areaHa": 52,
+      "operators": [ { "companyId": "tussauds", "name": "", "from": 1995, "to": 1998 }, { "companyId": "universal", "name": "", "from": 1998, "to": 2004 }, { "companyId": "", "name": "La Caixa, puis Investindustrial et KKR", "from": 2004, "to": 0 } ],
+      "attendance": [ { "year": 2012, "millions": 3.439 }, { "year": 2015, "millions": 3.499 }, { "year": 2017, "millions": 3.608 }, { "year": 2019, "millions": 3.765 }, { "year": 2020, "millions": 0.657 }, { "year": 2024, "millions": 3.8 } ],
+      "notes": "À l'ouverture : Tussauds 40 %, La Caixa 33 %, Anheuser-Busch 19,9 %, FECSA 6,7 %.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/PortAventura_Park" ] },
+
+    { "id": "gardaland", "name": "Gardaland", "formerNames": [], "city": "Castelnuovo del Garda", "region": "Vénétie (province de Vérone)", "country": "Italie", "opened": "1975-07-19", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "", "name": "Livio Furini (fondateur)", "from": 1975, "to": 2006 }, { "companyId": "merlin", "name": "", "from": 2006, "to": 0 } ],
+      "attendance": [ { "year": 2024, "millions": 2.95 } ],
+      "notes": "", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Gardaland" ] },
+
+    { "id": "chimelong_paradise", "name": "Chimelong Paradise", "formerNames": [], "city": "Canton (district de Panyu)", "region": "Guangdong", "country": "Chine", "opened": "2006-04-12", "closed": "", "areaHa": 60,
+      "operators": [ { "companyId": "chimelong", "name": "", "from": 2006, "to": 0 } ],
+      "attendance": [], "notes": "Capacité de 50 000 visiteurs par jour.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Chimelong_Paradise" ] },
+
+    { "id": "chimelong_ocean_kingdom", "name": "Chimelong Ocean Kingdom", "formerNames": [], "city": "Hengqin (Zhuhai)", "region": "Guangdong", "country": "Chine", "opened": "2014-03-29", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "chimelong", "name": "", "from": 2014, "to": 0 } ],
+      "attendance": [ { "year": 2014, "millions": 5.504 }, { "year": 2015, "millions": 7.486 }, { "year": 2016, "millions": 8.474 }, { "year": 2017, "millions": 9.788 }, { "year": 2018, "millions": 10.83 }, { "year": 2019, "millions": 11.736 }, { "year": 2020, "millions": 4.797 }, { "year": 2021, "millions": 7.452 }, { "year": 2022, "millions": 4.4 }, { "year": 2023, "millions": 12.52 }, { "year": 2024, "millions": 12.628 } ],
+      "notes": "Ouverture partielle le 28 janvier 2014.", "partial": false, "sources": [ "https://en.wikipedia.org/wiki/Chimelong_Ocean_Kingdom" ] },
+
+    { "id": "ferrari_world", "name": "Ferrari World Abu Dhabi", "formerNames": [], "city": "Île de Yas (Abou Dabi)", "region": "Abou Dabi", "country": "Émirats arabes unis", "opened": "2010-11-04", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "", "name": "Miral (sous licence Ferrari)", "from": 2010, "to": 0 } ],
+      "attendance": [], "notes": "", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/Ferrari_World" ] },
+
+    { "id": "nagashima_spa_land", "name": "Nagashima Spa Land", "formerNames": [], "city": "Kuwana", "region": "Mie", "country": "Japon", "opened": "1966", "closed": "", "areaHa": -1,
+      "operators": [], "attendance": [ { "year": 2022, "millions": 4.2 } ], "notes": "Propriétaire non précisé dans la source.", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/Nagashima_Spa_Land" ] },
+
+    { "id": "prater", "name": "Wurstelprater", "formerNames": [], "city": "Vienne", "region": "", "country": "Autriche", "opened": "", "closed": "", "areaHa": -1,
+      "operators": [], "attendance": [], "notes": "Parc d'attractions du Prater. Fiche à compléter (page source introuvable lors de la collecte).", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/Wiener_Riesenrad" ] },
+
+    { "id": "denos_wonder_wheel_park", "name": "Deno's Wonder Wheel Amusement Park", "formerNames": [], "city": "Coney Island (Brooklyn, New York)", "region": "New York", "country": "États-Unis", "opened": "", "closed": "", "areaHa": -1,
+      "operators": [], "attendance": [], "notes": "Fiche à compléter.", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/Wonder_Wheel" ] },
+
+    { "id": "tusenfryd", "name": "TusenFryd", "formerNames": [], "city": "", "region": "", "country": "Norvège", "opened": "1988", "closed": "", "areaHa": -1,
+      "operators": [ { "companyId": "parques_reunidos", "name": "", "from": 0, "to": 0 } ], "attendance": [], "notes": "Date d'entrée de Parques Reunidos non documentée.", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/Parques_Reunidos" ] },
+
+    { "id": "camden_park", "name": "Camden Park", "formerNames": [], "city": "Huntington", "region": "Virginie-Occidentale", "country": "États-Unis", "opened": "", "closed": "", "areaHa": -1,
+      "operators": [], "attendance": [], "notes": "Fiche à compléter.", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/National_Amusement_Devices" ] },
+
+    { "id": "hanayashiki", "name": "Hanayashiki", "formerNames": [], "city": "Tokyo (Asakusa)", "region": "Tokyo", "country": "Japon", "opened": "", "closed": "", "areaHa": -1,
+      "operators": [], "attendance": [], "notes": "Fiche à compléter.", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/TOGO" ] },
+
+    { "id": "yomiuriland", "name": "Yomiuriland", "formerNames": [], "city": "Inagi / Tokyo", "region": "Tokyo", "country": "Japon", "opened": "", "closed": "", "areaHa": -1,
+      "operators": [], "attendance": [], "notes": "Fiche à compléter.", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/TOGO" ] },
+
+    { "id": "la_feria_chapultepec", "name": "La Feria Chapultepec Mágico", "formerNames": [], "city": "Mexico", "region": "", "country": "Mexique", "opened": "", "closed": "", "areaHa": -1,
+      "operators": [], "attendance": [], "notes": "Fiche à compléter.", "partial": true, "sources": [ "https://en.wikipedia.org/wiki/National_Amusement_Devices" ] }
+  ]
+}

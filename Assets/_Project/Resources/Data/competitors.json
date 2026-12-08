@@ -1,0 +1,14 @@
+{
+  "items": [
+    { "id": "american_thrill", "name": "American Thrill Works", "country": "États-Unis", "foundedYear": 1950, "initialValue": 300000, "growth": 0.05, "volatility": 0.012, "coastersPerYear": 0.9 },
+    { "id": "falk", "name": "Gebrüder Falk", "country": "Allemagne", "foundedYear": 1950, "initialValue": 200000, "growth": 0.055, "volatility": 0.01, "coastersPerYear": 0.7 },
+    { "id": "helvetic", "name": "Helvetic Rides", "country": "Suisse", "foundedYear": 1950, "initialValue": 150000, "growth": 0.06, "volatility": 0.01, "coastersPerYear": 0.5 },
+    { "id": "dupre", "name": "Toboggans Dupré & Fils", "country": "France", "foundedYear": 1950, "initialValue": 80000, "growth": 0.04, "volatility": 0.015, "coastersPerYear": 0.5 },
+    { "id": "vortex", "name": "Vortex Engineering", "country": "Pays-Bas", "foundedYear": 1962, "initialValue": 120000, "growth": 0.07, "volatility": 0.014, "coastersPerYear": 0.8 },
+    { "id": "kaminari", "name": "Kaminari Kikai", "country": "Japon", "foundedYear": 1968, "initialValue": 180000, "growth": 0.065, "volatility": 0.012, "coastersPerYear": 0.6 },
+    { "id": "apex", "name": "Apex Coaster Design", "country": "États-Unis", "foundedYear": 1978, "initialValue": 150000, "growth": 0.07, "volatility": 0.018, "coastersPerYear": 0.7 },
+    { "id": "nordlys", "name": "Nordlys Attraksjoner", "country": "Norvège", "foundedYear": 1986, "initialValue": 120000, "growth": 0.06, "volatility": 0.015, "coastersPerYear": 0.5 },
+    { "id": "titan", "name": "Titan Ride Systems", "country": "Royaume-Uni", "foundedYear": 1995, "initialValue": 200000, "growth": 0.065, "volatility": 0.016, "coastersPerYear": 0.6 },
+    { "id": "longteng", "name": "Long Teng Amusement", "country": "Chine", "foundedYear": 2005, "initialValue": 250000, "growth": 0.09, "volatility": 0.02, "coastersPerYear": 1.2 }
+  ]
+}

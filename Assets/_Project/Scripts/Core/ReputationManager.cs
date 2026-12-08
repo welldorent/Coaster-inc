@@ -75,24 +75,8 @@ namespace CoasterInc.Core
             lastLevel = CurrentLevel;
         }
 
-        private void OnEnable()
-        {
-            // S'abonner aux événements du TimeManager
-            if (TimeManager.Instance != null)
-            {
-                TimeManager.Instance.OnYearPassed  += HandleYearPassed;
-                TimeManager.Instance.OnMonthPassed += HandleMonthPassed;
-            }
-        }
-
-        private void OnDisable()
-        {
-            if (TimeManager.Instance != null)
-            {
-                TimeManager.Instance.OnYearPassed  -= HandleYearPassed;
-                TimeManager.Instance.OnMonthPassed -= HandleMonthPassed;
-            }
-        }
+        // Le temps est désormais transmis par le GameManager (OnMonthTick / OnYearTick),
+        // dans un ordre fixe, au lieu d'abonnements fragiles dans OnEnable.
 
         // ===================================================================
         // INITIALISATION
@@ -201,6 +185,12 @@ namespace CoasterInc.Core
             AddReputation(gain, "Contrat réussi");
         }
 
+        /// <summary>Contrat réussi — gain propre au contrat (selon sa difficulté), ×1,5 si exceptionnel</summary>
+        public void OnContractCompleted(float reward, bool isExceptional)
+        {
+            AddReputation(isExceptional ? reward * 1.5f : reward, isExceptional ? "Contrat réussi (exceptionnel)" : "Contrat réussi");
+        }
+
         /// <summary>Contrat échoué — perte de réputation</summary>
         public void OnContractFailed()
         {
@@ -279,13 +269,13 @@ namespace CoasterInc.Core
         }
 
         // ===================================================================
-        // ABONNEMENTS TIMEMANAGER
+        // TICKS (appelés par le GameManager)
         // ===================================================================
 
         /// <summary>
         /// Chaque mois : appliquer les modificateurs temporaires
         /// </summary>
-        private void HandleMonthPassed(int year, int month)
+        public void OnMonthTick(int year, int month)
         {
             ProcessModifiers();
         }
@@ -293,7 +283,7 @@ namespace CoasterInc.Core
         /// <summary>
         /// Chaque année : décroissance naturelle de la réputation
         /// </summary>
-        private void HandleYearPassed(int year)
+        public void OnYearTick(int year)
         {
             float decay = currentReputation * GameConstants.REPUTATION_DECAY_RATE;
             if (decay > 0.1f) // Seuil minimum pour éviter les micro-variations

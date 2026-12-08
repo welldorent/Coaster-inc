@@ -5,6 +5,53 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.5] - 2026-12-08
+
+Demande d'Arnaud : remplacer les bulles de points (trop proches de Game Dev Tycoon) par un système de courbes.
+
+### Modifié
+- **Section 2.1.1 (Production et livraison)** : trois axes de travail (Ingénierie & structure, Thématisation & décors, Sécurité & automatisation) avec ligne directrice (salariés requis) et courbe de charge réelle ; difficulté technique distincte de la durée théorique ; bugs en sur-effectif et en sous-effectif ; plan de l'attraction dessiné par paliers de 25 % ; finitions = correction des bugs
+- **Section 5.2.2 (Atelier)** : sous-onglets Conception / Production ; la page Équipe devient Planning
+
+### Supprimé
+- Points Sensations / Ingénierie, priorité de l'équipe et profil idéal caché des types de coasters
+
+## [1.4] - 2026-12-08
+
+### Ajouté
+- **Section 2.1.1 (Chantier et livraison)** : le joueur décide quand livrer (bouton « Livrer ») ; en attendant, mois de finitions (défauts corrigés, quelques points en baisse chaque mois), au risque de pénalités de retard
+
+### Modifié
+- **Section 3.1** : trois boutons de vitesse x1, x2, x3 (au lieu d'un bouton x1 / x2)
+
+## [1.3] - 2026-12-08
+
+Retours d'Arnaud après son premier test dans Unity.
+
+### Modifié
+- **Section 2.1.3 (Appels d'offres)** : plus de budget ni d'avance. Le client paie la construction (plafond de coût), le bureau d'études touche des honoraires à la livraison (+10 % si qualité >= 80 %) ; seules dépenses : frais fixes et recherche
+- **Pénalités de retard par palier** : 1 à 3 mois = 20 % des honoraires retenus ; 4 à 12 mois = 50 % ; plus d'un an = résiliation et indemnité de 25 % des honoraires (comme un abandon)
+- **Section 3.1 (Temps)** : Lecture / Pause et vitesse x2 dans la barre du haut, un mois = 5 s ; départ en pause ; pause automatique sur les événements importants (option)
+- **Section 5.1** : règle « sans défilement » (sous-onglets plutôt que glisser) et boutons compacts
+- **Section 5.2.2 (Atelier)** : sous-onglets Tracé / Éléments / Équipe / Bilan, résumé toujours visible, place prévue pour les réglages débloqués par la recherche
+
+### Ajouté
+- **Section 5.2.1** : détail du calcul de la capitalisation (Journal > Mon entreprise)
+
+## [1.2] - 2026-12-07
+
+### Ajouté
+- **Section 2.0 (Évolution de l'entreprise)** : concepteur et exploitant sont deux activités cumulables
+  - Début de partie : bureau d'études uniquement
+  - Production sur fonds propres, puis vente clé en main ou exploitation
+  - Passage automatique en mode exploitant à la première attraction exploitée, sans perdre le bureau d'études (modèle : groupe Mack)
+  - Achat d'une attraction d'un concurrent possible dès le début, mais très coûteux (achat + charges mensuelles) et difficile à rentabiliser
+  - Classements constructeurs et exploitants : le joueur figure dans les deux s'il exerce les deux activités
+- Concurrents réels issus de la base historique (`Resources/Data/History`)
+
+### Modifié
+- **Section 2.2.1** : plus de seuil de capital ou de réputation pour ouvrir la Phase 2
+
 ## [1.1] - 2026-02-01
 
 ### Ajouté

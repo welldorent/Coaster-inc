@@ -541,6 +541,37 @@ Ils viennent de la structure cible de février :
 | D18 | `CLAUDE.md` + `docs/HANDOFF.md` mis à jour **à chaque fin de session** (journal au § 12) — 07/12/2026 | Arnaud oublie les correctifs d'une session à l'autre ; garder une source de contexte fiable |
 | D19 | Environnement : Unity 6000.6.8f1 + MCP for Unity piloté par Claude Code — 07/12/2026 | Accès direct à l'éditeur, moins de manipulations manuelles |
 | D20 | **La racine du projet Unity devient le repo Git** (même dépôt GitHub, historique conservé), `.gitignore` Unity standard + `.gitattributes`. **Claude Code commite et pousse lui-même après chaque amélioration validée.** Remplace D9, D10 et les `.bat` — 07/12/2026 | Scènes et assets enfin versionnés, plus de double arborescence ni de synchronisation manuelle |
+| D21 | **Mobile en portrait**, UI de référence 1080×1920 (CanvasScaler *Scale With Screen Size*, match 0,5, zone sûre respectée) — choix de Claude, Arnaud l'ayant laissé libre, 07/12/2026 | Usage à une main, listes longues (contrats, recherche) ; réversible tant que la vraie UI n'existe pas |
+| D22 | **Argent manquant = découvert** pour les dépenses obligatoires (bureau, construction, pénalités), agios 1 %/mois ; **faillite** après 6 mois d'affilée à découvert ou sous −100 k€ (inflatés). Les dépenses volontaires (recherche) exigent les fonds — 07/12/2026 | Pas de blocage silencieux (ancien bug § 10-6), tension financière sans mort subite |
+| D23 | **Données en JSON** (`Assets/_Project/Resources/Data/`), converties en ScriptableObjects au démarrage par `GameDatabase` ; références par identifiant texte — 07/12/2026 | Format préféré d'Arnaud, éditable sans l'éditeur Unity, prêt pour la base historique (P3) ; les ScriptableObjects restent le modèle en mémoire |
+| D24 | **`GameManager` distribue le tick mensuel** dans un ordre fixe (production → recherche → contrats → finances → réputation) ; les systèmes n'écoutent plus le `TimeManager` — 07/12/2026 | Corrige les abonnements fragiles (§ 10-10) et garantit qu'un coaster terminé est livré avant le contrôle du délai |
+| D25 | *Budget et avance remplacés par les honoraires (D45).* **Contrats réalistes** : exigences calées sur la technologie historique de l'époque, budget = coût estimé × marge, type de coaster imposé par le client ; recherche possible avant la date historique (plus chère) avec **brevet** (+15 réputation, +20 % sur les contrats qui l'utilisent pendant 5 ans) — 07/12/2026 | Contrats toujours réalisables et rentables pour qui a les bonnes technologies ; met en jeu le « réécrire l'histoire » du cahier des charges |
+| D26 | UI prototype **construite entièrement en code** (`UIFactory`, `TestGameplayUI`), sans prefab ni câblage dans l'éditeur ; pause = temps du jeu seulement (`Time.timeScale` n'est plus touché) — 07/12/2026 | Testable sans manipulation Unity ; jetable quand la vraie UI (étape 6) arrivera |
+| D27 | **Mécanique de points façon Game Dev Tycoon** pour la construction : points Sensations (orange) et Ingénierie (bleu), défauts (rouge) corrigés pendant les essais ; priorité de l'équipe (Sensations, Équilibré, Fiabilité) ; chaque type de coaster a un **profil idéal caché**, révélé après en avoir livré un ; note du public sur 10 à l'inauguration — 07/12/2026 | Demande d'Arnaud (aspect dynamique). Les points sont calculés au début de chaque mois par `CoasterManager` et seulement animés par l'UI : la logique reste testable et sauvegardable |
+| D28 | **Thème clair et coloré** et **scène du bureau** dessinée en code (formes générées, pas d'images) : le décor évolue avec la réputation (couleur des murs) et les saisons, le chantier se construit dans la fenêtre — 07/12/2026 | Ludique sans attendre de graphiste ; remplaçable par de vrais sprites plus tard |
+| D29 | **Présentation du mode de jeu** en 8 pages au début de chaque partie (nom de la société, contrats, Atelier, chantier, inauguration, recherche, argent), jeu en pause pendant la lecture, revisible depuis le Journal ; conseils ponctuels en bandeau — 07/12/2026 | Demande d'Arnaud |
+| D30 | **Onglet Bureau = écran d'accueil** (scène animée + tableau de bord « À faire ») ; les autres onglets masquent la scène et occupent toute la hauteur ; contrats présentés en **pavés de chiffres clés** ; barre de défilement visible — 07/12/2026 | Retour d'Arnaud : contrats difficiles à lire dans la petite zone sous la scène |
+| D31 | *Remplacée par D46.* **Temps au tour par tour** : le temps n'avance que quand le joueur le décide, avec 4 petits boutons en haut à gauche (+1 mois, +3, +6, +1 an). Les mois défilent un par un (0,7 s chacun, pour les animations) et l'avance s'arrête d'elle-même sur les événements importants ; un nouveau clic ou Échap l'interrompt. Remplace la pause et les vitesses ×1/×2/×3 — 07/12/2026 | Demande d'Arnaud : garder le contrôle du rythme (jeu de gestion « base de données ») |
+| D32 | **Cartes de contrat compactes** (environ 300 px : difficulté + titre, client et type, 5 pavés de chiffres, ligne d'actions) pour voir au moins 2 contrats par écran ; barre du haut réduite à 150 px — 07/12/2026 | Retour d'Arnaud : trop d'espace vide, difficile de comparer les offres |
+| D33 | **Écran d'accueil** au lancement : Histoire (mode actuel), Continuer l'histoire (si une partie est en cours dans la session), Bac à sable (grisé, à venir), Options, Quitter. Bouton « Menu » dans la barre du haut ; boutons de temps déplacés **à droite** — 07/12/2026 | Demande d'Arnaud ; prépare les futurs modes de jeu |
+| D34 | *Option de défilement remplacée par la pause automatique (D46).* **Options** enregistrées hors sauvegarde (`GameSettings`, PlayerPrefs) : musique, effets sonores, volume, présentation au début, défilement des mois (Lent 1,2 s / Normal 0,7 s / Rapide 0,3 s). **Effets sonores synthétisés en code** (clic, pop, pièce, succès, échec) ; musique jouée si un fichier `music` est déposé dans `Resources/Audio/` — 07/12/2026 | Pas d'asset audio pour l'instant ; le réglage de la musique fonctionne déjà |
+| D35 | **Arbre de recherche** : niveaux calculés depuis les prérequis, nœuds colorés par état (maîtrisée, en cours, disponible, verrouillée), fiche détaillée au toucher. Nouvelle condition **brevet requis** (`requiredPatents` dans `technologies.json`) : remplie si le joueur a déposé ce brevet, sinon quand le brevet de la concurrence expire (année historique + `PATENT_DURATION_YEARS`) — 07/12/2026 | Demande d'Arnaud ; rend les brevets stratégiques |
+| D36 | **Bureau adaptatif** : en portrait, scène = 34 % de la hauteur disponible (420 à 560 px) ; sur écran large (largeur > 0,8 × hauteur, ex. fenêtre Game en paysage), scène à gauche (55 %) et tableau de bord à droite. Tableau de bord compact : chiffres clés sur une ligne, actions sur une ligne avec bouton, chantiers et laboratoire résumés — 07/12/2026 | L'affichage « écrasé » vient probablement d'une fenêtre Game en paysage (1080 px de haut une fois mis à l'échelle) |
+| D37 | **Brevets distincts des technologies** : un brevet est une découverte généraliste (`PatentData`, `patents.json` : 10 brevets de 1956 à 1993), une technologie applicative l'exploite (`requiredPatents`). Découverte financée auprès d'un **bureau de recherche externe** (une à la fois, payée à la commande ; scientifiques maison plus tard). Mode Histoire : découvrable au plus tôt à `availableFromYear` et jamais plus de `PATENT_MAX_YEARS_AHEAD` (4) ans avant la date historique ; si la concurrence dépose avant la fin, l'argent est perdu. Un brevet ne bloque personne : redevance `PATENT_ROYALTY_RATE` (15 %) par brevet sur chaque recherche qui l'exploite directement ou via ses prérequis, pendant `PATENT_DURATION_YEARS` (10 ans). Le joueur paie à la concurrence ; il perçoit chaque janvier 15 % × coût × `ROYALTY_COMPETITOR_USERS` (3) pour chaque technologie apparaissant cette année-là et exploitant un de ses brevets. Supprimés : brevet obtenu en recherchant une technologie en avance, prime de 20 % sur les contrats — 07/12/2026 | Demande d'Arnaud |
+| D38 | **Arbre compact** : cases de 100 px avec logo de catégorie dessiné en code (`UIIcons`), liens orthogonaux (parent → couloir au-dessus de l'enfant → flèche), badge « B » si la technologie exploite un brevet. Recherche découpée en sous-onglets Technologies / Brevets — 07/12/2026 | Lisibilité, voir plus de l'arbre d'un coup |
+| D39 | **Journal = La Gazette des Manèges** (Une façon journal) + **Mon entreprise** (statistiques). Polices libres OFL (UnifrakturMaguntia pour le titre, Old Standard TT pour le texte) converties en polices TextMeshPro à l'exécution ; papier journal ambientCG Paper002 (CC0) teinté, bords jaunis et pli générés en code ; gravure procédurale de l'attraction (profil selon le type, loopings). Crédits : `docs/CREDITS.md` — 07/12/2026 | Demande d'Arnaud |
+| D40 | *Formule de la valeur du joueur remplacée par D48 ; concurrents fictifs remplacés par D43.* **Concurrence simplifiée** (`CompetitorManager`, 10 entreprises fictives de 1950 à 2005) pour la Gazette et le classement : valeur mensuelle, inaugurations, dépôt des brevets historiques. **Valeur du joueur** = trésorerie nette + 1,5 × chiffre d'affaires des 12 derniers mois + 2 000 € (1950) par point de réputation + 3 × coût de ses brevets valides. Base d'un futur système de bourse — 07/12/2026 | Pas de concurrent simulé jusqu'ici ; modèle volontairement simple, à équilibrer |
+| D41 | **Boutons compacts** : sous-onglets et réglages à 60 px, police 24 (`SUB_TAB_HEIGHT`, `SMALL_BUTTON_*`) — 07/12/2026 | « Arrête de créer des boutons gigantesques » |
+| D42 | **Base de données historique** (`Assets/_Project/Resources/Data/History/` : `companies.json`, `parks.json`, `attractions.json`, `attraction_types.json`, `reference.json`), à compléter à la main. Les sous-types sont classés comme sur RCDB. Conventions : -1 ou "" = inconnu, `estimate` = estimation du jeu, `approx` = la source dit « environ », `partial` = fiche minimale. Lecture par `HistoryDatabase` (JsonUtility), vérification par `HistoryValidator` (C# pur, aussi exécutable hors de Unity), consultation dans l'éditeur par **Coaster Inc > Base de données** — 07/12/2026 | Demande d'Arnaud : vraie BDD, contrôle des doublons |
+| D43 | **Concurrents réels** en mode Histoire, remplaçant les entreprises fictives de D40. Les entreprises entrent, changent de nom, fusionnent et disparaissent aux dates réelles (`activeFrom`/`activeTo`/`names`/`events`). Leur **valeur** est leur chiffre d'affaires réel, interpolé et converti (CPI des États-Unis → $ de 1950 × `HISTORY_MONEY_SCALE` 0,08 × inflation du jeu), multiplié par 1,2 (constructeurs) ou 2,5 (exploitants), avec un aléa rappelé vers la tendance. Le **classement est filtré par le rôle du joueur** (`PlayerRole` : bureau d'études par défaut, exploitant plus tard), avec au moins 5 concurrents par an et par rôle de 1950 à 2030 (vérifié). Les vraies montagnes russes de la base sont inaugurées dans la Gazette à leur date réelle, sous le nom d'époque de leur constructeur ; des coasters fictifs complètent (`fictionalCoastersPerYear`). Nouvelle rubrique « Vie des affaires » — 07/12/2026 | Demande d'Arnaud |
+| D44 | **Concepteur ET exploitant, cumulables** (GDD v1.2 § 2.0). Pas de choix de mode : l'entreprise commence bureau d'études, peut **produire sur fonds propres** puis **vendre clé en main** ou **exploiter** l'attraction ; la première attraction exploitée ouvre **automatiquement** le mode exploitant, sans perdre le bureau d'études (modèle : groupe Mack / Europa-Park). Raccourci possible dès le début : **acheter** une attraction au catalogue d'un concurrent, très cher à l'achat et en charges mensuelles, donc difficile à rentabiliser. Aucun seuil de déblocage : la barrière est financière. Code : `CompetitorManager.PlayerIsOperator` (ne repasse jamais à faux) ; la Gazette montre le classement des bureaux d'études, et en plus celui des exploitants dès que le joueur exploite — 07/12/2026 | Demande d'Arnaud ; remplace le « rôle unique » de D43 |
+| D45 | **Contrats à honoraires** (remplace le « budget » de D25 et l'avance de 30 %) : le client paie la construction, plafonnée (`Contract.costCap` = coût estimé × 1,35 à 2 ; un plan plus cher est refusé) ; le joueur touche `Contract.fee` à la livraison (35 à 100 % du coût estimé selon la difficulté), +10 % si qualité >= 80 %. **Retard** : la date limite ne fait plus échouer le contrat ; 1 à 3 mois = 20 % retenus et moitié de la réputation, 4 à 12 mois = 50 % retenus et aucune réputation, plus de 12 mois = résiliation avec indemnité de 25 % des honoraires (comme un abandon). Un chantier sur contrat ne coûte rien au joueur ; seuls les projets sans contrat (fonds propres, P1-14) sont payés au mois — 08/12/2026 | Arnaud : « un bureau d'études ne fait que concevoir, il n'achète pas de matériel » ; gains et pertes doivent être lisibles |
+| D46 | *Bouton x1 / x2 remplacé par trois boutons x1, x2, x3 (D49).* **Temps en Lecture / Pause** (remplace D31 et l'option de défilement de D34) : bouton Lecture / Pause et bouton x1 / x2 dans la barre du haut, un mois = `MONTH_SECONDS` 5 s à x1, fine barre dorée d'avancement du mois. Chaque partie commence en pause. **Pause automatique** sur les événements importants (coaster terminé, recherche aboutie, brevet gagné ou perdu, contrat perdu), désactivable dans les Options. Échap = Lecture / Pause. `GameManager.IsPlaying` (choix du joueur) est distinct de `IsPaused` (fenêtre ouverte) — 08/12/2026 | Demande d'Arnaud ; il hésitait entre « lecture par défaut » et « pause par défaut » : départ en pause + pause automatique réglable combine les deux |
+| D47 | **Aucun défilement** : chaque écran tient en entier, l'excès d'informations va dans des **sous-onglets**. Atelier : Tracé / Éléments / Équipe / Bilan, avec résumé (qualité, délai, coût, défauts) et boutons toujours visibles ; un réglage = une ligne compacte (`ParamRow`), pour ajouter facilement ceux que débloquera la recherche. Contrats : Mes contrats / Offres (5 offres au maximum) — 08/12/2026 | Arnaud : « que tout s'affiche à l'écran, plusieurs écrans plutôt que glisser » ; boutons de réglage trop gros |
+| D48 | **Capitalisation recalculée et expliquée** (corrige D40) : trésorerie - prêts + chiffre d'affaires des 12 derniers mois x 1,2 (même multiple que les bureaux d'études concurrents) + 300 € de 1950 par point de réputation + 3 x coût des brevets valides. Détail ligne par ligne dans Journal > Mon entreprise (`CompetitorManager.GetPlayerValueBreakdown`) — 08/12/2026 | Arnaud voyait 200 000 € de valeur pour 52 300 € en caisse : la réputation (2 000 € par point) pesait environ 100 000 € |
+| D49 | **Livraison décidée par le joueur** (façon Game Dev Tycoon) : à la fin du chantier, le projet passe en phase **Finitions** (`ProjectPhase.Finishing`, `CoasterProject.IsReady`) et l'événement `OnProjectReady` met le temps en pause. Le joueur touche **Livrer** (tableau de bord « À faire » ou carte du contrat) → `CoasterManager.DeliverProject` → qualité finale, inauguration, honoraires. Chaque mois d'attente corrige des défauts (comme les essais) et ajoute des points (`FINISHING_POINTS_SHARE` 4 % des points prévus, puis x `FINISHING_POINTS_DECAY` 0,6 par mois). Le retard se compte désormais au moment de la livraison (`Contract.MonthsLate` = max(0, -mois restants)). Vitesses : **trois boutons x1, x2, x3** (`TIME_SPEEDS`, `GameManager.SetSpeedIndex`) — 08/12/2026 | Demande d'Arnaud : « attendre un peu permet de réparer les bugs et d'aller gratter des points » |
+| D50 | **Production à trois axes** (remplace les points Sensations / Ingénierie, la priorité de l'équipe et le profil idéal de D27-D29 et D49) : chaque projet a une difficulté technique (1 à 5) et une durée théorique ; trois axes (Ingénierie & structure, Thématisation & décors, Sécurité & automatisation) ont chacun une ligne directrice (salariés requis, générée de façon déterministe par `ProductionModel.BuildPlanning`, identique en aperçu et en production). Simulation **continue** (`CoasterManager.Simulate`, appelée à chaque image par `GameManager.UpdateTime`) : vitesse = min(1, effectif / requis), bugs hors tolérance (0,6 salarié), 0 salarié = arrêt. Qualité = plan x (0,6 + 0,4 x alignement) + finitions - bugs. Finitions : les salariés restés dessus corrigent les bugs. 6 salariés fixes (`STARTING_STAFF`) en attendant l'embauche. UI : Atelier > Production (3 graphiques `AxisChart` à gauche, plan `BlueprintView` par paliers de 25 % à droite), page Planning (aperçu), tableau de bord « Équipe à affecter » — 08/12/2026 | Arnaud : « retravailler complètement le système de bulles pour ne pas copier », système de courbes façon oscilloscope |
+| D51 | **Salariés individuels, le fondateur seul au départ** (corrige D50, qui supposait 6 salariés) : `StaffMember` (compétence par axe, 1 = moyen), le fondateur a 1 partout ; + affecte le salarié libre le plus compétent sur l'axe, - retire le moins compétent ; charge d'un axe (`AxisState.force`) = somme des compétences. Lignes directrices en pics successifs (ingénierie, thématisation, sécurité) qui s'élargissent et se chevauchent avec la difficulté (`GUIDELINE_PEAK_*`, `GUIDELINE_WIDTH_*`), à zéro sous `GUIDELINE_IDLE`. Vitesse en sous-effectif = (charge + tolérance) / besoin ; axe **bloqué** si personne et besoin > tolérance — 08/12/2026 | Arnaud : « au début du jeu il n'y a que le personnage initial… il peut travailler sur un axe un mois puis changer pour un autre ; chaque salarié aura des capacités variables selon l'axe » |
 
 ---
 
@@ -585,7 +616,7 @@ Ils viennent de la structure cible de février :
 11. **`TechnologyManager` + arbre de recherche** : recherche en cours, coût et durée, prérequis, disponibilité par année, **brevets** (premier découvreur : bonus de 20 % de revenus et +15 de réputation pendant 5 ans).
 12. **Premier contenu en ScriptableObjects** : environ 5 types de coasters et 20 technologies datées historiquement (1950→). Créer aussi un outil d'import JSON/CSV vers les ScriptableObjects si c'est utile (format préféré pour les données).
 13. **`EmployeeManager`** : embauche, rôles (`EmployeeRole`), niveaux (`SkillLevel`), salaires (2 000 € × 1,2 par niveau), plafond de 3 employés au départ. Effets sur la recherche (+15 % par chercheur) et sur la conception.
-14. **Ventes sur fonds propres** : concevoir un coaster sans contrat et le vendre.
+14. **Production sur fonds propres** (GDD § 2.0, D44) : construire une attraction sans client, puis la **vendre clé en main** (marge plus forte, risque d'invendu) ou **l'exploiter** (billetterie, charges mensuelles). La première exploitation met `CompetitorManager.PlayerIsOperator` à vrai : mode exploitant ouvert, bureau d'études conservé. Prévoir aussi l'**achat d'une attraction au catalogue d'un concurrent** dès le début (prix très élevé + charges mensuelles lourdes).
 
 ### P2 : Sauvegarde, vraie UI, notifications
 15. **`SaveManager`** : sauvegarde JSON locale (10 slots, autosave toutes les 5 min), qui agrège les `GetSaveData()` de tous les managers. Le concevoir **prêt pour le cloud** (cross-platform : PlayFab ou Firebase envisagés).
@@ -602,7 +633,7 @@ Ils viennent de la structure cible de février :
 
 ### P4 : Partie 2, les parcs
 24. Fêtes foraines (premiers revenus d'exploitation).
-25. `ParkManager` / `ParkData` : création (petit parc 1 M€, régional 5 M€, national 20 M€), billetterie de 10 € à 150 €, infrastructures, thèmes, employés, marketing, spectacles, restauration, capacité (5 k, 15 k, 50 k visiteurs par jour), 10 parcs au maximum.
+25. `ParkManager` / `ParkData` (ouvert automatiquement à la première attraction exploitée, sans seuil : D44) : création (petit parc 1 M€, régional 5 M€, national 20 M€), billetterie de 10 € à 150 €, infrastructures, thèmes, employés, marketing, spectacles, restauration, capacité (5 k, 15 k, 50 k visiteurs par jour), 10 parcs au maximum.
 26. Localisation et démographie (rayon de 500 km), concurrence, restrictions régionales (`bannedRegions`, hauteur maximale, fiscalité, météo).
 27. Achat d'attractions concurrentes ; **rachat et vente de parts** de parcs.
 28. Partenariats de marques (`BrandPartnership`).
@@ -839,3 +870,389 @@ Ensuite : `SaveManager` JSON local (P2-15), puis premier build Android de test (
 - État sauvegardé sur GitHub et marqué par le tag **`reprise-2026-12-07`** (`git checkout reprise-2026-12-07` pour revoir cet état exact).
 - Feuille de route rappelée à Arnaud et acceptée dans son principe : 1 stabilisation → 2 conception de coaster + livraison de contrat → 3 contenu (5 coasters, ~20 technologies) + `TechnologyManager` → 4 sauvegarde JSON → 5 employés → 6 vraie UI mobile → 7 build Android → 8 histoire et événements → 9 concurrence et prix → 10 parcs.
 - **À la reprise** : demander d'abord à Arnaud « portrait ou paysage ? », puis commencer l'étape 1 par la migration de la touche Échap vers l'Input System et l'unification de la pause.
+
+### Session du 7 décembre 2026 (suite) : étapes 1 à 3 codées
+
+> **⚠ Vérification à faire (en attente, 07/12/2026)** : Arnaud n'a pas encore pu tester dans Unity. Suivre la « Procédure de test » ci-dessous avant toute fusion dans `main`. Penser à commiter les `.meta` générés par Unity au premier import.
+
+**Demande d'Arnaud.** « Lance les 3 premières étapes, jusqu'au premier contenu et arbre de recherche. Je te laisse libre des choix. » Décisions prises par Claude en conséquence : D21 à D26 (§ 7).
+
+**Branche.** Tout est sur `dev/etapes-1-3` (pas encore dans `main`, en attente du test d'Arnaud). Compilation vérifiée avec `dotnet build` : 0 erreur, 0 avertissement. JSON vérifiés : 22 technologies, 5 coasters, aucune référence cassée, toutes atteignables. **Pas encore lancé dans Unity** (les outils MCP for Unity n'étaient pas connectés à la session).
+
+**Étape 1 — Stabilisation (fait).**
+- `GameManager` : Échap via `Keyboard.current` (le bouton retour Android arrive comme Échap), pause unique (`SetPause`, synchronisée par `OnTimeSpeedChanged`), `SetSpeed`, tick mensuel orchestré (D24), fin de partie (faillite ou décembre 2030) avec `OnGameOver`, création de `TechnologyManager` et `CoasterManager`.
+- `FinanceManager` : frais de bureau prélevés chaque mois (2 500 € de 1950, inflatés), découvert et faillite (D22), transactions datées avec la date du jeu, `GetSaveData/LoadFromSaveData`.
+- `ReputationManager` : plus d'abonnement dans `OnEnable` ; `OnMonthTick/OnYearTick` ; gain de réputation propre à chaque contrat.
+- `ContractSystem` : constantes au lieu des nombres magiques, statut `Expired` (nouveau dans `ContractStatus`), `reputationReward` enfin utilisé, pénalité appliquée même sans fonds, `AbandonContract`, sauvegarde.
+- `FindFirstObjectByType` (obsolète en Unity 6.6) remplacé par `FindAnyObjectByType`.
+- UI : `TestGameplayUI` réécrite en code (D26), portrait (D21), liste défilante, boutons fonctionnels.
+- Dette § 10 résolue : 1, 2, 3, 4, 5, 6, 7, 8, 9 (en partie : il manque le `SaveManager`), 10, 12, 13, 16 ; § 12 : 21, 22, 23, 24.
+
+**Étape 2 — Conception et livraison (fait).**
+- `CalculationSystem` : coût (base + longueur + inversions + vitesse + options, inflaté), délai, durée du tour, capacité, maintenance, innovation (fraîcheur selon l'âge de la technologie, bonus si en avance sur l'histoire), plaisir (formule de `CoasterData` + synergies + bonus), qualité (plaisir comparé à l'attente selon la difficulté).
+- `CoasterManager` : projet lancé depuis l'Atelier, payé chaque mois, livré automatiquement au client à la fin. Primes : +10 % du budget si qualité ≥ 80 %, +20 % si une technologie brevetée active est utilisée. Un contrat échoué arrête son projet.
+- Contraintes : 2 constructions en parallèle, 3 contrats acceptés au maximum, le type de coaster est imposé par le client.
+
+**Étape 3 — Contenu et recherche (fait).**
+- `Resources/Data/coasters.json` : bois (1950), souris folle (1958), acier tubulaire (1959), inversé (1992), propulsion (1996).
+- `Resources/Data/technologies.json` : 22 technologies (3 de départ), de la barre ventrale au lancement hydraulique, avec premières réelles (Matterhorn Bobsleds 1959, Corkscrew 1975, Revolution 1976, Magnum XL-200 1989, Batman: The Ride 1992, Flight of Fear 1996, Millennium Force 2000, Xcelerator 2002). Les dates marquées « [à vérifier] » restent à recouper sur RCDB.
+- `TechnologyManager` : une recherche à la fois, payée au lancement ; recherche possible avant la date historique (`availableFromYear`) avec +10 % de coût par année d'avance ; brevet si terminée avant la date réelle.
+
+**Procédure de test pour Arnaud (à faire à la reprise).**
+1. Revenir sur Unity et attendre la fin de l'import (barre de progression en bas à droite).
+2. Ouvrir `Assets/Scenes/SampleScene.unity` et passer la vue **Game** en résolution portrait (menu déroulant en haut de la vue Game, par exemple 1080×1920).
+3. Lancer **Play**. L'ancien Canvas se désactive tout seul (un log l'indique ; il peut être supprimé de la Hierarchy).
+4. Boucle à tester : onglet Contrats → *Accepter* une offre [Facile] → *Concevoir* → dans l'Atelier, ajuster longueur, vitesse et options → *Lancer la construction* → attendre (×3) → le contrat passe en « réussi » dans le Journal.
+5. Onglet Recherche : lancer « Barre de maintien ventrale », puis « Collines d'airtime », et vérifier que l'option apparaît dans l'Atelier (avec « (synergie) » sur le bois).
+6. Tenter « Rails en acier compacts » avant 1958 pour obtenir un brevet.
+7. Pause (bouton II ou Échap), vitesses ×1/×2/×3, et la console ne doit afficher aucune erreur rouge.
+8. Rapporter à Claude : erreurs de la console, problèmes d'affichage, impressions sur l'équilibrage (trop facile, trop dur).
+
+**Points d'équilibrage à surveiller.** Qualité d'un coaster en bois « nu » en 1950 : environ 60 % (pas de prime) ; avec barre ventrale + airtime + thématisation, proche de 100 % (sans doute trop généreux, à rééquilibrer après le test). Marge d'un contrat facile : environ 35 à 70 % du coût. Frais fixes : 2 500 €/mois en 1950. Rentrer dans ses frais demande environ un contrat facile tous les 2 mois.
+
+**Décisions en attente.** Aucune bloquante. Monétisation toujours non tranchée (D17).
+
+**Prochaine étape.** Validation du test → fusion dans `main` → étape 4 (`SaveManager` JSON local, 10 emplacements, sauvegarde automatique), puis 5 (employés).
+
+### Session du 7 décembre 2026 (suite 2) : interface ludique « esprit Game Dev Tycoon »
+
+**Retour d'Arnaud.** L'interface des étapes 1 à 3 s'affiche bien dans Unity. Il demande une interface plus ludique et colorée, une petite mise en scène adaptée au jeu, un aspect dynamique comme les bulles de points de Game Dev Tycoon, et une présentation du mode de jeu en début de partie.
+
+**Recherche sur Game Dev Tycoon** (avis et guides de joueurs, pas de source officielle sur les formules) : pendant le développement, l'équipe produit des points de *Design* et de *Technologie*, affichés en bulles qui volent vers le jeu en cours ; des *bugs* apparaissent et pèsent sur la qualité ; l'équilibre Design / Technologie idéal dépend du genre, sans que le jeu le dise ; la note de la presse est relative aux jeux précédents. Transposition retenue : décisions D27 à D29 (§ 7).
+
+**Fait (branche `dev/etapes-1-3`, compile sans erreur ni avertissement).**
+- `CoasterManager` : 3 phases (Plans, Chantier, Essais), production mensuelle de points et de défauts calculée au **début** de chaque mois (`OnProjectMonthReport`), correction des défauts pendant les essais, qualité finale, avis du public (`feedback`), note sur 10 (`PublicScore`), profil idéal connu après une livraison (`IsProfileKnown`).
+- Données : `idealSensationShare` par type de coaster (bois 0,7 ; souris folle 0,65 ; acier 0,5 ; inversé 0,4 ; propulsion 0,3), `focus` dans `CoasterDesign`, constantes « CONSTRUCTION : POINTS ET DÉFAUTS » dans `GameConstants`.
+- `GameManager.CompanyName` (choisi dans la présentation, pas encore sauvegardé : étape 4).
+- UI : `UIEffects.cs` (formes arrondies générées, animations : vol de bulles, textes flottants, pulsation, bandeaux), `OfficeScene.cs` (scène animée), `IntroPanel.cs` (présentation), `TestGameplayUI` (thème clair, scène sous la barre du haut, montants flottants sur la trésorerie, fenêtre d'inauguration, conseils ponctuels, choix de la priorité, profil et risque de défauts dans l'Atelier).
+
+**À tester par Arnaud (en plus de la procédure de la session précédente).**
+1. Au lancement : la présentation s'affiche, le jeu est en pause. Saisir un nom de société, puis le retrouver en haut de l'écran.
+2. Lancer une construction : des bulles orange (Sensations) et bleues (Ingénierie) sortent de la tête du personnage et volent vers les compteurs ; des bulles rouges (défauts) apparaissent ; pendant les essais, des pastilles vertes « OK » les font baisser. Le circuit se construit dans la fenêtre.
+3. À la fin : fenêtre « Inauguration ! » avec la note sur 10, le bilan des points, l'avis du public et le paiement.
+4. Relancer un coaster du même type : l'Atelier affiche maintenant son profil idéal.
+5. Vérifier les montants flottants près de la trésorerie, l'ampoule R&D et les bulles violettes pendant une recherche, les saisons dans la fenêtre.
+6. Remonter tout ce qui déborde ou se chevauche (la mise en page n'a été vérifiée que par le calcul, sans écran).
+
+**Équilibrage à surveiller.** Un coaster en bois « nu » à vitesse maximale en priorité Équilibré devrait obtenir environ 5/10 (profil idéal plutôt Sensations, quelques défauts restants). Avec les options et la bonne priorité, 8 à 9/10. La prime de qualité (80 %) est donc plus difficile à obtenir qu'avant.
+
+### Session du 7 décembre 2026 (suite 3) : lisibilité de l'interface
+
+**Retour d'Arnaud.** Les idées de la mise en scène sont bonnes, mais l'ergonomie ne va pas : dans l'onglet Contrats, il faut faire défiler une petite bande blanche en bas de l'écran pour lire une offre. Il laisse Claude libre de la solution.
+
+**Cause.** La scène du bureau (600 px) restait affichée en permanence sous la barre du haut : le contenu des onglets n'avait qu'environ 940 px sur 1 920.
+
+**Fait (décision D30).**
+- Nouvel onglet **Bureau**, ouvert par défaut : la scène animée et, en dessous, un tableau de bord « À faire » (contrats à concevoir avec accès direct à l'Atelier, nouvelles offres, laboratoire inactif) et les chantiers en cours.
+- Dans les onglets **Contrats, Atelier, Recherche et Journal**, la scène est masquée et le contenu occupe toute la hauteur (environ 1 540 px). Les points produits pendant ce temps sont comptés sans animation.
+- Après « Lancer la construction », retour automatique au Bureau pour voir le chantier démarrer.
+- **Cartes de contrat refaites** : pastille de difficulté colorée + client, titre en gros, puis deux lignes de pavés (type, vitesse, longueur, inversions ; budget, avance ou reste à toucher, délai ou temps restant, réputation).
+- **Barre de défilement** visible à droite, molette plus rapide.
+
+**À tester par Arnaud.** Lisibilité des cartes de contrat dans l'onglet Contrats, tableau de bord du Bureau, passage d'un onglet à l'autre.
+
+### Session du 7 décembre 2026 (suite 4) : contrats compacts et temps au tour par tour
+
+**Retour d'Arnaud.**
+- Les contrats restent difficiles à lire : trop d'espace vide. Il veut voir au moins 2 contrats par écran.
+- Il ne veut plus que le temps s'écoule tout seul : c'est le joueur qui avance le temps, de 1 mois, 3 mois, 6 mois ou 1 an. Les boutons doivent être de petits logos en haut à gauche, qui prennent très peu de place.
+
+**Fait (décisions D31, D32).**
+- `GameConstants.MANUAL_TIME`, `MONTH_STEP_SECONDS` (0,7 s) et `TIME_STEPS` (1, 3, 6, 12).
+- `TimeManager.Update` n'avance plus en temps manuel.
+- `GameManager.AdvanceTime(mois)`, `StopAdvance()`, `IsAdvancing`, `MonthsToAdvance`, `OnAdvanceChanged`. L'avance s'arrête sur `OnProjectCompleted`, `OnResearchCompleted` et `OnContractFailed`. Une pause (présentation, inauguration) l'arrête aussi. Échap l'interrompt.
+- Barre du haut (150 px) : 4 boutons de 74×60 px en haut à gauche. Le bouton en cours devient doré et affiche les mois restants. À droite : société et date ; dessous : trésorerie et réputation.
+- `OfficeScene` : les bulles d'un mois s'envolent dans les 0,7 s qui suivent le clic. La barre de progression et le chantier rejoignent la progression réelle en douceur. Les bulles de recherche ne sortent que quand un mois vient d'être joué.
+- Cartes de contrat d'environ 300 px :
+  - ligne 1 : pastille de difficulté et titre sur une ligne ;
+  - ligne 2 : client, type, inversions et validité ;
+  - ligne 3 : 5 pavés compacts (vitesse, longueur, budget, délai ou temps restant, réputation) ;
+  - ligne 4 : actions, avec l'avance ou la raison du blocage à gauche.
+  
+  La description du client n'est plus affichée.
+- Textes de la présentation et du tableau de bord adaptés au temps manuel.
+
+**À tester par Arnaud.**
+- Nombre de contrats visibles par écran (environ 4 attendus en 1080×1920).
+- Clic sur +1m, +3m, +6m, +1an : le temps défile puis s'arrête.
+- Arrêt automatique à la fin d'un chantier (inauguration).
+- Nouveau clic pendant une avance : elle s'interrompt.
+
+### Session du 7 décembre 2026 (suite 5) : accueil, options et son
+
+**Retour d'Arnaud.**
+- C'est mieux, mais les boutons de durée doivent être tout à droite.
+- Il veut un menu principal « Accueil », avec un bouton Histoire qui lance le mode actuel et un bouton Options (activer ou désactiver la musique, etc.).
+
+**Fait (décisions D33, D34).**
+- `Core/GameSettings.cs` : réglages du joueur dans PlayerPrefs. La constante `MONTH_STEP_SECONDS` est remplacée par `GameSettings.MonthStepSeconds`.
+- `Core/AudioManager.cs` : effets synthétisés en code et musique facultative.
+  - Clic sur chaque bouton (`UIFactory.CreateButton`).
+  - Pop à l'arrivée d'une bulle (au maximum un toutes les 0,06 s).
+  - Pièce quand de l'argent arrive.
+  - Succès ou échec à l'inauguration, succès pour une recherche terminée, échec pour un contrat perdu.
+- `UI/MainMenu.cs` : titre, soleil, collines, circuit animé avec un wagon. Si une partie est en cours, « Nouvelle histoire » demande une confirmation par un second clic.
+- `UI/OptionsPanel.cs` : rubriques Son et Partie, bouton « Par défaut ».
+- `TestGameplayUI` :
+  - l'accueil s'affiche au lancement (champ `skipMainMenu` pour les tests) ;
+  - barre du haut = [Menu] société et date, puis [+1m +3m +6m +1an] à droite ;
+  - boutons Accueil et Options dans le Journal, bouton Accueil sur l'écran de fin de partie.
+
+**Limite connue.** « Continuer l'histoire » ne fonctionne que pendant la session : la sauvegarde (étape 4) n'existe pas encore.
+
+**Pour ajouter une musique.**
+1. Créer le dossier `Assets/_Project/Resources/Audio/`.
+2. Y glisser un fichier audio (mp3, ogg ou wav) et le renommer `music`.
+3. Unity l'importe ; la musique est jouée en boucle si l'option est activée.
+
+### Session du 7 décembre 2026 (suite 6) : arbre de recherche et Bureau
+
+**Retour d'Arnaud.** Les onglets Contrats et Atelier lui conviennent. Il demande deux choses :
+- la Recherche sous forme d'arbre d'améliorations avec des conditions : des améliorations inférieures requises, ou la découverte d'un brevet ;
+- un onglet Bureau entièrement retravaillé : l'affichage était écrasé en bas, avec trop peu de hauteur.
+
+**Fait (décisions D35, D36).**
+- Données : champ `requiredPatents`.
+  - Il est ajouté à `TechnologyData`, au JSON de `GameDatabase` et à `technologies.json`.
+  - Cinq liens « brevet requis » : steel_compact → block_system, corkscrew → cobra_roll et inverted_train, magnetic_brakes → airtime_3, cable_lift → hydraulic_launch.
+- `TechnologyManager` :
+  - nouvelles méthodes `IsPatentAvailable`, `OwnsPatent`, `PatentPublicYear` ;
+  - `CanResearch` vérifie maintenant les brevets requis.
+- `UI/ResearchTree.cs` :
+  - nœuds placés par niveau, ordonnés par barycentre pour limiter les croisements ;
+  - traits verts ou gris pour les prérequis, pointillés dorés pour les brevets ;
+  - bande de couleur par catégorie.
+- Onglet Recherche :
+  - en haut : le laboratoire et une légende ;
+  - au centre : l'arbre ;
+  - en bas : les brevets détenus ;
+  - toucher un nœud ouvre une fiche (description, effets, histoire, conditions OK/--, bouton Rechercher).
+- Bureau :
+  - `ApplyLayout()` place la scène et le tableau de bord selon la forme de l'écran ;
+  - le tableau de bord est réécrit (chiffres clés, actions sur une ligne, chantiers avec points et défauts, laboratoire, dernière inauguration).
+
+**À vérifier dans Unity.**
+1. Régler la fenêtre Game en portrait 1080×1920 (menu déroulant des résolutions, en haut de la fenêtre Game).
+2. Tester aussi en paysage : la scène doit passer à gauche.
+3. Dans l'arbre, vérifier que les liens tombent bien entre les nœuds et que la fiche ne se ferme pas quand on la touche.
+
+### Session du 7 décembre 2026 (suite 7) : brevets et arbre compact
+
+**Demande d'Arnaud.**
+- Des liens plus orthogonaux, et des cases plus petites avec un logo, pour voir plus de l'arbre d'un coup.
+- Un onglet Brevets séparé. Les brevets sont des découvertes générales (ex. « découverte du carbone »), distinctes des technologies applicatives (ex. « rails en carbone »).
+- Découverte : par un bureau de recherche externe, puis plus tard par les scientifiques du joueur. Jamais très en avance sur l'histoire : l'automate programmable, pas avant les années 70.
+- Un brevet ne bloque pas : celui qui l'exploite paie 15 % (modifiable) sur chaque recherche, et ses recherches filles, qui l'utilisent, pendant 10 ans au maximum.
+
+**Fait (décisions D37, D38).**
+- Données :
+  - nouveaux `Data/PatentData.cs`, `PatentField` (Enums) et `Resources/Data/patents.json` (10 brevets) ;
+  - `TechnologyData.requiredPatents` est désormais une liste de `PatentData` ;
+  - `isPatent` est retiré du JSON (le champ reste, marqué obsolète).
+- `Managers/PatentManager.cs` (créé par `GameManager`, tick juste après la recherche) :
+  - situation de chaque brevet, financement, course perdue ;
+  - lignée des brevets d'une technologie (prérequis compris) ;
+  - redevances payées et perçues.
+- `TechnologyManager` :
+  - coût = base + redevance (débitée sur une ligne séparée « Redevance ») ;
+  - l'ancien système de brevet par technologie est retiré.
+- La prime de contrat liée aux brevets est retirée (`CoasterManager`, `ContractSystem`).
+- UI :
+  - `UIIcons` (logos procéduraux) et un sprite anneau ;
+  - arbre réécrit ;
+  - sous-onglets Technologies / Brevets ;
+  - fiche technologie avec l'état des brevets et la redevance ;
+  - Bureau : action « Brevet à prendre » et suivi du bureau externe ;
+  - présentation mise à jour.
+
+**À équilibrer après test.**
+- Coûts des brevets (10 000 à 35 000 € de 1950).
+- `ROYALTY_COMPETITOR_USERS`.
+- Fenêtre de 4 ans avant la date historique.
+
+### Session du 7 décembre 2026 (suite 8) : la Gazette
+
+**Demande d'Arnaud.**
+- Des boutons plus petits.
+- Un sous-onglet de statistiques de l'entreprise.
+- Une Une façon journal, avec :
+  - les derniers brevets ;
+  - une image et une synthèse de l'attraction la plus chère des 6 derniers mois ;
+  - le classement des entreprises par valeur totale, avec notre position (une bourse viendra peut-être plus tard).
+- Un fond et des polices soignés, avec des ressources libres de droits.
+
+**Fait (décisions D39 à D41).**
+- Ressources : polices OFL (Google Fonts) et texture CC0 (ambientCG), dans `Resources/Fonts` et `Resources/Textures` ; crédits dans `docs/CREDITS.md`.
+- `Data/CompetitorData.cs` et `competitors.json` (10 entreprises fictives) ; `Managers/CompetitorManager.cs`, branché dans `GameManager` (tick après les brevets).
+  - Le manager enregistre les coasters, les brevets et le chiffre d'affaires du joueur.
+- `UI/Gazette.cs` :
+  - `NewsFonts` : polices TextMeshPro dynamiques ;
+  - `GazettePage` : la Une ;
+  - `Engraving` : la gravure procédurale.
+- Journal :
+  - sous-onglets La Gazette / Mon entreprise (chiffres clés compacts, registre, réglages en petits boutons) ;
+  - les sous-onglets de Recherche sont alignés sur la même taille compacte.
+- Onglet Brevets : le détenteur concurrent est nommé.
+
+**À vérifier dans Unity.**
+1. Les polices s'affichent (sinon : avertissement `[NewsFonts]` dans la console, et repli sur la police par défaut).
+2. Les accents s'affichent dans le titre gothique.
+3. Le papier s'affiche avec son grain.
+4. La gravure est bien dessinée.
+5. Le classement évolue de mois en mois.
+
+### Session du 7 décembre 2026 (suite 9) : base de données historique et concurrents réels
+
+**Demande d'Arnaud.**
+- En mode Histoire, des concurrents aux noms réels, qui apparaissent, fusionnent et disparaissent comme dans la réalité.
+- Les concurrents dépendent du mode du joueur : bureaux d'études, ou propriétaires d'attractions et de parcs.
+- Au moins 5 concurrents à toute époque.
+- À l'époque actuelle :
+  - côté constructeurs : Intamin, Mack Rides, B&M, Vekoma, Zamperla ;
+  - côté parcs : Disney, Universal, Compagnie des Alpes, Six Flags, Chimelong, Merlin, groupe Mack.
+- Une base de données à compléter plus tard, d'au moins 50 attractions, 15 types, 20 sous-types et 20 parcs, consultable pour contrôler les doublons.
+
+**Fait (décisions D42, D43).**
+- Données (`Resources/Data/History/`) :
+  - 47 entreprises : 25 constructeurs et 22 exploitants, avec leurs noms successifs, événements et chiffres d'affaires sourcés ou estimés ;
+  - 46 parcs ;
+  - 108 attractions, dont 30 fiches minimales ;
+  - 18 types et 47 sous-types ;
+  - les repères CPI et les taux de change.
+  - Les sources sont des URL Wikipédia ou de rapports annuels, dans chaque fiche.
+- Code :
+  - `Scripts/Data/History/` : `HistoryModels`, `HistoryEconomics` (conversions, coût estimé, valeur), `HistoryValidator`, `HistoryDatabase` ;
+  - `Scripts/Editor/HistoryDatabaseWindow.cs` ;
+  - `CompetitorManager` réécrit ;
+  - Gazette : Une avec le parc des vraies attractions, rubrique « Vie des affaires », classement selon le rôle (10 premiers + le joueur).
+- Vérification hors de Unity (même validateur) : 0 erreur ; une seule alerte, deux « Big Dipper » dans deux parcs différents, ce qui est normal.
+- Compilation : 0 erreur et 0 avertissement, fenêtre de l'éditeur comprise.
+
+**À vérifier dans Unity.**
+1. Menu **Coaster Inc > Base de données** : les onglets s'affichent et la vérification est verte.
+2. Gazette en 1950 : classement Allan Herschell, NAD, PTC, Mack, TOGO, Zierer, Arrow.
+3. Au fil des années :
+   - les nouvelles entrées apparaissent (Schwarzkopf 1957, Intamin 1967, Vekoma 1979, B&M 1988…) ;
+   - les sorties aussi (faillite d'Arrow en 2001, etc.) ;
+   - les vraies inaugurations sortent à leur date (Matterhorn en juin 1959, Revolution en mai 1976…).
+4. L'échelle des valeurs face au joueur (50 000 € au départ) est à équilibrer (`HISTORY_MONEY_SCALE`, multiples).
+
+**Dette.**
+- `competitors.json` et `CompetitorData` (fictifs) ne sont plus utilisés par le jeu : à garder pour un futur mode Bac à sable, ou à supprimer.
+- Le rôle « exploitant » n'est pas encore sélectionnable (pas de mode parc).
+- Les dates de changement de nom non documentées sont marquées `approx`.
+
+**Ajout (même session) : double activité concepteur et exploitant (D44, GDD v1.2 § 2.0).**
+- Mécaniques notées dans le GDD, le CHANGELOG et la feuille de route (P1-14 et P4-25) :
+  - début en bureau d'études ;
+  - production sur fonds propres, puis vente clé en main ou exploitation ;
+  - passage automatique en exploitant, sans perdre le bureau d'études ;
+  - achat d'une attraction à un concurrent possible dès le début, mais coûteux.
+- Code : le rôle unique `PlayerRole` est remplacé par `PlayerIsOperator` (cumulatif). `GetRanking(nom, rôle)` ; la Gazette ajoute le classement des exploitants quand le joueur exploite. Rien ne met encore ce drapeau à vrai : l'exploitation n'existe pas encore.
+
+### Session du 8 décembre 2026 : retours du premier test d'Arnaud dans Unity
+
+**Retour d'Arnaud.**
+- Accueil, Recherche, Journal et base de données : conviennent.
+- Atelier : boutons de réglage trop gros, tout sur une page ; il faut de la place pour les futurs réglages, et aucun défilement.
+- Temps : il veut Lecture / Pause, un mois d'environ 5 s et x2.
+- Contrats : le « budget » n'est pas clair ; un bureau d'études n'a rien à financer.
+- Capitalisation : 200 000 € affichés pour 52 300 € en caisse, sans explication.
+
+**Fait (D45 à D48).**
+- Contrats à honoraires :
+  - le client paie la construction, avec un plafond ;
+  - pénalités de retard par palier et résiliation au-delà d'un an ;
+  - le chantier ne coûte plus rien au joueur ;
+  - cartes : pavé « Honoraires » et pénalités en euros.
+- Temps :
+  - boutons Lecture / Pause et x1 / x2, barre d'avancement du mois ;
+  - départ en pause, pause automatique réglable dans les Options ;
+  - les anciens boutons +1 m / +3 m / +6 m / +1 an et l'option de défilement sont supprimés ;
+  - la scène du bureau (bulles, chantier) s'arrête avec le temps.
+- Atelier en 4 sous-onglets, résumé et boutons toujours visibles, boutons de 60 px.
+- Contrats en 2 sous-onglets (Mes contrats, Offres) ; une phrase rappelle le principe du bureau d'études.
+- Capitalisation : nouvelle formule, détail dans Mon entreprise, renvoi depuis la Gazette.
+- Présentation (IntroPanel) réécrite en conséquence.
+- Compilation : 0 erreur, 0 avertissement.
+
+**À vérifier dans Unity.**
+1. La partie démarre en pause ; Lecture fait défiler un mois toutes les 5 s (2,5 s en x2) ; la barre dorée avance.
+2. Contrats : accepter une offre bascule sur « Mes contrats » ; honoraires et pénalités sont affichés.
+3. Atelier : les 4 sous-onglets tiennent à l'écran sans défilement, y compris avec plusieurs options.
+4. Livraison à l'heure : honoraires versés. Avec un retard : montant retenu affiché à l'inauguration.
+5. Mon entreprise : le détail de la capitalisation est cohérent avec la trésorerie.
+
+**Dette.**
+- Équilibrage des honoraires (`FEE_RATE` dans `ContractSystem`) à confirmer en jouant : plus d'avance à la signature, donc la trésorerie de départ doit tenir jusqu'à la première livraison.
+- `TimeManager` garde des restes de son ancien temps réel (`timeSpeed`, `AVAILABLE_SPEEDS`, `SetTimeSpeed`) : la vitesse est désormais gérée par `GameManager`.
+
+**Deuxième test d'Arnaud (même jour).**
+- Contrats et Atelier en sous-onglets : validés (« pour le moment, j'aime bien » ; design global à revoir plus tard).
+- Demandes, traitées (D49) :
+  - bulles étalées sur tout le mois : créneaux répartis avec décalage aléatoire (`OfficeScene.Schedule`) ;
+  - livraison au choix du joueur, avec mois de finitions ;
+  - trois boutons x1, x2, x3.
+- Compilation : 0 erreur, 0 avertissement.
+
+**À vérifier dans Unity.**
+1. En lecture, les bulles apparaissent au début, au milieu et à la fin du mois.
+2. À la fin du chantier : pause automatique, message « prêt à livrer », bouton **Livrer** dans le Bureau et dans Mes contrats ; le chantier affiche « Finitions, N mois ».
+3. Attendre un ou deux mois : défauts corrigés, quelques points de plus ; après l'échéance, le retard s'affiche et la pénalité s'applique à la livraison.
+4. Les boutons x1, x2, x3 : celui choisi est doré.
+
+### Session du 8 décembre 2026 (suite) : production à trois axes (D50)
+
+**Demande d'Arnaud.** Remplacer les bulles de points (trop proches de Game Dev Tycoon) par des courbes : trois axes de travail, une ligne directrice (salariés idéaux) par axe, une courbe de charge réelle tracée en temps réel, un plan unique de l'attraction qui se dessine par paliers.
+
+**Architecture.**
+- Modèle (`Systems/ProductionModel.cs`, C# sans état) :
+  - `AxisState` : salariés, progression (mois théoriques), ligne directrice (points), courbe réelle (`trace`), marques de bugs, alignement cumulé ;
+  - `ProductionPlanning` : difficulté, durée, points par mois, trois lignes directrices ;
+  - `BuildPlanning` : graine déterministe (contrat + plan), profils dans le temps (ingénierie au début, thématisation au milieu, sécurité à la fin), poids selon le plan, bruit proportionnel à la difficulté ;
+  - `Target` (interpolation cosinus), `Speed`, `Accuracy`, `BugRate`, `Reliability`.
+- Simulation (`CoasterManager.Simulate(dtMois)`) appelée à chaque image quand le temps tourne ; le tick mensuel reste pour les finances et les contrats.
+- `CoasterProject` : `difficulty`, `pointsPerMonth`, `monthsElapsed`, `axes`, `defects` (bugs), `polish`, `ready`, `Alignment`, `EstimatedQuality`. `SetStaff` limite au nombre de salariés libres.
+- UI (`UI/CurveGraphic.cs`, `AxisChart.cs`, `BlueprintView.cs`, `ProductionSummary.cs`) :
+  - `CurveGraphic` (MaskableGraphic, traits, pointillés et disques dans un seul maillage) ;
+  - `AxisChart` (graphique d'un axe, redessiné à chaque image, mode aperçu) ;
+  - `BlueprintView` (plan vu de dessus, spline fermée, 4 calques) ;
+  - `ProductionSummary` (état et bouton Livrer).
+- Atelier : sous-onglets **Conception** / **Production (n)** ; la page Équipe devient **Planning** ; lancer une construction ouvre la Production.
+- Bureau : la bulle de la scène affiche salariés et bugs, une pastille rouge par bug ; tableau de bord « Équipe à affecter » ; carte Chantiers avec bouton Équipe.
+- Supprimés : `ProjectFocus`, `OnProjectMonthReport`, points Sensations / Ingénierie, profil idéal, constantes `POINTS_*`, `FOCUS_*`, `DEFECTS_*`, `FINISHING_POINTS_*`, `PROFILE_*`.
+- Compilation : 0 erreur, 0 avertissement.
+
+**À vérifier dans Unity.**
+1. Atelier > Conception > Planning : difficulté, durée et trois aperçus en pointillés.
+2. Lancer la construction : l'écran Production s'ouvre, tout tient sans défilement (3 graphiques à gauche, plan à droite).
+3. En lecture, avec des salariés sur un axe, la courbe se trace de gauche à droite ; verte (couleur de l'axe) si alignée, orange au-dessus, rouge en dessous ; points rouges = bugs.
+4. Le plan se complète : pointillés, puis rails et loopings, puis décors, puis gare, freins et capteurs.
+5. Fin des trois axes : pause automatique, bouton Livrer ; les salariés restés corrigent les bugs.
+
+**Dette.**
+- Équilibrage à faire en jouant : hauteur des lignes (`GUIDELINE_*`), taux de bugs, 6 salariés pour 2 projets simultanés.
+- `CoasterData.idealSensationShare` n'est plus utilisé.
+- Performance des graphiques : maillage recalculé à chaque image (acceptable pour 3 graphiques, à optimiser si besoin).
+
+### Session du 8 décembre 2026 (suite 3) : correctif de l'Atelier et fondateur seul (D51)
+
+**Retour d'Arnaud.** « Rien ne s'affiche dans l'Atelier. » Au départ, seul le fondateur travaille (profil moyen) ; il change d'axe selon les besoins ; les futurs salariés auront des capacités variables selon l'axe.
+
+**Cause du bug** (trouvée dans `Logs/Editor.log`) : `MissingComponentException: There is no 'CanvasRenderer' attached to the "Curves" game object`, 1 429 fois. Le `CurveGraphic` était créé sans `CanvasRenderer` ; l'exception, levée pendant le rendu du canevas, bloquait tout l'affichage. Correctif : `CurveGraphic.Create` ajoute le `CanvasRenderer` avant le Graphic.
+
+**Autres changements.**
+- Modèle des salariés et des lignes directrices : voir D51.
+- Pointillés : pas minimal de 0,5 px (évite une boucle de micro-tirets).
+- Le signe « % » des formats `:P0` sortait en U+066A (carré, 1 845 avertissements TextMeshPro) avec la culture française de Mono : `GameManager.FixPercentSymbol` impose « % ».
+- Compilation : 0 erreur, 0 avertissement.
+
+**À vérifier dans Unity.** L'Atelier s'affiche ; en Production, le fondateur se place avec + et se retire avec - ; un axe sans personne affiche « Bloqué » quand la ligne monte ; les pourcentages s'affichent avec « % ».
+
+**Dette.** Équilibrage : avec le seul fondateur, un projet de difficulté 2 ou plus finit après sa durée théorique (axes bloqués à tour de rôle) ; à ajuster en jouant (`GUIDELINE_*`, délais des contrats).
+
+**Validation (08/12/2026).** Arnaud : « Parfait pour le moment. » `dev/etapes-1-3` fusionnée dans `main`. Pause.
+
+**Demandes pour la suite.**
+1. Après avoir atteint l'objectif sur chaque axe, pouvoir **améliorer encore un tout petit peu** le projet avant de livrer (petit gain de qualité en gardant des salariés dessus, rendements décroissants), en plus de la correction des bugs.
+2. **Améliorer un peu l'interface de l'Atelier.**

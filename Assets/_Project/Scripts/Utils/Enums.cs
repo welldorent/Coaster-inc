@@ -2,6 +2,16 @@ using System;
 
 namespace CoasterInc
 {
+    /// <summary>Domaine d'un brevet (découverte généraliste)</summary>
+    public enum PatentField
+    {
+        Materials,      // Matériaux
+        Mechanics,      // Mécanique
+        Electronics,    // Électronique
+        Computing,      // Informatique
+        Hydraulics      // Hydraulique
+    }
+
     /// <summary>
     /// Type de montagne russe
     /// </summary>
@@ -99,7 +109,8 @@ namespace CoasterInc
         Lost,            // Perdu au profit d'un concurrent
         InProgress,      // En cours de réalisation
         Completed,       // Terminé avec succès
-        Failed           // Échoué
+        Failed,          // Échoué
+        Expired          // Offre non acceptée à temps
     }
 
     /// <summary>
@@ -317,5 +328,22 @@ namespace CoasterInc
         Launched = 1 << 6,           // Propulsion launch (64)
         HighSpeed = 1 << 7,          // Très grande vitesse (128)
         Extreme = 1 << 8            // Sensations extrêmes (256)
+    }
+
+    /// <summary>Phase d'un projet de construction</summary>
+    public enum ProjectPhase
+    {
+        Design,         // bureau d'études : plans
+        Construction,   // chantier
+        Testing,        // essais et réglages : les défauts sont corrigés
+        Finishing       // construction terminée, en attente de livraison : finitions (défauts corrigés, quelques points)
+    }
+
+    /// <summary>Axe de travail d'un projet : chacun a sa ligne directrice (salariés requis) et ses salariés affectés</summary>
+    public enum ProductionAxis
+    {
+        Engineering,    // Ingénierie et structure
+        Theming,        // Thématisation et décors
+        Safety          // Sécurité et automatisation
     }
 }

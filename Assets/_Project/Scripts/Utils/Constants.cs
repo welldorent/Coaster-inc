@@ -154,15 +154,6 @@ namespace CoasterInc
         /// <summary>Variance du nombre de contrats (+/-)</summary>
         public const int CONTRACTS_VARIANCE = 1;
         
-        /// <summary>Durée de validité d'un contrat (en jours)</summary>
-        public const int CONTRACT_VALIDITY_DAYS = 60;
-        
-        /// <summary>Marge de profit suggérée sur contrats (%)</summary>
-        public const float CONTRACT_PROFIT_MARGIN = 0.25f; // 25%
-        
-        /// <summary>Pénalité financière pour échec de contrat (%)</summary>
-        public const float CONTRACT_FAILURE_PENALTY = 0.5f; // 50% de l'avance
-
         // ===================================================================
         // SYSTÈME DE PARCS
         // ===================================================================
@@ -249,14 +240,211 @@ namespace CoasterInc
         // SYSTÈME DE BREVETS
         // ===================================================================
         
-        /// <summary>Durée de protection d'un brevet (années)</summary>
-        public const int PATENT_DURATION_YEARS = 5;
-        
-        /// <summary>Bonus de revenus pour détenteur de brevet (%)</summary>
-        public const float PATENT_REVENUE_BONUS = 0.2f; // +20%
+        // Un brevet ne bloque personne : qui l'exploite sans le détenir paie une redevance au détenteur,
+        // sur chaque recherche qui l'utilise (directement ou via ses prérequis), pendant sa validité.
+
+        /// <summary>Durée de validité maximale d'un brevet (années)</summary>
+        public const int PATENT_DURATION_YEARS = 10;
+
+        /// <summary>Redevance due au détenteur, en part du coût de la recherche (par brevet)</summary>
+        public const float PATENT_ROYALTY_RATE = 0.15f;
+
+        /// <summary>Mode Histoire : avance maximale sur la date historique d'un brevet (années)</summary>
+        public const int PATENT_MAX_YEARS_AHEAD = 4;
+
+        /// <summary>Nombre de concurrents qui exploitent une technologie l'année de son apparition (redevances perçues)</summary>
+        public const int ROYALTY_COMPETITOR_USERS = 3;
         
         /// <summary>Bonus de réputation pour premier brevet</summary>
         public const float PATENT_REPUTATION_BONUS = 15f;
+
+        // ===================================================================
+        // CONCURRENCE ET VALORISATION (Gazette, classement)
+        // ===================================================================
+
+        /// <summary>
+        /// Conversion des montants réels (base historique) en monnaie du jeu : € du jeu par dollar de 1950.
+        /// Calée pour que les vrais coasters coûtent l'ordre de grandeur des coasters du joueur.
+        /// </summary>
+        public const float HISTORY_MONEY_SCALE = 0.08f;
+
+        /// <summary>Valeur d'une entreprise réelle = multiple de son chiffre d'affaires (constructeurs / exploitants)</summary>
+        public const float MANUFACTURER_VALUE_MULTIPLE = 1.2f;
+        public const float OPERATOR_VALUE_MULTIPLE = 2.5f;
+
+        /// <summary>Croissance réelle annuelle supposée avant le premier et après le dernier chiffre connu</summary>
+        public const float HISTORY_GROWTH_BEFORE = 0.04f;
+        public const float HISTORY_GROWTH_AFTER = 0.02f;
+
+        /// <summary>Aléas de valeur des concurrents : écart type mensuel et rappel vers la tendance</summary>
+        public const float COMPETITOR_VALUE_NOISE = 0.025f;
+        public const float COMPETITOR_NOISE_REVERSION = 0.1f;
+
+        /// <summary>Nombre minimal de concurrents actifs à toute époque (vérifié par le validateur)</summary>
+        public const int MIN_ACTIVE_COMPETITORS = 5;
+
+        /// <summary>Mois d'inauguration affiché quand la base ne connaît que l'année (début de saison)</summary>
+        public const int HISTORY_DEFAULT_OPENING_MONTH = 5;
+
+        /// <summary>Valeur du joueur : multiple du chiffre d'affaires des 12 derniers mois (le même que pour les bureaux d'études concurrents)</summary>
+        public const float PLAYER_VALUE_REVENUE_MULTIPLE = MANUFACTURER_VALUE_MULTIPLE;
+
+        /// <summary>Valeur du joueur : € de 1950 par point de réputation (notoriété de la marque)</summary>
+        public const float PLAYER_VALUE_PER_REPUTATION = 300f;
+
+        /// <summary>Valeur du joueur : multiple du coût de découverte de chaque brevet valide</summary>
+        public const float PLAYER_VALUE_PATENT_MULTIPLE = 3f;
+
+        /// <summary>La Gazette met à la Une l'attraction la plus chère de cette période (mois)</summary>
+        public const int NEWS_PERIOD_MONTHS = 6;
+
+        /// <summary>Nombre d'inaugurations et de brevets gardés en mémoire pour la Gazette</summary>
+        public const int NEWS_HISTORY_SIZE = 60;
+
+        // ===================================================================
+        // ÉQUILIBRAGE DU PROTOTYPE (étapes 1 à 3, décembre 2026)
+        // ===================================================================
+
+        /// <summary>Inflation annuelle appliquée aux prix (budgets, coûts, salaires)</summary>
+        public const float ANNUAL_INFLATION = 0.02f;
+
+        /// <summary>Frais de bureau mensuels de départ (€ de 1950, inflatés ensuite)</summary>
+        public const float OFFICE_BASE_MONTHLY_COST = 2500f;
+
+        /// <summary>Taux d'agios mensuels appliqués quand la trésorerie est négative</summary>
+        public const float OVERDRAFT_MONTHLY_RATE = 0.01f;
+
+        /// <summary>Nombre de mois consécutifs à découvert avant la faillite</summary>
+        public const int BANKRUPTCY_MONTHS_IN_DEBT = 6;
+
+        /// <summary>Découvert maximal (€ de 1950) : en dessous, faillite immédiate</summary>
+        public const float BANKRUPTCY_DEBT_LIMIT = 100000f;
+
+        /// <summary>Nombre maximum de contrats proposés simultanément</summary>
+        public const int MAX_AVAILABLE_CONTRACTS = 5;
+
+        /// <summary>Nombre maximum de contrats acceptés simultanément</summary>
+        public const int MAX_ACTIVE_CONTRACTS = 3;
+
+        /// <summary>
+        /// Bureau d'études (GDD § 2.0) : le client paie la construction, le joueur touche des honoraires
+        /// à la livraison. Retard de 1 à CONTRACT_LATE_SHORT_MONTHS mois : cette part des honoraires est retenue.
+        /// </summary>
+        public const float CONTRACT_LATE_SHORT_PENALTY = 0.2f;
+
+        /// <summary>Seuil (mois) du petit retard</summary>
+        public const int CONTRACT_LATE_SHORT_MONTHS = 3;
+
+        /// <summary>Retard de plus de CONTRACT_LATE_SHORT_MONTHS mois et jusqu'à CONTRACT_LATE_MAX_MONTHS : part des honoraires retenue</summary>
+        public const float CONTRACT_LATE_LONG_PENALTY = 0.5f;
+
+        /// <summary>Au-delà de ce retard (mois), le client résilie le contrat</summary>
+        public const int CONTRACT_LATE_MAX_MONTHS = 12;
+
+        /// <summary>Résiliation (plus d'un an de retard) ou abandon : indemnité payée au client, en part des honoraires</summary>
+        public const float CONTRACT_CANCEL_PENALTY = 0.25f;
+
+        /// <summary>Part de la réputation promise conservée en cas de petit retard (aucune au-delà)</summary>
+        public const float CONTRACT_LATE_REPUTATION_SHARE = 0.5f;
+
+        /// <summary>Durée de validité d'une offre non acceptée (mois)</summary>
+        public const int CONTRACT_VALIDITY_MONTHS = 2;
+
+        /// <summary>Qualité à partir de laquelle le client verse une prime</summary>
+        public const float QUALITY_BONUS_THRESHOLD = 0.8f;
+
+        /// <summary>Prime versée en cas de qualité élevée (% des honoraires)</summary>
+        public const float QUALITY_BONUS_RATE = 0.1f;
+
+        /// <summary>Qualité à partir de laquelle une livraison est « exceptionnelle »</summary>
+        public const float QUALITY_EXCEPTIONAL_THRESHOLD = 0.9f;
+
+        /// <summary>Nombre de projets de construction menés en parallèle</summary>
+        public const int MAX_CONCURRENT_PROJECTS = 2;
+
+        /// <summary>Vitesse moyenne d'un tour, en part de la vitesse maximale</summary>
+        public const float AVERAGE_SPEED_RATIO = 0.55f;
+
+        /// <summary>Temps fixe d'un cycle hors circuit (gare, lift) en secondes</summary>
+        public const float STATION_CYCLE_SECONDS = 45f;
+
+        /// <summary>Surcoût de recherche par année d'avance sur l'histoire</summary>
+        public const float EARLY_RESEARCH_COST_PER_YEAR = 0.1f;
+
+        /// <summary>Nombre d'années après lesquelles une innovation n'en est plus une</summary>
+        public const int INNOVATION_DECAY_YEARS = 15;
+
+        /// <summary>Durée réelle d'un mois de jeu en lecture à vitesse ×1 (secondes)</summary>
+        public const float MONTH_SECONDS = 5f;
+
+        /// <summary>Vitesses proposées par les boutons de la barre du haut (x1, x2, x3)</summary>
+        public static readonly float[] TIME_SPEEDS = { 1f, 2f, 3f };
+
+        // ===================================================================
+        // PRODUCTION : TROIS AXES DE TRAVAIL ET LIGNES DIRECTRICES (D50)
+        // ===================================================================
+
+        /// <summary>
+        /// Compétence du fondateur sur chacun des trois axes (profil moyen). Au départ, il est le seul salarié :
+        /// il passe d'un axe à l'autre selon les besoins. La charge d'un axe = somme des compétences des salariés affectés.
+        /// </summary>
+        public const float FOUNDER_SKILL = 1f;
+
+        /// <summary>Charge requise au sommet du profil d'un axe : GUIDELINE_PEAK_BASE à difficulté 1, + GUIDELINE_PEAK_PER_DIFFICULTY par niveau</summary>
+        public const float GUIDELINE_PEAK_BASE = 0.9f;
+        public const float GUIDELINE_PEAK_PER_DIFFICULTY = 0.45f;
+
+        /// <summary>Largeur (part du projet) du pic de besoin d'un axe : les axes se chevauchent davantage sur un projet technique</summary>
+        public const float GUIDELINE_WIDTH_BASE = 0.13f;
+        public const float GUIDELINE_WIDTH_PER_DIFFICULTY = 0.03f;
+
+        /// <summary>En dessous de cette charge, l'axe n'a rien à faire (ligne directrice à zéro)</summary>
+        public const float GUIDELINE_IDLE = 0.15f;
+
+        /// <summary>Charge requise maximale sur un axe</summary>
+        public const float GUIDELINE_MAX_STAFF = 7f;
+
+        /// <summary>Amplitude des variations de la ligne directrice par niveau de difficulté (±)</summary>
+        public const float GUIDELINE_NOISE_PER_DIFFICULTY = 0.12f;
+
+        /// <summary>Écart toléré à la ligne directrice (salariés) : dans cette zone, aucun bug et alignement parfait</summary>
+        public const float GUIDELINE_TOLERANCE = 0.6f;
+
+        /// <summary>Niveaux de difficulté technique d'un projet (1 = simple, 5 = très technique)</summary>
+        public const int MAX_TECH_DIFFICULTY = 5;
+
+        /// <summary>Mois théoriques affichés d'un coup sur les graphiques (abscisse)</summary>
+        public const int PLANNING_WINDOW_MONTHS = 6;
+
+        /// <summary>Bugs générés par mois et par salarié en trop au-delà de la tolérance (sur-effectif : défauts de coordination)</summary>
+        public const float BUGS_PER_EXTRA_STAFF_MONTH = 0.5f;
+
+        /// <summary>Bugs générés par mois et par salarié manquant au-delà de la tolérance (sous-effectif)</summary>
+        public const float BUGS_PER_MISSING_STAFF_MONTH = 0.8f;
+
+        /// <summary>Réduction des bugs par technologie de sécurité ou de freinage appliquée</summary>
+        public const float DEFECT_REDUCTION_PER_SAFETY_TECH = 0.1f;
+
+        /// <summary>Réduction maximale des bugs apportée par les technologies</summary>
+        public const float MAX_DEFECT_REDUCTION = 0.6f;
+
+        /// <summary>Finitions (projet terminé, pas encore livré) : bugs corrigés par mois et par salarié resté sur le projet</summary>
+        public const float BUGS_FIXED_PER_STAFF_MONTH = 0.8f;
+
+        /// <summary>Finitions : gain de qualité le premier mois, puis x FINISHING_POLISH_DECAY chaque mois</summary>
+        public const float FINISHING_POLISH_RATE = 0.02f;
+        public const float FINISHING_POLISH_DECAY = 0.6f;
+
+        /// <summary>Qualité finale = qualité du plan x (ALIGNMENT_QUALITY_FLOOR + (1 - plancher) x alignement) + finitions - bugs</summary>
+        public const float ALIGNMENT_QUALITY_FLOOR = 0.6f;
+
+        /// <summary>Perte de qualité par bug restant à la livraison</summary>
+        public const float DEFECT_QUALITY_PENALTY = 0.04f;
+
+        /// <summary>Phases affichées selon l'avancement : Plans jusqu'à cette part, Essais à partir de TEST_PHASE_START</summary>
+        public const float DESIGN_PHASE_SHARE = 0.25f;
+        public const float TEST_PHASE_START = 0.8f;
+
 
         // ===================================================================
         // UI & FEEDBACK
