@@ -343,6 +343,7 @@ namespace CoasterInc
     {
         Design,         // bureau d'études : plans
         Construction,   // chantier
-        Testing         // essais et réglages : les défauts sont corrigés
+        Testing,        // essais et réglages : les défauts sont corrigés
+        Finishing       // construction terminée, en attente de livraison : finitions (défauts corrigés, quelques points)
     }
 }

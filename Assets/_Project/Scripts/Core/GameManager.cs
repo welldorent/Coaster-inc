@@ -184,10 +184,15 @@ namespace CoasterInc.Core
 
         public void TogglePlaying() => SetPlaying(!isPlaying);
 
-        /// <summary>Passe à la vitesse suivante (×1 → ×2 → ×1)</summary>
-        public void CycleSpeed()
+        /// <summary>Indice de la vitesse choisie dans GameConstants.TIME_SPEEDS (0 = x1)</summary>
+        public int SpeedIndex => speedIndex;
+
+        /// <summary>Choisit la vitesse (boutons x1, x2, x3)</summary>
+        public void SetSpeedIndex(int index)
         {
-            speedIndex = (speedIndex + 1) % GameConstants.TIME_SPEEDS.Length;
+            index = Mathf.Clamp(index, 0, GameConstants.TIME_SPEEDS.Length - 1);
+            if (index == speedIndex) return;
+            speedIndex = index;
             OnPlayStateChanged?.Invoke();
         }
 
@@ -247,7 +252,7 @@ namespace CoasterInc.Core
             financeManager.OnBankruptcy    += HandleBankruptcy;
 
             // Événements importants : le temps s'arrête pour laisser le joueur réagir
-            coasterManager.OnProjectCompleted     += AutoPauseOnEvent;
+            coasterManager.OnProjectReady         += AutoPauseOnEvent;
             technologyManager.OnResearchCompleted += AutoPauseOnEvent;
             patentManager.OnPatentGranted         += AutoPauseOnEvent;
             patentManager.OnPatentLost            += AutoPauseOnEvent;
@@ -269,7 +274,7 @@ namespace CoasterInc.Core
             }
             if (financeManager != null)
                 financeManager.OnBankruptcy -= HandleBankruptcy;
-            if (coasterManager != null)    coasterManager.OnProjectCompleted     -= AutoPauseOnEvent;
+            if (coasterManager != null)    coasterManager.OnProjectReady         -= AutoPauseOnEvent;
             if (technologyManager != null) technologyManager.OnResearchCompleted -= AutoPauseOnEvent;
             if (patentManager != null)
             {

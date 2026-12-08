@@ -11,7 +11,8 @@ namespace CoasterInc.Systems
     /// Un projet est lancé à partir d'un plan (CoasterDesign), souvent pour un contrat.
     /// Pour un contrat (bureau d'études), la construction est payée par le client ; sans contrat
     /// (production sur fonds propres, à venir), son coût est payé chaque mois. À la fin, le coaster
-    /// est livré au client via ContractSystem.DeliverContract.
+    /// attend que le joueur le livre (DeliverProject) : chaque mois d'attente apporte des finitions
+    /// (défauts corrigés, quelques points), puis il est remis au client via ContractSystem.DeliverContract.
     ///
     /// Mécanique de points (inspirée de Game Dev Tycoon) :
     /// - chaque mois de chantier produit des points Sensations et Ingénierie
@@ -55,6 +56,10 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         public event Action<CoasterProject> OnProjectStarted;
+        /// <summary>Construction terminée : le coaster attend que le joueur le livre (finitions en attendant)</summary>
+        public event Action<CoasterProject> OnProjectReady;
+
+        /// <summary>Coaster livré (inauguration)</summary>
         public event Action<CoasterProject> OnProjectCompleted;
         public event Action<CoasterProject> OnProjectCancelled;
 
@@ -153,6 +158,7 @@ namespace CoasterInc.Systems
         {
             ProjectPhase.Design  => "Plans",
             ProjectPhase.Testing => "Essais",
+            ProjectPhase.Finishing => "Finitions",
             _                    => "Chantier"
         };
 
@@ -275,6 +281,14 @@ namespace CoasterInc.Systems
             {
                 CoasterProject p = projects[i];
 
+                // Coaster terminé, en attente de livraison : un mois de finitions de plus
+                if (p.IsReady)
+                {
+                    p.finishingMonths++;
+                    ProduceFinishingMonth(p);
+                    continue;
+                }
+
                 // Production sur fonds propres uniquement : paiement mensuel (le découvert est autorisé).
                 // Pour un contrat, le client paie la construction.
                 float payment = p.contractId >= 0 ? 0f
@@ -287,7 +301,11 @@ namespace CoasterInc.Systems
 
                 p.monthsDone++;
                 if (p.monthsDone >= p.monthsTotal)
-                    CompleteProject(p, year);
+                {
+                    // Le joueur décide quand livrer (DeliverProject) ; en attendant, finitions
+                    p.phase = ProjectPhase.Finishing;
+                    OnProjectReady?.Invoke(p);
+                }
                 else
                 {
                     p.phase = GetPhase(p.monthsDone, p.monthsTotal);
@@ -332,6 +350,45 @@ namespace CoasterInc.Systems
             }
 
             OnProjectMonthReport?.Invoke(p, report);
+        }
+
+        /// <summary>
+        /// Un mois de finitions écoulé (coaster terminé, pas encore livré) : correction des défauts
+        /// comme pendant les essais, et quelques points de plus, de moins en moins chaque mois.
+        /// </summary>
+        private void ProduceFinishingMonth(CoasterProject p)
+        {
+            var report = new ProjectMonthReport { projectId = p.id, phase = ProjectPhase.Finishing };
+
+            float points = p.expectedPoints * GameConstants.FINISHING_POINTS_SHARE
+                         * Mathf.Pow(GameConstants.FINISHING_POINTS_DECAY, p.finishingMonths - 1);
+            float share = GameConstants.FOCUS_SENSATION_SHARE[(int)p.design.focus];
+            report.sensationPoints = Mathf.RoundToInt(points * share);
+            report.engineeringPoints = Mathf.RoundToInt(points * (1f - share));
+            p.sensationPoints += report.sensationPoints;
+            p.engineeringPoints += report.engineeringPoints;
+
+            int capacity = GameConstants.DEFECTS_FIXED_PER_TEST_MONTH
+                         + Mathf.RoundToInt(p.EngineeringShare * GameConstants.DEFECTS_FIXED_ENGINEERING_BONUS);
+            report.defectsFixed = Mathf.Min(capacity, p.defects);
+            p.defects -= report.defectsFixed;
+            p.defectsFixed += report.defectsFixed;
+
+            OnProjectMonthReport?.Invoke(p, report);
+        }
+
+        /// <summary>
+        /// Livraison décidée par le joueur (bouton « Livrer ») : calcul de la qualité finale,
+        /// inauguration, puis remise au client et paiement des honoraires.
+        /// </summary>
+        public bool DeliverProject(int projectId, out string reason)
+        {
+            reason = "";
+            CoasterProject p = projects.Find(x => x.id == projectId);
+            if (p == null) { reason = "Projet introuvable."; return false; }
+            if (!p.IsReady) { reason = "La construction n'est pas terminée."; return false; }
+            CompleteProject(p, GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR);
+            return true;
         }
 
         private void CompleteProject(CoasterProject p, int year)
@@ -476,7 +533,17 @@ namespace CoasterInc.Systems
 
         public List<string> appliedTechIds = new List<string>();
 
-        public float Progress => monthsTotal > 0 ? (float)monthsDone / monthsTotal : 0f;
+        public int finishingMonths;         // mois de finitions écoulés depuis la fin de la construction
+
+        /// <summary>Construction terminée : le joueur peut livrer</summary>
+        public bool IsReady => monthsDone >= monthsTotal;
+
+        public float Progress => monthsTotal > 0 ? Mathf.Clamp01((float)monthsDone / monthsTotal) : 0f;
+
+        /// <summary>« Chantier 3/8 » ou « Finitions, 2 mois »</summary>
+        public string PhaseLabel => IsReady
+            ? (finishingMonths > 0 ? $"Finitions, {finishingMonths} mois" : "Prêt à livrer")
+            : $"{CoasterManager.GetPhaseName(phase)} {monthsDone + 1}/{monthsTotal}";
         public int TotalPoints => sensationPoints + engineeringPoints;
         public float SensationShare => TotalPoints > 0 ? (float)sensationPoints / TotalPoints : 0.5f;
         public float EngineeringShare => TotalPoints > 0 ? (float)engineeringPoints / TotalPoints : 0.5f;

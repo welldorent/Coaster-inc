@@ -9,7 +9,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.3 - Contrats à honoraires, temps en lecture / pause, Atelier sans défilement |
+| **Version** | 1.4 - Livraison décidée par le joueur (finitions), vitesses x1 / x2 / x3 |
 | **Date** | 08/12/2026 |
 | **Plateforme** | Mobile (Android/iOS) puis PC |
 | **Moteur** | Unity (C#) |
@@ -26,6 +26,7 @@
 | 1.1 | 01/02/2026 | Ajout système rachat/vente parts de parcs + précision compétition franchises |
 | 1.2 | 07/12/2026 | § 2.0 : concepteur et exploitant cumulables, passage automatique en exploitant, achat d'attraction possible dès le début ; concurrents réels (base historique) |
 | 1.3 | 08/12/2026 | § 2.1.3 : contrats à honoraires (pas de budget), pénalités de retard par palier ; § 3.1 : temps en lecture / pause (5 s par mois, x2) ; § 5.1 et 5.2.2 : pas de défilement, Atelier en sous-onglets ; § 5.2.1 : capitalisation détaillée |
+| 1.4 | 08/12/2026 | § 2.1.1 : livraison décidée par le joueur, mois de finitions (défauts corrigés, quelques points) ; § 3.1 : boutons x1, x2, x3 |
 
 ---
 
@@ -123,6 +124,11 @@ Chaque montagne russe est définie par deux familles de paramètres :
 - Nombre de trains et de wagons
 - Longueur totale du circuit
 - Système de freinage
+
+#### CHANTIER ET LIVRAISON
+
+- Pendant le chantier (plans, construction, essais), l'équipe produit chaque mois des points Sensations et Ingénierie et des défauts ; les bulles apparaissent étalées sur tout le mois (début, milieu, fin).
+- **La livraison est décidée par le joueur** (bouton « Livrer »), comme la sortie d'un jeu dans Game Dev Tycoon. Une fois la construction terminée, chaque mois d'attente est un mois de **finitions** : les défauts restants sont corrigés et quelques points s'ajoutent (4 % des points prévus le premier mois, puis 60 % du mois précédent). Attendre a un prix : au-delà de l'échéance, les pénalités de retard du § 2.1.3 s'appliquent.
 
 ### 2.1.2 Arbre de Compétences & Recherche
 
@@ -242,7 +248,7 @@ Basé sur des données démographiques pré-enregistrées :
 
 ## 3.1 Déroulement Temporel
 
-Le jeu débute en 1950 (5 ans avant Disneyland) et progresse mois par mois. Le joueur contrôle le temps avec **Lecture / Pause** (barre du haut) : en lecture, un mois dure environ 5 secondes, **x2** double la vitesse. Chaque partie commence en pause ; le temps se met en pause tout seul sur les événements importants (coaster terminé, recherche aboutie, contrat perdu), option désactivable.
+Le jeu débute en 1950 (5 ans avant Disneyland) et progresse mois par mois. Le joueur contrôle le temps avec **Lecture / Pause** (barre du haut) : en lecture, un mois dure environ 5 secondes, les boutons **x1**, **x2** et **x3** règlent la vitesse. Chaque partie commence en pause ; le temps se met en pause tout seul sur les événements importants (coaster terminé, recherche aboutie, contrat perdu), option désactivable.
 Chaque décennie apporte de nouvelles technologies, tendances et événements historiques.
 
 ## 3.2 Événements Historiques Clés

@@ -50,6 +50,7 @@ namespace CoasterInc.UI
         private const float MONTH_BAR_HEIGHT = 6f;
         private const float OPTION_HEIGHT = 70f;          // bouton d'option de l'Atelier (deux lignes)
         private const float STEP_BUTTON_WIDTH = 80f;      // boutons -10 / -1 / +1 / +10
+        private const float SPEED_BUTTON_WIDTH = 64f;     // boutons x1 / x2 / x3
         private static readonly Color PauseButton = new Color32(0xE7, 0x6F, 0x51, 0xFF);
 
         private static readonly Color TopButton = new Color32(0x3B, 0x63, 0x70, 0xFF);
@@ -68,7 +69,9 @@ namespace CoasterInc.UI
 
         private TextMeshProUGUI txtDate, txtMoney, txtReputation;
         private Image playImage;
-        private TextMeshProUGUI playLabel, speedLabel;
+        private TextMeshProUGUI playLabel;
+        private readonly Image[] speedImages = new Image[GameConstants.TIME_SPEEDS.Length];
+        private readonly TextMeshProUGUI[] speedLabels = new TextMeshProUGUI[GameConstants.TIME_SPEEDS.Length];
         private RectTransform monthFill;
         private readonly Image[] tabImages = new Image[5];
         private readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[5];
@@ -191,6 +194,7 @@ namespace CoasterInc.UI
 
             CoasterManager cm = GameManager.Coasters;
             cm.OnProjectStarted   += HandleProjectStarted;
+            cm.OnProjectReady     += HandleProjectReady;
             cm.OnProjectCompleted += HandleProjectCompleted;
             cm.OnProjectCancelled += HandleProjectCancelled;
         }
@@ -241,6 +245,7 @@ namespace CoasterInc.UI
             {
                 CoasterManager cm = GameManager.Coasters;
                 cm.OnProjectStarted   -= HandleProjectStarted;
+                cm.OnProjectReady     -= HandleProjectReady;
                 cm.OnProjectCompleted -= HandleProjectCompleted;
                 cm.OnProjectCancelled -= HandleProjectCancelled;
             }
@@ -387,6 +392,22 @@ namespace CoasterInc.UI
             }
         }
 
+        private void HandleProjectReady(CoasterProject p)
+        {
+            Log($"<color={UIFactory.Hex(UIFactory.Success)}>Construction terminée : {p.name}. Livrez-le quand vous voulez : en attendant, l'équipe peaufine (défauts corrigés, quelques points).</color>");
+            Toast($"{p.name} est prêt : touchez « Livrer » quand vous le souhaitez.", UIFactory.Success);
+            AudioManager.Play(Sfx.Success);
+            MarkDirty();
+        }
+
+        /// <summary>Livraison décidée par le joueur</summary>
+        private void Deliver(int projectId)
+        {
+            if (!GameManager.Coasters.DeliverProject(projectId, out string reason))
+                Log($"<color={UIFactory.Hex(UIFactory.Danger)}>Livraison impossible : {reason}</color>");
+            MarkDirty();
+        }
+
         private void HandleProjectCompleted(CoasterProject p)
         {
             Log($"Coaster terminé : {p.name}, note du public {p.PublicScore:0.0}/10.");
@@ -484,15 +505,21 @@ namespace CoasterInc.UI
             txtDate.overflowMode = TextOverflowModes.Ellipsis;
             UIFactory.SetWidth(txtDate.rectTransform, 300f, 1f);
 
-            // Lecture / Pause et vitesse (×1, ×2)
+            // Lecture / Pause et vitesses x1, x2, x3
             Button play = UIFactory.CreateButton(row1, "", () => { GM.TogglePlaying(); MarkDirty(); }, UIFactory.Success, 60f, fontSize: 24f);
-            UIFactory.SetWidth((RectTransform)play.transform, 130f);
+            UIFactory.SetWidth((RectTransform)play.transform, 120f);
             playImage = play.GetComponent<Image>();
             playLabel = play.GetComponentInChildren<TextMeshProUGUI>();
 
-            Button speed = UIFactory.CreateButton(row1, "", () => { GM.CycleSpeed(); MarkDirty(); }, TopButton, 60f, fontSize: 24f);
-            UIFactory.SetWidth((RectTransform)speed.transform, 74f);
-            speedLabel = speed.GetComponentInChildren<TextMeshProUGUI>();
+            for (int i = 0; i < GameConstants.TIME_SPEEDS.Length; i++)
+            {
+                int index = i;
+                Button speed = UIFactory.CreateButton(row1, $"x{GameConstants.TIME_SPEEDS[i]:0}", () => { GM.SetSpeedIndex(index); MarkDirty(); },
+                                                      TopButton, 60f, fontSize: 24f);
+                UIFactory.SetWidth((RectTransform)speed.transform, SPEED_BUTTON_WIDTH);
+                speedImages[i] = speed.GetComponent<Image>();
+                speedLabels[i] = speed.GetComponentInChildren<TextMeshProUGUI>();
+            }
 
             // Ligne 2 : argent + réputation
             RectTransform row2 = UIFactory.CreateRow(bar, 52f, 12f);
@@ -675,7 +702,13 @@ namespace CoasterInc.UI
             bool playing = GM.IsPlaying;
             playImage.color = playing ? PauseButton : UIFactory.Success;
             playLabel.text = playing ? "Pause" : "Lecture";
-            speedLabel.text = $"x{GM.TimeSpeed:0}";
+            // Vitesse choisie en doré
+            for (int i = 0; i < speedImages.Length; i++)
+            {
+                bool selected = GM.SpeedIndex == i;
+                speedImages[i].color = selected ? UIFactory.Gold : TopButton;
+                speedLabels[i].color = selected ? UIFactory.TextMain : UIFactory.TextOnDark;
+            }
         }
 
         // ===================================================================
@@ -703,6 +736,19 @@ namespace CoasterInc.UI
             // --- À faire : une ligne compacte par action ---
             SmallSection("À faire");
             bool any = false;
+
+            // Coasters terminés : au joueur de choisir le moment de la livraison
+            foreach (CoasterProject p in cm.Projects)
+            {
+                if (!p.IsReady) continue;
+                any = true;
+                int projectId = p.id;
+                Contract pc = null;
+                foreach (Contract c in cs.ActiveContracts) if (c.id == p.contractId) pc = c;
+                string sub = $"{p.PhaseLabel} · {p.defects} défaut(s)" + (pc != null ? $" · {DeadlineText(pc)}" : "");
+                ActionRow(UIFactory.Success, $"Prêt à livrer : {p.name}", sub, pc != null ? DeadlineColor(pc, UIFactory.TextMuted) : UIFactory.TextMuted,
+                          "Livrer", UIFactory.Success, () => Deliver(projectId));
+            }
 
             foreach (Contract c in cs.ActiveContracts)
             {
@@ -770,7 +816,7 @@ namespace CoasterInc.UI
                     name.textWrappingMode = TextWrappingModes.NoWrap;
                     name.overflowMode = TextOverflowModes.Ellipsis;
                     UIFactory.SetWidth(name.rectTransform, 200f, 1f);
-                    TextMeshProUGUI phase = UIFactory.CreateText(head, $"{CoasterManager.GetPhaseName(p.phase)} · {p.monthsDone + 1}/{p.monthsTotal} mois",
+                    TextMeshProUGUI phase = UIFactory.CreateText(head, $"{p.PhaseLabel}",
                                                                  22f, UIFactory.TextMuted, TextAlignmentOptions.MidlineRight);
                     phase.textWrappingMode = TextWrappingModes.NoWrap;
                     UIFactory.SetWidth(phase.rectTransform, 280f);
@@ -890,9 +936,22 @@ namespace CoasterInc.UI
                 {
                     RectTransform card = ContractCard(c, active: true);
                     CoasterProject project = cm.GetProjectForContract(c.id);
+                    if (project != null && project.IsReady)
+                    {
+                        UIFactory.CreateText(card, $"Construction terminée · {project.PhaseLabel.ToLowerInvariant()} · {project.defects} défaut(s) restant(s)",
+                                             22f, UIFactory.Success, bold: true);
+                        RectTransform readyRow = UIFactory.CreateRow(card, SMALL_BUTTON_HEIGHT, 10f);
+                        readyRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+                        ActionNote(readyRow, FinishingHint(c), UIFactory.TextMuted);
+                        int projectId = project.id;
+                        Button deliver = UIFactory.CreateButton(readyRow, "Livrer", () => Deliver(projectId), UIFactory.Success,
+                                                                SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
+                        UIFactory.SetWidth((RectTransform)deliver.transform, 170f);
+                        continue;
+                    }
                     if (project != null)
                     {
-                        UIFactory.CreateText(card, $"En construction : {CoasterManager.GetPhaseName(project.phase)}, mois {project.monthsDone + 1} sur {project.monthsTotal}",
+                        UIFactory.CreateText(card, $"En construction : {project.PhaseLabel}",
                                              22f, UIFactory.Success, bold: true);
                         UIFactory.CreateProgressBar(card, project.Progress, UIFactory.Success, 12f);
                         UIFactory.CreateText(card, PenaltyText(c), 20f, UIFactory.TextMuted);
@@ -982,8 +1041,9 @@ namespace CoasterInc.UI
             UIFactory.CreateStatTile(stats, "Longueur min.", $"{r.minTrackLength:F0} m", compact: true);
             UIFactory.CreateStatTile(stats, "Honoraires", UIFactory.Money(c.fee), UIFactory.Success, compact: true);
             if (active)
-                UIFactory.CreateStatTile(stats, c.MonthsLate > 0 ? "Retard" : "Reste",
-                                         $"{(c.MonthsLate > 0 ? c.MonthsLate : c.monthsRemaining)} mois", DeadlineColor(c, UIFactory.TextMain), compact: true);
+                UIFactory.CreateStatTile(stats, c.MonthsLate > 0 ? "Retard" : c.monthsRemaining == 0 ? "Échéance" : "Reste",
+                                         c.MonthsLate > 0 ? $"{c.MonthsLate} mois" : c.monthsRemaining == 0 ? "ce mois" : $"{c.monthsRemaining} mois",
+                                         DeadlineColor(c, UIFactory.TextMain), compact: true);
             else
                 UIFactory.CreateStatTile(stats, "Délai", $"{c.durationMonths} mois", compact: true);
             UIFactory.CreateStatTile(stats, "Réputation", $"+{c.reputationReward:F0}", UIFactory.Accent, compact: true);
@@ -1000,9 +1060,20 @@ namespace CoasterInc.UI
                    $"Plus d'1 an ou abandon : contrat perdu, indemnité <color={UIFactory.Hex(UIFactory.Danger)}>{UIFactory.Money(ContractSystem.CancelPenalty(c))}</color></size>";
         }
 
-        /// <summary>« reste 4 mois » ou « en retard de 2 mois »</summary>
+        /// <summary>« reste 4 mois », « échéance ce mois-ci » ou « en retard de 2 mois »</summary>
         private static string DeadlineText(Contract c) =>
-            c.MonthsLate > 0 ? $"en retard de {c.MonthsLate} mois" : $"reste {c.monthsRemaining} mois";
+            c.MonthsLate > 0 ? $"en retard de {c.MonthsLate} mois"
+          : c.monthsRemaining == 0 ? "échéance ce mois-ci"
+          : $"reste {c.monthsRemaining} mois";
+
+        /// <summary>Ce que coûte un mois de finitions de plus (à gauche du bouton Livrer)</summary>
+        private static string FinishingHint(Contract c)
+        {
+            int nextLate = c.MonthsLate + 1;
+            string cost = nextLate <= 0 ? "" : $" · attendre un mois de plus : retard de {nextLate} mois, -{ContractSystem.LatePenaltyRate(nextLate):P0} des honoraires";
+            if (c.monthsRemaining > 0) cost = $" · encore {c.monthsRemaining} mois sans pénalité";
+            return $"<size=20>Chaque mois d'attente corrige des défauts et ajoute quelques points{cost}</size>";
+        }
 
         /// <summary>Rouge en retard ou à 2 mois de l'échéance, orange à 3 mois</summary>
         private static Color DeadlineColor(Contract c, Color normal) =>

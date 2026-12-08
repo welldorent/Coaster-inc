@@ -5,6 +5,14 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.4] - 2026-12-08
+
+### Ajouté
+- **Section 2.1.1 (Chantier et livraison)** : le joueur décide quand livrer (bouton « Livrer ») ; en attendant, mois de finitions (défauts corrigés, quelques points en baisse chaque mois), au risque de pénalités de retard
+
+### Modifié
+- **Section 3.1** : trois boutons de vitesse x1, x2, x3 (au lieu d'un bouton x1 / x2)
+
 ## [1.3] - 2026-12-08
 
 Retours d'Arnaud après son premier test dans Unity.

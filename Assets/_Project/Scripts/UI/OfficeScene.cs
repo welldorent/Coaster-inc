@@ -27,7 +27,8 @@ namespace CoasterInc.UI
         private const int TRACK_SEGMENTS = 30;
         private const float TRACK_THICKNESS = 7f;
         private const float BUBBLE_SIZE = 58f;
-        private const float BUBBLE_WINDOW = 0.85f;        // part du mois pendant laquelle les bulles apparaissent
+        private const float BUBBLE_WINDOW = 0.95f;        // part du mois pendant laquelle les bulles apparaissent
+        private const int MAX_BUBBLES_PER_KIND = 8;       // bulles d'une même couleur par mois
         private const float RESEARCH_BUBBLE_MIN = 0.55f;  // intervalle entre bulles de recherche (s, à vitesse 1)
         private const float RESEARCH_BUBBLE_MAX = 1.0f;
         private const float CART_SPEED = 0.16f;           // tours de circuit par seconde
@@ -295,10 +296,10 @@ namespace CoasterInc.UI
             FlushPending(project.id);
 
             float window = MonthSeconds * BUBBLE_WINDOW;
-            Schedule(project.id, BubbleKind.Sensation, report.sensationPoints, window, 0.05f, 0.9f);
-            Schedule(project.id, BubbleKind.Engineering, report.engineeringPoints, window, 0.05f, 0.9f);
+            Schedule(project.id, BubbleKind.Sensation, report.sensationPoints, window, 0.02f, 1f);
+            Schedule(project.id, BubbleKind.Engineering, report.engineeringPoints, window, 0.02f, 1f);
             for (int i = 0; i < report.defectsAdded; i++)
-                Add(project.id, BubbleKind.Defect, 1, window * Random.Range(0.1f, 0.7f));
+                Add(project.id, BubbleKind.Defect, 1, window * Random.Range(0.1f, 0.8f));
             for (int i = 0; i < report.defectsFixed; i++)
                 Add(project.id, BubbleKind.Fix, 1, window * Random.Range(0.75f, 1f));
 
@@ -306,13 +307,20 @@ namespace CoasterInc.UI
             if (!isActiveAndEnabled) FlushPending(project.id);
         }
 
+        /// <summary>
+        /// Répartit les points du mois en plusieurs bulles étalées sur tout le mois
+        /// (une part du mois par bulle, avec un décalage aléatoire) : début, milieu et fin de mois.
+        /// </summary>
         private void Schedule(int projectId, BubbleKind kind, int points, float window, float from, float to)
         {
             if (points <= 0) return;
-            int count = Mathf.Clamp(Mathf.CeilToInt(points / 3f), 1, 7);
+            int count = Mathf.Clamp(Mathf.CeilToInt(points / 3f), 1, MAX_BUBBLES_PER_KIND);
             int baseValue = points / count, remainder = points % count;
             for (int i = 0; i < count; i++)
-                Add(projectId, kind, baseValue + (i < remainder ? 1 : 0), window * Random.Range(from, to));
+            {
+                float slot = (i + Random.Range(0.15f, 0.85f)) / count;
+                Add(projectId, kind, baseValue + (i < remainder ? 1 : 0), window * Mathf.Lerp(from, to, slot));
+            }
         }
 
         private void Add(int projectId, BubbleKind kind, int value, float delay) =>
@@ -507,8 +515,9 @@ namespace CoasterInc.UI
 
                 ProjectPhase phase = p.phase;
                 Color phaseColor = phase == ProjectPhase.Design ? UIFactory.Research
-                                 : phase == ProjectPhase.Testing ? UIFactory.Success : UIFactory.Sensation;
-                v.phase.text = $"<color={UIFactory.Hex(phaseColor)}>{CoasterManager.GetPhaseName(phase)}</color> {p.monthsDone + 1}/{p.monthsTotal}";
+                                 : phase == ProjectPhase.Testing ? UIFactory.Success
+                                 : phase == ProjectPhase.Finishing ? UIFactory.Gold : UIFactory.Sensation;
+                v.phase.text = $"<color={UIFactory.Hex(phaseColor)}>{p.PhaseLabel}</color>";
 
                 float progress = SmoothProgress(p);
                 v.progressFill.anchorMax = new Vector2(progress, 1f);

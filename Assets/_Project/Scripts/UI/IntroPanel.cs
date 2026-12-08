@@ -71,6 +71,7 @@ namespace CoasterInc.UI
                     body = $"Pendant la construction, votre équipe produit des points de <b><color={UIFactory.Hex(UIFactory.Sensation)}>Sensations</color></b> (le frisson) " +
                            $"et d'<b><color={UIFactory.Hex(UIFactory.Engineering)}>Ingénierie</color></b> (la solidité). " +
                            $"Des <b><color={UIFactory.Hex(UIFactory.Defect)}>défauts</color></b> apparaissent aussi, surtout sur les plans ambitieux : ils sont corrigés pendant les essais, à la fin du chantier.\n\n" +
+                           "Une fois le chantier fini, c'est vous qui touchez <b>Livrer</b> : attendre un peu permet de corriger les derniers défauts et de gagner quelques points, mais gare au retard !\n\n" +
                            "Chaque type de coaster a son équilibre idéal entre Sensations et Ingénierie. À vous de le découvrir !"
                 },
                 new Page
@@ -99,7 +100,7 @@ namespace CoasterInc.UI
                     title = "À vous de jouer !", icon = "GO", color = UIFactory.Success,
                     body = "Pour bien démarrer : acceptez une offre <b>[Facile]</b>, concevez le coaster dans l'Atelier, " +
                            "puis lancez une recherche (la barre de maintien ventrale est un bon début).\n\n" +
-                           $"Le temps démarre quand vous touchez <b>Lecture</b> en haut à droite : un mois dure {GameConstants.MONTH_SECONDS:0} secondes, <b>x2</b> l'accélère. " +
+                           $"Le temps démarre quand vous touchez <b>Lecture</b> en haut à droite : un mois dure {GameConstants.MONTH_SECONDS:0} secondes, <b>x2</b> et <b>x3</b> l'accélèrent. " +
                            "Il se met en pause tout seul sur les événements importants (réglable dans les Options). " +
                            "Vous pourrez revoir cette présentation depuis le Journal."
                 }

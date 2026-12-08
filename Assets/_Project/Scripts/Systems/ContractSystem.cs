@@ -640,10 +640,10 @@ namespace CoasterInc.Systems
         public int creationMonth;
 
         /// <summary>
-        /// Retard (en mois) si le coaster était livré au prochain mois joué : 0 tant que la date limite
-        /// n'est pas passée (monthsRemaining >= 1), puis 1, 2, 3...
+        /// Retard actuel (en mois) si le coaster était livré maintenant : 0 jusqu'à l'échéance
+        /// (monthsRemaining >= 0), puis 1, 2, 3... La livraison est décidée par le joueur, à tout moment.
         /// </summary>
-        public int MonthsLate => Mathf.Max(0, 1 - monthsRemaining);
+        public int MonthsLate => Mathf.Max(0, -monthsRemaining);
 
         /// <summary>Retard prévu pour une construction de buildMonths mois lancée maintenant</summary>
         public int ExpectedMonthsLate(int buildMonths) => Mathf.Max(0, buildMonths - monthsRemaining);

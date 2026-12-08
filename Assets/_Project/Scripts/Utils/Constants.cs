@@ -377,8 +377,8 @@ namespace CoasterInc
         /// <summary>Durée réelle d'un mois de jeu en lecture à vitesse ×1 (secondes)</summary>
         public const float MONTH_SECONDS = 5f;
 
-        /// <summary>Vitesses proposées par le bouton de la barre du haut (×1, ×2)</summary>
-        public static readonly float[] TIME_SPEEDS = { 1f, 2f };
+        /// <summary>Vitesses proposées par les boutons de la barre du haut (x1, x2, x3)</summary>
+        public static readonly float[] TIME_SPEEDS = { 1f, 2f, 3f };
 
         // ===================================================================
         // CONSTRUCTION : POINTS ET DÉFAUTS (inspiré de Game Dev Tycoon)
@@ -411,6 +411,12 @@ namespace CoasterInc
 
         /// <summary>Défauts corrigés en plus par mois d'essais, à 100 % d'Ingénierie</summary>
         public const int DEFECTS_FIXED_ENGINEERING_BONUS = 3;
+
+        /// <summary>Finitions (coaster terminé mais pas encore livré) : part des points prévus gagnée le premier mois</summary>
+        public const float FINISHING_POINTS_SHARE = 0.04f;
+
+        /// <summary>Finitions : chaque mois supplémentaire rapporte cette fraction des points du mois précédent</summary>
+        public const float FINISHING_POINTS_DECAY = 0.6f;
 
         /// <summary>Perte de qualité par défaut restant à la livraison</summary>
         public const float DEFECT_QUALITY_PENALTY = 0.04f;
