@@ -55,6 +55,7 @@ namespace CoasterInc.Core
         [SerializeField] private PatentManager     patentManager;
         [SerializeField] private CompetitorManager competitorManager;
         [SerializeField] private CoasterManager    coasterManager;
+        [SerializeField] private StaffManager      staffManager;
 
         // Accesseurs publics statiques
         public static FinanceManager    Finance      => Instance.financeManager;
@@ -65,6 +66,7 @@ namespace CoasterInc.Core
         public static PatentManager     Patents      => Instance.patentManager;
         public static CompetitorManager Competitors  => Instance.competitorManager;
         public static CoasterManager    Coasters     => Instance.coasterManager;
+        public static StaffManager      Staff        => Instance.staffManager;
 
         // ===================================================================
         // ÉTAT DU JEU
@@ -167,6 +169,7 @@ namespace CoasterInc.Core
         private bool isPlaying;
         private int speedIndex;
         private float monthElapsed;
+        private int monthsSinceAutosave;
 
         /// <summary>Le joueur a lancé la lecture (le temps peut être suspendu par une fenêtre)</summary>
         public bool IsPlaying => isPlaying;
@@ -250,6 +253,7 @@ namespace CoasterInc.Core
             Ensure(ref technologyManager);
             Ensure(ref patentManager);
             Ensure(ref competitorManager);
+            Ensure(ref staffManager);
             Ensure(ref coasterManager);
         }
 
@@ -319,6 +323,7 @@ namespace CoasterInc.Core
             reputationManager.Initialize();
             patentManager.Initialize();
             technologyManager.Initialize();
+            staffManager.Initialize();
             coasterManager.Initialize();
             contractSystem.Initialize();
             competitorManager.Initialize();
@@ -346,6 +351,7 @@ namespace CoasterInc.Core
             if (!isInitialized || isGameOver) return;
 
             coasterManager.OnMonthTick(year, month);
+            staffManager.OnMonthTick(year, month);
             technologyManager.OnMonthTick(year, month);
             patentManager.OnMonthTick(year, month);
             competitorManager.OnMonthTick(year, month);
@@ -354,6 +360,12 @@ namespace CoasterInc.Core
             reputationManager.OnMonthTick(year, month);
 
             OnMonthProcessed?.Invoke(year, month);
+
+            if (++monthsSinceAutosave >= GameConstants.AUTOSAVE_EVERY_MONTHS)
+            {
+                monthsSinceAutosave = 0;
+                AutoSave();
+            }
 
             if (year >= GameConstants.ENDING_YEAR && month == 12)
                 TriggerGameOver($"Fin de la chronologie : votre carrière s'achève en {GameConstants.ENDING_YEAR}.");
@@ -383,6 +395,7 @@ namespace CoasterInc.Core
         {
             if (isGameOver) return;
             isGameOver = true;
+            SaveManager.Delete(SaveManager.AUTO);   // « Continuer » ne doit pas ramener juste avant la faillite
             SetPause(true);
             OnGameOver?.Invoke(message);
             Debug.Log($"[GameManager] Fin de partie — {message}");
@@ -399,6 +412,7 @@ namespace CoasterInc.Core
 
             isPlaying = false;              // chaque partie commence en pause
             monthElapsed = 0f;
+            monthsSinceAutosave = 0;
             gameDifficulty = difficulty;
             isGameOver = false;
             CompanyName = DEFAULT_COMPANY_NAME;
@@ -412,31 +426,89 @@ namespace CoasterInc.Core
                 Debug.Log("[GameManager] Nouvelle partie démarrée avec succès");
         }
 
-        public void LoadGame(string saveSlot)
+        /// <summary>
+        /// Charge une sauvegarde (SaveManager) : les managers sont réinitialisés, puis chacun recharge ses données.
+        /// La partie reprend en pause. Retourne false si la sauvegarde est absente ou illisible.
+        /// </summary>
+        public bool LoadGame(string saveSlot)
         {
-            if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[GameManager] Chargement depuis le slot: {saveSlot}");
-
-            // TODO (étape 4) : SaveManager — agréger les GetSaveData() de chaque manager
-            InitializeAllManagers();
-            OnGameLoaded?.Invoke();
-        }
-
-        public void SaveGame(string saveSlot)
-        {
-            if (!isInitialized)
+            GameSaveData data = SaveManager.Read(saveSlot);
+            if (data == null)
             {
-                Debug.LogWarning("[GameManager] Impossible de sauvegarder : jeu non initialisé");
-                return;
+                Debug.LogWarning($"[GameManager] Aucune sauvegarde lisible : {saveSlot}");
+                return false;
             }
 
+            isInitialized = false;
+            InitializeAllManagers();
+
+            timeManager.LoadFromSaveData(data.time);
+            if (data.finance != null)      financeManager.LoadFromSaveData(data.finance);
+            if (data.reputation != null)   reputationManager.LoadFromSaveData(data.reputation);
+            if (data.technologies != null) technologyManager.LoadFromSaveData(data.technologies);
+            if (data.patents != null)      patentManager.LoadFromSaveData(data.patents);
+            if (data.contracts != null)    contractSystem.LoadFromSaveData(data.contracts);
+            if (data.competitors != null)  competitorManager.LoadFromSaveData(data.competitors);
+            staffManager.LoadFromSaveData(data.staff);
+            if (data.coasters != null)     coasterManager.LoadFromSaveData(data.coasters);
+
+            CompanyName = string.IsNullOrWhiteSpace(data.companyName) ? DEFAULT_COMPANY_NAME : data.companyName;
+            gameDifficulty = (GameDifficulty)data.difficulty;
+            speedIndex = Mathf.Clamp(data.speedIndex, 0, GameConstants.TIME_SPEEDS.Length - 1);
+            monthElapsed = Mathf.Clamp(data.monthElapsed, 0f, GameConstants.MONTH_SECONDS);
+            isPlaying = false;                  // reprise en pause
+            isGameOver = false;
+            monthsSinceAutosave = 0;
+            SetPause(false);
+            OnGameLoaded?.Invoke();
+
+            if (GameConstants.DEBUG_MODE)
+                Debug.Log($"[GameManager] Partie chargée ({saveSlot}) : {CompanyName}, {timeManager.FormattedDate}");
+            return true;
+        }
+
+        /// <summary>Sauvegarde la partie en cours (rien si aucune partie, ou si elle est terminée)</summary>
+        public bool SaveGame(string saveSlot)
+        {
+            if (!isInitialized || isGameOver) return false;
+
             OnBeforeSave?.Invoke();
-            // TODO (étape 4) : SaveManager — écrire les GetSaveData() de chaque manager en JSON
+            var data = new GameSaveData
+            {
+                version = GameConstants.SAVE_VERSION,
+                savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+                companyName = CompanyName,
+                difficulty = (int)gameDifficulty,
+                speedIndex = speedIndex,
+                monthElapsed = monthElapsed,
+                time = timeManager.GetSaveData(),
+                finance = financeManager.GetSaveData(),
+                reputation = reputationManager.GetSaveData(),
+                contracts = contractSystem.GetSaveData(),
+                technologies = technologyManager.GetSaveData(),
+                patents = patentManager.GetSaveData(),
+                competitors = competitorManager.GetSaveData(),
+                staff = staffManager.GetSaveData(),
+                coasters = coasterManager.GetSaveData()
+            };
+            bool ok = SaveManager.Write(saveSlot, data);
             OnAfterSave?.Invoke();
 
             if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[GameManager] Partie sauvegardée dans le slot: {saveSlot}");
+                Debug.Log($"[GameManager] Partie sauvegardée ({saveSlot}) : {(ok ? "OK" : "échec")}");
+            return ok;
         }
+
+        /// <summary>Sauvegarde automatique (tous les AUTOSAVE_EVERY_MONTHS mois, en quittant, à l'accueil)</summary>
+        public void AutoSave() => SaveGame(SaveManager.AUTO);
+
+        /// <summary>Mobile : l'application passe en arrière-plan (elle peut être fermée sans prévenir)</summary>
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) AutoSave();
+        }
+
+        private void OnApplicationQuit() => AutoSave();
 
         private void ApplyDifficultyModifiers()
         {
@@ -481,7 +553,7 @@ namespace CoasterInc.Core
 
         public void QuitGame()
         {
-            SaveGame("autosave");
+            AutoSave();
             #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;
             #else

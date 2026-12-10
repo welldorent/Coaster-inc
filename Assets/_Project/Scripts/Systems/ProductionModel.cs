@@ -6,23 +6,6 @@ using CoasterInc.Data;
 namespace CoasterInc.Systems
 {
     /// <summary>
-    /// Salarié du bureau d'études. Chacun a une compétence par axe de travail (1 = moyen) ;
-    /// le fondateur, seul salarié au départ, a un profil moyen partout. Les recrues (étape 5)
-    /// auront des profils variés. Un salarié travaille sur un seul axe à la fois et peut en changer à tout moment.
-    /// </summary>
-    [Serializable]
-    public class StaffMember
-    {
-        public int id;
-        public string name;
-        public float[] skills = new float[ProductionModel.AXIS_COUNT];
-        public int projectId = -1;      // -1 = libre
-        public int axis = -1;
-
-        public bool IsFree => projectId < 0;
-    }
-
-    /// <summary>
     /// État d'un axe de travail (Ingénierie et structure, Thématisation et décors, Sécurité et automatisation)
     /// pendant la production d'un projet (D50).
     ///
@@ -40,6 +23,12 @@ namespace CoasterInc.Systems
         public float progress;
 
         public int StaffCount => staffIds.Count;
+
+        [Tooltip("Peaufinage : gain de qualité obtenu après l'objectif de l'axe (0 à AXIS_POLISH_MAX)")]
+        public float polish;
+
+        /// <summary>Objectif de l'axe atteint (sa durée théorique est accomplie)</summary>
+        public bool IsDone(int monthsTotal) => progress >= monthsTotal;
         public List<float> guideline = new List<float>();
         public List<Vector2> trace = new List<Vector2>();
 

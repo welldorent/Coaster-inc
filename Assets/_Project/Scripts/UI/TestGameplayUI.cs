@@ -52,7 +52,7 @@ namespace CoasterInc.UI
         private const float STEP_BUTTON_WIDTH = 80f;      // boutons -10 / -1 / +1 / +10
         private const float CHART_HEIGHT = 360f;          // graphique d'un axe (écran Production)
         private const float PREVIEW_CHART_HEIGHT = 200f;  // aperçu d'un axe (page Planning)
-        private const float BLUEPRINT_HEIGHT = 360f;      // plan de l'attraction
+        private const float BLUEPRINT_HEIGHT = 500f;      // plan de l'attraction
         private const float SPEED_BUTTON_WIDTH = 64f;     // boutons x1 / x2 / x3
         private static readonly Color PauseButton = new Color32(0xE7, 0x6F, 0x51, 0xFF);
 
@@ -108,7 +108,9 @@ namespace CoasterInc.UI
         private int workshopContractId = -1;
         private CoasterDesign draft;
         private WorkshopPage workshopPage = WorkshopPage.Track;
-        private bool showProduction;            // Atelier : sous-onglet Production (sinon Conception)
+        private enum WorkshopView { Design, Production, Team }
+        private WorkshopView workshopView = WorkshopView.Design;   // sous-onglet de l'Atelier
+        private bool showCandidates;            // Équipe : Recrutement (sinon Mes salariés)
         private int productionProjectId = -1;
 
         private readonly List<string> logLines = new List<string>();
@@ -174,6 +176,7 @@ namespace CoasterInc.UI
             gm.OnGameResumed    += MarkDirty;
             gm.OnGameOver       += HandleGameOver;
             gm.OnNewGameStarted += HandleNewGame;
+            gm.OnGameLoaded     += HandleGameLoaded;
             gm.OnPlayStateChanged += MarkDirty;
 
             GameManager.Time.OnYearPassed           += HandleYear;
@@ -202,6 +205,9 @@ namespace CoasterInc.UI
             cm.OnProjectReady     += HandleProjectReady;
             cm.OnProjectCompleted += HandleProjectCompleted;
             cm.OnProjectCancelled += HandleProjectCancelled;
+            cm.OnAxisCompleted    += HandleAxisCompleted;
+            GameManager.Staff.OnStaffChanged += MarkDirty;
+            GameManager.Staff.OnSkillUp += HandleSkillUp;
         }
 
         private void Unsubscribe()
@@ -214,6 +220,7 @@ namespace CoasterInc.UI
             gm.OnGameResumed    -= MarkDirty;
             gm.OnGameOver       -= HandleGameOver;
             gm.OnNewGameStarted -= HandleNewGame;
+            gm.OnGameLoaded     -= HandleGameLoaded;
             gm.OnPlayStateChanged -= MarkDirty;
 
             if (GameManager.Time != null)
@@ -253,6 +260,12 @@ namespace CoasterInc.UI
                 cm.OnProjectReady     -= HandleProjectReady;
                 cm.OnProjectCompleted -= HandleProjectCompleted;
                 cm.OnProjectCancelled -= HandleProjectCancelled;
+                cm.OnAxisCompleted    -= HandleAxisCompleted;
+            }
+            if (GameManager.Staff != null)
+            {
+                GameManager.Staff.OnStaffChanged -= MarkDirty;
+                GameManager.Staff.OnSkillUp -= HandleSkillUp;
             }
         }
 
@@ -290,23 +303,49 @@ namespace CoasterInc.UI
 
         private void HandleNewGame()
         {
+            ResetInterface();
+            firstContractTip = firstProjectTip = false;
+            showOffers = true;                  // aucun contrat au départ : ouvrir sur les offres
+            Log($"Votre société ouvre ses portes en {GameManager.Time.FormattedDate}. Acceptez un premier contrat !");
+
+            if (GameSettings.ShowIntro) OpenIntro();
+        }
+
+        /// <summary>Partie chargée depuis une sauvegarde : l'interface repart de zéro, sans présentation</summary>
+        private void HandleGameLoaded()
+        {
+            ResetInterface();
+            firstContractTip = firstProjectTip = true;
+            showOffers = GameManager.Contracts.ActiveContracts.Count == 0;
+            Log($"Partie reprise : <b>{GM.CompanyName}</b>, {GameManager.Time.FormattedDate}.");
+            Toast("Partie chargée : touchez « Lecture » pour reprendre.", UIFactory.Success);
+        }
+
+        private void ResetInterface()
+        {
             logLines.Clear();
             workshopContractId = -1;
             draft = null;
+            workshopView = WorkshopView.Design;
+            productionProjectId = -1;
             HideTechSheet();
             selectedTechId = null;
             HideOverlay();
             HidePopup();
             deliveries.Clear();
             contractResults.Clear();
-            firstContractTip = firstProjectTip = false;
-            showOffers = true;                  // aucun contrat au départ : ouvrir sur les offres
             lastMoney = GameManager.Finance.CurrentMoney;
             scene.ResetScene();
             currentTab = Tab.Office;
-            Log($"Votre société ouvre ses portes en {GameManager.Time.FormattedDate}. Acceptez un premier contrat !");
+            MarkDirty();
+        }
 
-            if (GameSettings.ShowIntro) OpenIntro();
+        /// <summary>Un salarié progresse : petit message encourageant</summary>
+        private void HandleSkillUp(StaffMember m, int axis)
+        {
+            string axisName = ProductionModel.AxisName(ProductionModel.Axes[axis]);
+            Log($"<color={UIFactory.Hex(UIFactory.Success)}>{m.name} progresse en {axisName.ToLowerInvariant()} : {m.skills[axis]:0.0}</color>");
+            Toast($"{m.name} progresse : {axisName} {m.skills[axis]:0.0}", UIFactory.Success);
         }
 
         /// <summary>Ouvre la présentation du jeu (le temps est arrêté pendant la lecture)</summary>
@@ -399,9 +438,24 @@ namespace CoasterInc.UI
 
         private void HandleProjectReady(CoasterProject p)
         {
-            Log($"<color={UIFactory.Hex(UIFactory.Success)}>Construction terminée : {p.name}. Livrez-le quand vous voulez : en attendant, l'équipe peaufine (défauts corrigés, quelques points).</color>");
+            Log($"<color={UIFactory.Hex(UIFactory.Success)}>Construction terminée : {p.name}. Livrez-le quand vous voulez : en attendant, l'équipe peaufine (bugs corrigés, petit gain de qualité).</color>");
             Toast($"{p.name} est prêt : touchez « Livrer » quand vous le souhaitez.", UIFactory.Success);
             AudioManager.Play(Sfx.Success);
+            MarkDirty();
+        }
+
+        /// <summary>Un axe atteint son objectif : les salariés restés dessus peaufinent (D52)</summary>
+        private void HandleAxisCompleted(CoasterProject p, int axis)
+        {
+            if (p.AllAxesDone) return;          // le message « Construction terminée » suit
+            string name = ProductionModel.AxisName(ProductionModel.Axes[axis]);
+            Log($"<color={UIFactory.Hex(UIFactory.Gold)}>{p.name} : objectif atteint en {name.ToLowerInvariant()}.</color> Laissez du monde dessus pour peaufiner, ou renforcez les autres axes.");
+            bool watching = currentTab == Tab.Workshop && workshopView == WorkshopView.Production && productionProjectId == p.id;
+            if (!watching)
+            {
+                Toast($"Objectif atteint : {name}", UIFactory.Gold);
+                AudioManager.Play(Sfx.Success);
+            }
             MarkDirty();
         }
 
@@ -554,12 +608,38 @@ namespace CoasterInc.UI
         {
             if (mainMenu != null) return;
             bool inProgress = GM.IsInitialized && !GM.IsGameOver;
-            if (inProgress) GM.SetPause(true);
+            if (inProgress)
+            {
+                GM.SetPause(true);
+                GM.AutoSave();                  // retour à l'accueil = sauvegarde automatique
+            }
+
+            // Sans partie en cours, « Continuer » recharge la sauvegarde la plus récente
+            string slot = inProgress ? null : SaveManager.LatestSlot();
+            System.Action onContinue = null;
+            string detail = null;
+            if (inProgress)
+            {
+                onContinue = () => { mainMenu = null; GM.SetPause(false); MarkDirty(); };
+                detail = $"{GM.CompanyName} · {GameManager.Time.FormattedDate}";
+            }
+            else if (slot != null)
+            {
+                detail = SaveManager.Describe(slot);
+                if (detail != null)
+                    onContinue = () =>
+                    {
+                        mainMenu = null;
+                        HideOverlay();
+                        if (!GM.LoadGame(slot)) { Toast("Sauvegarde illisible : nouvelle partie.", UIFactory.Danger); GM.StartNewGame(difficulty); }
+                    };
+            }
 
             mainMenu = MainMenu.Show(canvas.transform,
                 onNewStory: () => { mainMenu = null; HideOverlay(); GM.StartNewGame(difficulty); },
-                onContinue: inProgress ? () => { mainMenu = null; GM.SetPause(false); MarkDirty(); } : (System.Action)null,
-                onOptions: () => OptionsPanel.Show(canvas.transform, MarkDirty));
+                onContinue: onContinue,
+                onOptions: () => OptionsPanel.Show(canvas.transform, MarkDirty),
+                continueDetail: detail);
         }
 
         private void BuildTabBar()
@@ -1119,7 +1199,7 @@ namespace CoasterInc.UI
             workshopContractId = contractId;
             draft = null;
             workshopPage = WorkshopPage.Track;
-            showProduction = false;
+            workshopView = WorkshopView.Design;
             SwitchTab(Tab.Workshop);
         }
 
@@ -1145,11 +1225,17 @@ namespace CoasterInc.UI
             Color tabColor = UIFactory.TabColors[(int)Tab.Workshop];
 
             RectTransform modes = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 8f);
-            SubTab(modes, "Conception", !showProduction, tabColor, () => { showProduction = false; MarkDirty(); });
-            SubTab(modes, $"Production ({cm.Projects.Count})", showProduction, tabColor, () => { showProduction = true; MarkDirty(); });
-            if (showProduction)
+            SubTab(modes, "Conception", workshopView == WorkshopView.Design, tabColor, () => { workshopView = WorkshopView.Design; MarkDirty(); });
+            SubTab(modes, $"Production ({cm.Projects.Count})", workshopView == WorkshopView.Production, tabColor, () => { workshopView = WorkshopView.Production; MarkDirty(); });
+            SubTab(modes, $"Équipe ({cm.TotalStaff})", workshopView == WorkshopView.Team, tabColor, () => { workshopView = WorkshopView.Team; MarkDirty(); });
+            if (workshopView == WorkshopView.Production)
             {
                 BuildProductionView();
+                return;
+            }
+            if (workshopView == WorkshopView.Team)
+            {
+                BuildTeamView();
                 return;
             }
 
@@ -1335,7 +1421,7 @@ namespace CoasterInc.UI
 
         private void OpenProduction(int projectId)
         {
-            showProduction = true;
+            workshopView = WorkshopView.Production;
             productionProjectId = projectId;
             SwitchTab(Tab.Workshop);
         }
@@ -1391,9 +1477,137 @@ namespace CoasterInc.UI
             int projectId = p.id;
             ProductionSummary.Create(right, p, () => Deliver(projectId));
 
+            // Légende des graphiques
+            string Dot(Color c, string label) => $"<color={UIFactory.Hex(c)}><b>|||</b></color> {label}";
             UIFactory.CreateText(content,
-                "Suivez les pointillés avec + / - : aligné = vitesse normale ; trop de salariés = bugs ; " +
-                "pas assez = plus lent et des bugs. Sans salarié, l'axe n'avance pas.", 20f, UIFactory.TextMuted);
+                $"<color=#7A7F91>- - -</color> objectif   {Dot(UIFactory.Success, "aligné")}   {Dot(UIFactory.Warning, "trop de monde (bugs)")}   " +
+                $"{Dot(UIFactory.Danger, "pas assez (lent, bugs)")}   {Dot(UIFactory.Gold, "peaufinage")}\n" +
+                "Touchez un avatar pour retirer ce salarié de l'axe. Objectif atteint : ceux qui restent peaufinent et corrigent les bugs.",
+                19f, UIFactory.TextMuted);
+        }
+
+        // ===================================================================
+        // ATELIER : ÉQUIPE (salariés et recrutement, étape 5)
+        // ===================================================================
+
+        private const float STAFF_CARD_HEIGHT = 212f;
+        private int confirmFireId = -1;         // licenciement à confirmer (deuxième appui)
+
+        private void BuildTeamView()
+        {
+            StaffManager sm = GameManager.Staff;
+            Color tabColor = UIFactory.TabColors[(int)Tab.Workshop];
+
+            RectTransform tabs = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 8f);
+            SubTab(tabs, $"Mes salariés ({sm.TotalStaff}/{GameConstants.MAX_STAFF})", !showCandidates, UIFactory.Accent,
+                   () => { showCandidates = false; confirmFireId = -1; MarkDirty(); });
+            SubTab(tabs, $"Recrutement ({sm.Candidates.Count})", showCandidates, UIFactory.Accent,
+                   () => { showCandidates = true; confirmFireId = -1; MarkDirty(); });
+
+            if (showCandidates)
+            {
+                UIFactory.CreateText(content,
+                    $"Nouveaux candidats dans {sm.MonthsUntilRefresh} mois · une meilleure réputation attire plus de talents. " +
+                    "Frais d'embauche : un mois de salaire.", 20f, UIFactory.TextMuted);
+                if (sm.Candidates.Count == 0) { Muted("Aucun candidat pour le moment."); return; }
+                StaffGrid(sm.Candidates, candidate: true);
+            }
+            else
+            {
+                UIFactory.CreateText(content,
+                    $"Masse salariale : <b>{UIFactory.Money(sm.MonthlyPayroll)}</b> par mois · " +
+                    "chaque mois passé sur un axe fait progresser le salarié sur cet axe.", 20f, UIFactory.TextMuted);
+                StaffGrid(sm.Staff, candidate: false);
+            }
+        }
+
+        /// <summary>Cartes de salariés sur deux colonnes (tient à l'écran jusqu'à MAX_STAFF personnes)</summary>
+        private void StaffGrid(IReadOnlyList<StaffMember> people, bool candidate)
+        {
+            for (int i = 0; i < people.Count; i += 2)
+            {
+                RectTransform row = UIFactory.CreateRow(content, STAFF_CARD_HEIGHT, 12f);
+                StaffCard(row, people[i], candidate);
+                if (i + 1 < people.Count) StaffCard(row, people[i + 1], candidate);
+                else UIFactory.CreateRect(row, "Vide");
+            }
+        }
+
+        private void StaffCard(Transform parent, StaffMember m, bool candidate)
+        {
+            StaffManager sm = GameManager.Staff;
+            RectTransform card = UIFactory.CreateCard(parent);
+            var v = card.GetComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(16, 16, 12, 12);
+            v.spacing = 4f;
+
+            // En-tête : avatar + nom + profil
+            RectTransform head = UIFactory.CreateRow(card, 64f, 12f);
+            head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            StaffWidgets.Avatar(head, m, 60f);
+            RectTransform names = UIFactory.CreateRect(head, "Nom");
+            UIFactory.AddVertical(names.gameObject, 0f, new RectOffset(), fitHeight: false);
+            names.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            UIFactory.SetWidth(names, 100f, 1f);
+            TextMeshProUGUI n = UIFactory.CreateText(names, m.name, 24f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft, true);
+            n.textWrappingMode = TextWrappingModes.NoWrap;
+            n.overflowMode = TextOverflowModes.Ellipsis;
+            TextMeshProUGUI pr = UIFactory.CreateText(names, StaffWidgets.ProfileName(m), 18f,
+                                                      m.isFounder ? UIFactory.Warning : UIFactory.TextMuted, TextAlignmentOptions.MidlineLeft);
+            pr.textWrappingMode = TextWrappingModes.NoWrap;
+
+            StaffWidgets.SkillBars(card, m);
+
+            // Pied : affectation / salaire + bouton
+            RectTransform foot = UIFactory.CreateRow(card, 48f, 8f);
+            foot.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            string info;
+            if (candidate) info = $"{UIFactory.Money(m.salary)}/mois";
+            else if (m.IsFree) info = $"<color={UIFactory.Hex(UIFactory.Warning)}>Libre</color>" + (m.isFounder ? "" : $" · {UIFactory.Money(m.salary)}/mois");
+            else
+            {
+                CoasterProject p = GameManager.Coasters.GetProject(m.projectId);
+                string axis = ProductionModel.AxisName(ProductionModel.Axes[Mathf.Clamp(m.axis, 0, ProductionModel.AXIS_COUNT - 1)]);
+                info = $"<color={UIFactory.Hex(UIFactory.Success)}>{axis}</color>" + (m.isFounder || p == null ? "" : $" · {UIFactory.Money(m.salary)}");
+            }
+            TextMeshProUGUI t = UIFactory.CreateText(foot, info, 19f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.overflowMode = TextOverflowModes.Ellipsis;
+            UIFactory.SetWidth(t.rectTransform, 80f, 1f);
+
+            int id = m.id;
+            if (candidate)
+            {
+                float fee = StaffManager.HireFee(m);
+                bool can = !sm.IsFull && GameManager.Finance.CurrentMoney >= fee;
+                Button b = UIFactory.CreateButton(foot, "Embaucher", () =>
+                {
+                    if (GameManager.Staff.Hire(id, out string reason))
+                    {
+                        AudioManager.Play(Sfx.Success);
+                        Toast($"Bienvenue à {m.name} !", UIFactory.Success);
+                        Log($"<color={UIFactory.Hex(UIFactory.Success)}>Embauche : {m.name} ({StaffWidgets.ProfileName(m)}, {UIFactory.Money(m.salary)}/mois)</color>");
+                    }
+                    else Toast(reason, UIFactory.Danger);
+                    MarkDirty();
+                }, UIFactory.Success, 48f, can, 20f);
+                UIFactory.SetWidth((RectTransform)b.transform, 150f);
+            }
+            else if (!m.isFounder)
+            {
+                bool confirm = confirmFireId == id;
+                string label = confirm ? $"Confirmer (-{UIFactory.Money(StaffManager.Severance(m))})" : "Licencier";
+                Button b = UIFactory.CreateButton(foot, label, () =>
+                {
+                    if (confirmFireId != id) { confirmFireId = id; MarkDirty(); return; }
+                    confirmFireId = -1;
+                    if (GameManager.Staff.Fire(id, out string reason))
+                        Log($"{m.name} quitte l'entreprise (indemnité {UIFactory.Money(StaffManager.Severance(m))}).");
+                    else Toast(reason, UIFactory.Danger);
+                    MarkDirty();
+                }, confirm ? UIFactory.Danger : UIFactory.SurfaceAlt, 48f, fontSize: 20f);
+                UIFactory.SetWidth((RectTransform)b.transform, confirm ? 220f : 130f);
+            }
         }
 
         /// <summary>Page Bilan : détail chiffré du plan et alertes</summary>
@@ -1918,6 +2132,12 @@ namespace CoasterInc.UI
             UIFactory.CreateSpacer(content, 10f);
             RectTransform menuRow = UIFactory.CreateRow(content, SMALL_BUTTON_HEIGHT, 10f);
             UIFactory.CreateButton(menuRow, "Accueil", ShowMainMenu, UIFactory.Ink, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
+            UIFactory.CreateButton(menuRow, "Sauvegarder", () =>
+            {
+                bool ok = GM.SaveGame(SaveManager.MANUAL);
+                Toast(ok ? "Partie sauvegardée." : "Sauvegarde impossible.", ok ? UIFactory.Success : UIFactory.Danger);
+                if (ok) AudioManager.Play(Sfx.Success);
+            }, UIFactory.Success, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
             UIFactory.CreateButton(menuRow, "Options", () => OptionsPanel.Show(canvas.transform, MarkDirty), UIFactory.Primary, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
             UIFactory.CreateButton(menuRow, "Présentation", OpenIntro, UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
             UIFactory.CreateButton(menuRow, "Recommencer", () => GM.StartNewGame(difficulty), UIFactory.Danger, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);

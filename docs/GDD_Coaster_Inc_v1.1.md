@@ -9,7 +9,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.5 - Production à trois axes (courbes de charge et lignes directrices), plan de l'attraction par paliers |
+| **Version** | 1.6 - Peaufinage après objectif, série parfaite, salariés et recrutement, sauvegarde |
 | **Date** | 08/12/2026 |
 | **Plateforme** | Mobile (Android/iOS) puis PC |
 | **Moteur** | Unity (C#) |
@@ -27,6 +27,8 @@
 | 1.2 | 07/12/2026 | § 2.0 : concepteur et exploitant cumulables, passage automatique en exploitant, achat d'attraction possible dès le début ; concurrents réels (base historique) |
 | 1.3 | 08/12/2026 | § 2.1.3 : contrats à honoraires (pas de budget), pénalités de retard par palier ; § 3.1 : temps en lecture / pause (5 s par mois, x2) ; § 5.1 et 5.2.2 : pas de défilement, Atelier en sous-onglets ; § 5.2.1 : capitalisation détaillée |
 | 1.4 | 08/12/2026 | § 2.1.1 : livraison décidée par le joueur, mois de finitions (défauts corrigés, quelques points) ; § 3.1 : boutons x1, x2, x3 |
+| 1.5 | 08/12/2026 | § 2.1.1 : production à trois axes, courbes de charge, plan par paliers |
+| 1.6 | 10/12/2026 | § 2.1.1 : peaufinage après l'objectif d'un axe, série parfaite, qualité en étoiles ; salariés (recrutement, salaires, progression) ; § 4 : sauvegarde automatique et manuelle |
 
 ---
 
@@ -140,6 +142,17 @@ Chaque montagne russe est définie par deux familles de paramètres :
 - **La livraison est décidée par le joueur** (bouton « Livrer ») quand les trois axes sont terminés. En attendant, c'est la phase de **finitions** : les salariés restés sur le projet corrigent les bugs et peaufinent un peu (gain de qualité décroissant). Attendre a un prix : au-delà de l'échéance, les pénalités de retard du § 2.1.3 s'appliquent.
 - Au début, le **fondateur est le seul salarié** (profil moyen : compétence 1 sur chaque axe). Il travaille sur un axe à la fois et passe de l'un à l'autre selon les pointillés ; sur un projet simple, les pics de besoin se suivent (ingénierie, puis décors, puis sécurité). Les recrues (étape 5) auront des compétences différentes selon l'axe ; la charge d'un axe = somme des compétences de ses salariés.
 - Un axe sans personne alors que la ligne demande plus que la tolérance est **bloqué** (ni progrès ni bug) ; quand la ligne est basse, il avance seul.
+- **Peaufinage (D52)** : dès qu'un axe a atteint son objectif (sa durée théorique), les salariés laissés dessus **corrigent les bugs** et **améliorent encore un tout petit peu** la qualité : jusqu'à +3 % par axe, de plus en plus lentement à l'approche du maximum (rendements décroissants). Le joueur choisit : peaufiner un axe terminé ou renforcer les axes en retard.
+- **Série parfaite** : tant que tous les axes en cours sont dans la tolérance, sans bug, une série se prolonge (affichée en mois) ; la meilleure série donne un bonus de qualité (0,5 % par mois, 2 % au plus). Un bug ou un écart la remet à zéro.
+- La qualité estimée s'affiche en **étoiles** (sur 5, par demi-étoile) ; « Objectif atteint ! » s'affiche en doré sur l'axe ; chaque bug fait sursauter la carte de l'axe.
+
+#### SALARIÉS ET RECRUTEMENT (D53)
+
+- Le fondateur (profil moyen, sans salaire propre : compris dans les frais de bureau) ne peut pas être licencié.
+- Tous les **3 mois**, de nouveaux **candidats** (3, jusqu'à 5 avec la réputation) : spécialistes d'un axe (1,0 à 1,6 sur leur axe, 0,4 à 0,9 ailleurs) ou polyvalents ; la réputation améliore aussi leur niveau.
+- **Salaire** mensuel = 900 € x (compétence moyenne)^1,6, corrigé de l'inflation ; **frais d'embauche** = 1 mois de salaire ; **indemnité de licenciement** = 2 mois. Bureau limité à **8 personnes**.
+- **Progression** : chaque mois passé sur un axe fait gagner de la compétence sur cet axe (+0,03 par mois au départ, de moins en moins jusqu'au plafond de 2).
+- Atelier > **Équipe** : sous-onglets Mes salariés / Recrutement, cartes avec avatar, profil, trois barres de compétence et salaire ; en Production, les avatars des salariés apparaissent sur chaque axe (toucher un avatar le retire).
 
 ### 2.1.2 Arbre de Compétences & Recherche
 
@@ -287,6 +300,12 @@ Le joueur peut tenter de changer le cours de l'histoire :
 ---
 
 # 4. SYSTÈMES TECHNIQUES & DONNÉES
+
+## 4.0 Sauvegarde (D54)
+
+- Sauvegarde **automatique** tous les 3 mois de jeu, en revenant à l'accueil, en quittant et quand l'application mobile passe en arrière-plan ; sauvegarde **manuelle** (Journal > Mon entreprise > Sauvegarder).
+- « Continuer l'histoire » (accueil) reprend la sauvegarde la plus récente, en pause. Une faillite efface la sauvegarde automatique.
+- Format : un fichier JSON par emplacement dans le dossier de données de l'application (écriture via un fichier temporaire).
 
 ## 4.1 Architecture Technique
 

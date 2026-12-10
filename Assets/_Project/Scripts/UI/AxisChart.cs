@@ -37,7 +37,12 @@ namespace CoasterInc.UI
 
         private CurveGraphic graphic;
         private RectTransform plot;
-        private TextMeshProUGUI status, staffLabel;
+        private TextMeshProUGUI status;
+        private RectTransform avatarRow;        // avatars des salariés de l'axe (toucher = retirer)
+        private string avatarKey = "";
+        private RectTransform card;
+        private bool wasDone, drawnOnce;
+        private static readonly Color GoldGlow = new Color(1f, 0.72f, 0.01f, 0.18f);
         private Button minus, plus;
         private readonly List<TextMeshProUGUI> monthLabels = new List<TextMeshProUGUI>();
         private readonly List<TextMeshProUGUI> staffTicks = new List<TextMeshProUGUI>();
@@ -80,6 +85,7 @@ namespace CoasterInc.UI
             AxisChart c = card.gameObject.AddComponent<AxisChart>();
             c.axis = axis;
             c.color = AxisColor(axis);
+            c.card = card;
 
             // En-tête : nom + état à gauche, effectif et boutons à droite
             float headerHeight = interactive ? 60f : 34f;
@@ -97,9 +103,13 @@ namespace CoasterInc.UI
 
             if (interactive)
             {
-                c.staffLabel = UIFactory.CreateText(header, "", 22f, UIFactory.TextMain, TextAlignmentOptions.MidlineRight, true);
-                c.staffLabel.textWrappingMode = TextWrappingModes.NoWrap;
-                UIFactory.SetWidth(c.staffLabel.rectTransform, 96f);
+                c.avatarRow = UIFactory.CreateRect(header, "Avatars");
+                var h = c.avatarRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+                h.spacing = -8f;                                        // avatars qui se chevauchent
+                h.childAlignment = TextAnchor.MiddleRight;
+                h.childControlWidth = h.childControlHeight = true;
+                h.childForceExpandWidth = h.childForceExpandHeight = false;
+                UIFactory.SetWidth(c.avatarRow, 130f);
                 c.minus = UIFactory.CreateButton(header, "-", () => c.ChangeStaff(-1), UIFactory.SurfaceAlt, 60f, fontSize: 30f);
                 UIFactory.SetWidth((RectTransform)c.minus.transform, 60f);
                 c.plus = UIFactory.CreateButton(header, "+", () => c.ChangeStaff(1), c.color, 60f, fontSize: 30f);
@@ -184,15 +194,109 @@ namespace CoasterInc.UI
             Vector2 head = P(new Vector2(s.progress, s.force), start, window, yMax, size);
             graphic.Disc(head, 7f, Color.white);
             graphic.Disc(head, 4.5f, color);
+            // Objectif atteint : bande dorée + jauge de peaufinage
+            if (done)
+            {
+                graphic.Rect(new Rect(LEFT_PAD, BOTTOM_PAD, size.x - LEFT_PAD, size.y - BOTTOM_PAD - TOP_PAD), GoldGlow);
+                float k = s.polish / GameConstants.AXIS_POLISH_MAX;
+                float w = (size.x - LEFT_PAD - 12f) * k;
+                graphic.Rect(new Rect(LEFT_PAD + 6f, size.y - TOP_PAD - 10f, size.x - LEFT_PAD - 12f, 6f), new Color(1f, 1f, 1f, 0.15f));
+                if (w > 0.5f) graphic.Rect(new Rect(LEFT_PAD + 6f, size.y - TOP_PAD - 10f, w, 6f), UIFactory.Gold);
+            }
             graphic.Commit();
 
             // Textes et boutons
             float targetNow = ProductionModel.Target(s.guideline, project.pointsPerMonth, s.progress);
-            staffLabel.text = $"{s.StaffCount} <size=16>pers.</size>";
-            status.text = done ? "<color=#2A9D8F>Terminé</color>" : StatusText(s.force, targetNow);
+            status.text = done ? DoneText(s) : StatusText(s.force, targetNow);
             minus.interactable = s.StaffCount > 0;
             plus.interactable = GameManager.Coasters.FreeStaff > 0;
+            RefreshAvatars(s);
             UpdateLabels(size, start, window, yMax);
+
+            // Célébration quand l'objectif de l'axe est atteint sous les yeux du joueur
+            if (drawnOnce && done && !wasDone) Celebrate("Objectif atteint !", UIFactory.Gold, Sfx.Success);
+            wasDone = done;
+            drawnOnce = true;
+        }
+
+        /// <summary>Axe terminé : peaufinage en cours (ou invitation à le faire)</summary>
+        private static string DoneText(AxisState s)
+        {
+            string gain = $"+{s.polish * 100f:0.0} %";
+            if (s.polish >= GameConstants.AXIS_POLISH_MAX * 0.98f) return $"<color=#E09F00><b>Peaufiné au maximum</b></color> · {gain}";
+            if (s.force > 0f) return $"<color=#E09F00><b>Peaufinage</b></color> {gain} · bugs corrigés";
+            return s.polish > 0f ? $"<color=#2A9D8F>Objectif atteint</color> · peaufinage {gain}"
+                                 : "<color=#2A9D8F>Objectif atteint</color> · + pour peaufiner";
+        }
+
+        /// <summary>Avatars des salariés de l'axe ; toucher un avatar le retire de l'axe</summary>
+        private void RefreshAvatars(AxisState s)
+        {
+            if (avatarRow == null) return;
+            string key = string.Join(",", s.staffIds);
+            if (key == avatarKey) return;
+            avatarKey = key;
+            for (int i = avatarRow.childCount - 1; i >= 0; i--) Destroy(avatarRow.GetChild(i).gameObject);
+
+            CoasterManager cm = GameManager.Coasters;
+            const int SHOWN = 3;
+            for (int i = 0; i < s.staffIds.Count && i < SHOWN; i++)
+            {
+                StaffMember m = cm.GetStaff(s.staffIds[i]);
+                if (m == null) continue;
+                StaffWidgets.Avatar(avatarRow, m, 46f, () =>
+                {
+                    GameManager.Coasters.Unassign(m);
+                    AudioManager.Play(Sfx.Pop);
+                });
+            }
+            if (s.staffIds.Count > SHOWN)
+            {
+                TextMeshProUGUI more = UIFactory.CreateText(avatarRow, $"+{s.staffIds.Count - SHOWN}", 20f, UIFactory.TextMain, TextAlignmentOptions.Center, true);
+                more.textWrappingMode = TextWrappingModes.NoWrap;
+                UIFactory.SetWidth(more.rectTransform, 40f);
+            }
+            if (s.staffIds.Count == 0)
+            {
+                TextMeshProUGUI none = UIFactory.CreateText(avatarRow, "personne", 18f, UIFactory.TextMuted, TextAlignmentOptions.MidlineRight);
+                none.textWrappingMode = TextWrappingModes.NoWrap;
+                UIFactory.SetWidth(none.rectTransform, 110f);
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Effets (bug, objectif atteint)
+        // ------------------------------------------------------------------
+
+        private void OnEnable()
+        {
+            if (GameManager.Coasters != null) GameManager.Coasters.OnBug += HandleBug;
+        }
+
+        private void OnDisable()
+        {
+            if (GameManager.Coasters != null) GameManager.Coasters.OnBug -= HandleBug;
+        }
+
+        private void HandleBug(CoasterProject p, int axisIndex, bool added)
+        {
+            if (project == null || p != project || axisIndex != (int)axis || !added) return;
+            Celebrate("Bug !", UIFactory.Danger, Sfx.Fail);
+        }
+
+        /// <summary>Texte flottant au-dessus du tracé + petit rebond de la carte</summary>
+        private void Celebrate(string message, Color c, Sfx sound)
+        {
+            if (plot == null) return;
+            UIEffects.Pulse(card, 0.04f);
+            AudioManager.Play(sound);
+            TextMeshProUGUI t = UIFactory.CreateText(plot, message, 30f, c, TextAlignmentOptions.Center, true);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.outlineWidth = 0.2f;
+            t.outlineColor = new Color32(0, 0, 0, 200);
+            t.rectTransform.anchorMin = t.rectTransform.anchorMax = new Vector2(0.55f, 0.45f);
+            t.rectTransform.sizeDelta = new Vector2(320f, 40f);
+            UIEffects.FloatUp(t.rectTransform, 70f, 1.3f);
         }
 
         /// <summary>État de l'axe : charge fournie comparée à la charge requise (en salariés moyens)</summary>

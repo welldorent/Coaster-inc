@@ -431,9 +431,66 @@ namespace CoasterInc
         /// <summary>Finitions (projet terminé, pas encore livré) : bugs corrigés par mois et par salarié resté sur le projet</summary>
         public const float BUGS_FIXED_PER_STAFF_MONTH = 0.8f;
 
-        /// <summary>Finitions : gain de qualité le premier mois, puis x FINISHING_POLISH_DECAY chaque mois</summary>
-        public const float FINISHING_POLISH_RATE = 0.02f;
-        public const float FINISHING_POLISH_DECAY = 0.6f;
+        /// <summary>
+        /// Peaufinage (D52) : un axe dont l'objectif est atteint peut encore être amélioré un tout petit peu
+        /// en y laissant des salariés. Gain de qualité par mois et par unité de charge, qui ralentit à l'approche
+        /// du maximum (rendements décroissants) : environ +1,5 % le premier mois avec un salarié moyen.
+        /// </summary>
+        public const float AXIS_POLISH_RATE = 0.025f;
+
+        /// <summary>Gain de qualité maximal du peaufinage, par axe (3 axes : +9 % au plus)</summary>
+        public const float AXIS_POLISH_MAX = 0.03f;
+
+        /// <summary>Série parfaite : durée (mois) à partir de laquelle elle est mise en avant à l'écran</summary>
+        public const float PERFECT_STREAK_SHOW = 0.25f;
+
+        /// <summary>Bonus de qualité de la meilleure série parfaite : par mois de série, plafonné</summary>
+        public const float STREAK_QUALITY_PER_MONTH = 0.005f;
+        public const float STREAK_QUALITY_MAX = 0.02f;
+
+        // ===================================================================
+        // SALARIÉS ET RECRUTEMENT (étape 5, D53)
+        // ===================================================================
+
+        /// <summary>Effectif maximal du bureau d'études (fondateur compris)</summary>
+        public const int MAX_STAFF = 8;
+
+        /// <summary>Salaire mensuel d'un salarié de compétence moyenne 1 (€ de 1950), puis x compétence moyenne ^ STAFF_SALARY_EXPONENT</summary>
+        public const float STAFF_SALARY_BASE = 900f;
+        public const float STAFF_SALARY_EXPONENT = 1.6f;
+
+        /// <summary>Frais d'embauche (mois de salaire) et indemnité de licenciement (mois de salaire)</summary>
+        public const float HIRE_FEE_MONTHS = 1f;
+        public const float SEVERANCE_MONTHS = 2f;
+
+        /// <summary>Candidats proposés à chaque renouvellement (tous les CANDIDATES_REFRESH_MONTHS mois), + 1 tous les 2 niveaux de réputation</summary>
+        public const int CANDIDATES_BASE = 3;
+        public const int CANDIDATES_MAX = 5;
+        public const int CANDIDATES_REFRESH_MONTHS = 3;
+
+        /// <summary>Compétences d'un candidat : spécialité et autres axes (avant bonus de réputation)</summary>
+        public const float CANDIDATE_SPECIALTY_MIN = 0.9f;
+        public const float CANDIDATE_SPECIALTY_MAX = 1.6f;
+        public const float CANDIDATE_OTHER_MIN = 0.4f;
+        public const float CANDIDATE_OTHER_MAX = 0.9f;
+
+        /// <summary>Progression : gain de compétence par mois passé sur un axe, qui ralentit jusqu'à STAFF_SKILL_MAX</summary>
+        public const float STAFF_XP_PER_MONTH = 0.03f;
+        public const float STAFF_SKILL_MAX = 2f;
+
+        // ===================================================================
+        // SAUVEGARDE (étape 4, D54)
+        // ===================================================================
+
+        /// <summary>Sauvegarde automatique tous les N mois de jeu (et en quittant, en revenant à l'accueil)</summary>
+        public const int AUTOSAVE_EVERY_MONTHS = 3;
+
+        /// <summary>Version du format de sauvegarde (à incrémenter si le format change)</summary>
+        public const int SAVE_VERSION = 1;
+
+        // ===================================================================
+        // PRODUCTION (suite) : QUALITÉ ET PHASES
+        // ===================================================================
 
         /// <summary>Qualité finale = qualité du plan x (ALIGNMENT_QUALITY_FLOOR + (1 - plancher) x alignement) + finitions - bugs</summary>
         public const float ALIGNMENT_QUALITY_FLOOR = 0.6f;

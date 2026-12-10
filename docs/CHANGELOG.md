@@ -5,6 +5,18 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.6] - 2026-12-10
+
+Demandes d'Arnaud du 08/12 : améliorer encore un peu un projet après l'objectif, Atelier plus ludique ; étapes 4 (sauvegarde) et 5 (salariés) de la feuille de route.
+
+### Ajouté
+- **Section 2.1.1** : peaufinage après l'objectif de chaque axe (jusqu'à +3 % par axe, rendements décroissants, bugs corrigés) ; série parfaite (bonus de qualité jusqu'à 2 %) ; qualité estimée en étoiles
+- **Section 2.1.1 (Salariés et recrutement)** : candidats tous les 3 mois, spécialistes ou polyvalents, salaires, frais d'embauche, indemnité de licenciement, progression par axe, 8 personnes au plus
+- **Section 4.0 (Sauvegarde)** : automatique (3 mois, accueil, sortie, arrière-plan) et manuelle ; « Continuer l'histoire »
+
+### Modifié
+- Les finitions ne donnent plus de points fixes décroissants : le gain vient du peaufinage axe par axe
+
 ## [1.5] - 2026-12-08
 
 Demande d'Arnaud : remplacer les bulles de points (trop proches de Game Dev Tycoon) par un système de courbes.

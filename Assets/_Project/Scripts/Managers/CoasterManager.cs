@@ -57,23 +57,13 @@ namespace CoasterInc.Systems
         public IReadOnlyList<BuiltCoaster> BuiltCoasters => builtCoasters;
         public bool CanStartNewProject => projects.Count < GameConstants.MAX_CONCURRENT_PROJECTS;
 
-        [Header("=== SALARIÉS ===")]
-        [SerializeField] private List<StaffMember> staff = new List<StaffMember>();
-        [SerializeField] private int nextStaffId = 1;
-
-        /// <summary>Salariés du bureau d'études (le fondateur seul au départ ; embauche à l'étape 5)</summary>
-        public IReadOnlyList<StaffMember> Staff => staff;
-        public int TotalStaff => staff.Count;
-
-        public int FreeStaff
-        {
-            get
-            {
-                int n = 0;
-                foreach (StaffMember m in staff) if (m.IsFree) n++;
-                return n;
-            }
-        }
+        /// <summary>Salariés du bureau d'études (gérés par StaffManager : embauche, salaires, progression)</summary>
+        private static List<StaffMember> NoStaff = new List<StaffMember>();
+        private static IReadOnlyList<StaffMember> AllStaff =>
+            StaffManager.Instance != null ? StaffManager.Instance.Staff : NoStaff;
+        public int TotalStaff => StaffManager.Instance != null ? StaffManager.Instance.TotalStaff : 0;
+        public int FreeStaff => StaffManager.Instance != null ? StaffManager.Instance.FreeStaff : 0;
+        public StaffMember GetStaff(int id) => StaffManager.Instance != null ? StaffManager.Instance.GetStaff(id) : null;
 
         // ===================================================================
         // ÉVÉNEMENTS
@@ -90,6 +80,9 @@ namespace CoasterInc.Systems
 
         /// <summary>Un bug vient d'apparaître (true) ou d'être corrigé (false) sur un axe (-1 = finitions)</summary>
         public event Action<CoasterProject, int, bool> OnBug;
+
+        /// <summary>Un axe vient d'atteindre son objectif (le peaufinage devient possible)</summary>
+        public event Action<CoasterProject, int> OnAxisCompleted;
 
         // ===================================================================
         // LIFECYCLE UNITY
@@ -110,12 +103,6 @@ namespace CoasterInc.Systems
             projects.Clear();
             builtCoasters.Clear();
             nextProjectId = 1;
-
-            // Le fondateur, seul salarié au départ, au profil moyen sur les trois axes
-            staff.Clear();
-            nextStaffId = 1;
-            float s = GameConstants.FOUNDER_SKILL;
-            staff.Add(new StaffMember { id = nextStaffId++, name = "Fondateur", skills = new[] { s, s, s } });
 
             // Un contrat perdu (plus d'un an de retard, abandon) arrête le projet associé
             if (ContractSystem.Instance != null)
@@ -255,7 +242,7 @@ namespace CoasterInc.Systems
 
         /// <summary>
         /// Affecte à un axe le salarié libre le plus compétent sur cet axe (bouton +).
-        /// Pendant les finitions, les salariés restés sur le projet corrigent les bugs.
+        /// Sur un axe dont l'objectif est atteint, il peaufine (petit gain de qualité) et corrige les bugs.
         /// </summary>
         public bool AddStaff(int projectId, ProductionAxis axis)
         {
@@ -263,15 +250,31 @@ namespace CoasterInc.Systems
             if (p == null) return false;
             int a = (int)axis;
             StaffMember best = null;
-            foreach (StaffMember m in staff)
+            foreach (StaffMember m in AllStaff)
                 if (m.IsFree && (best == null || m.skills[a] > best.skills[a])) best = m;
             if (best == null) return false;
-
-            best.projectId = p.id;
-            best.axis = a;
-            p.axes[a].staffIds.Add(best.id);
-            UpdateForce(p, a);
+            Assign(p, best, a);
             return true;
+        }
+
+        /// <summary>Affecte un salarié précis à un axe (il quitte son axe précédent s'il en avait un)</summary>
+        public bool AssignStaff(int projectId, int staffId, ProductionAxis axis)
+        {
+            CoasterProject p = GetProject(projectId);
+            StaffMember m = GetStaff(staffId);
+            if (p == null || m == null) return false;
+            if (m.projectId == p.id && m.axis == (int)axis) return false;
+            Unassign(m);
+            Assign(p, m, (int)axis);
+            return true;
+        }
+
+        private void Assign(CoasterProject p, StaffMember m, int a)
+        {
+            m.projectId = p.id;
+            m.axis = a;
+            p.axes[a].staffIds.Add(m.id);
+            UpdateForce(p, a);
         }
 
         /// <summary>Retire d'un axe son salarié le moins compétent sur cet axe (bouton -) : il redevient libre</summary>
@@ -287,15 +290,33 @@ namespace CoasterInc.Systems
                 if (m != null && (worst == null || m.skills[a] < worst.skills[a])) worst = m;
             }
             if (worst == null) return false;
-
-            p.axes[a].staffIds.Remove(worst.id);
-            worst.projectId = -1;
-            worst.axis = -1;
-            UpdateForce(p, a);
+            Unassign(worst);
             return true;
         }
 
-        public StaffMember GetStaff(int id) => staff.Find(m => m.id == id);
+        /// <summary>Libère un salarié de son axe (licenciement, changement d'affectation)</summary>
+        public void Unassign(StaffMember m)
+        {
+            if (m == null || m.IsFree) return;
+            CoasterProject p = GetProject(m.projectId);
+            if (p != null && m.axis >= 0 && m.axis < p.axes.Count)
+            {
+                p.axes[m.axis].staffIds.Remove(m.id);
+                int axis = m.axis;
+                m.projectId = -1;
+                m.axis = -1;
+                UpdateForce(p, axis);
+            }
+            m.projectId = -1;
+            m.axis = -1;
+        }
+
+        /// <summary>Recalcule la charge de tous les axes (après une progression des salariés)</summary>
+        public void RefreshForces()
+        {
+            foreach (CoasterProject p in projects)
+                for (int a = 0; a < p.axes.Count; a++) UpdateForce(p, a);
+        }
 
         /// <summary>Charge fournie sur un axe = somme des compétences de ses salariés</summary>
         private void UpdateForce(CoasterProject p, int axis)
@@ -307,6 +328,7 @@ namespace CoasterInc.Systems
                 StaffMember m = GetStaff(id);
                 if (m != null) force += m.skills[axis];
             }
+            if (Mathf.Approximately(force, s.force) && s.trace.Count > 0) return;
             s.force = force;
             AddTracePoint(p, s, force: true);
         }
@@ -314,7 +336,7 @@ namespace CoasterInc.Systems
         /// <summary>Libère tous les salariés d'un projet (livraison, résiliation)</summary>
         private void ReleaseStaff(CoasterProject p)
         {
-            foreach (StaffMember m in staff)
+            foreach (StaffMember m in AllStaff)
                 if (m.projectId == p.id) { m.projectId = -1; m.axis = -1; }
             foreach (AxisState s in p.axes) { s.staffIds.Clear(); s.force = 0f; }
         }
@@ -352,16 +374,21 @@ namespace CoasterInc.Systems
         private void SimulateProduction(CoasterProject p, float dt)
         {
             float bugFactor = 1f - p.bugReduction;
+            bool perfect = true, working = false;
             for (int a = 0; a < p.axes.Count; a++)
             {
                 AxisState s = p.axes[a];
-                if (s.progress >= p.monthsTotal) continue;
+                if (s.IsDone(p.monthsTotal)) { Improve(p, s, dt); continue; }
 
                 // Personne dessus alors qu'il y a du travail : l'axe est bloqué (ni bug ni alignement, seulement du retard)
                 float target = ProductionModel.Target(s.guideline, p.pointsPerMonth, s.progress);
-                if (ProductionModel.IsStalled(s.force, target)) continue;
+                if (ProductionModel.IsStalled(s.force, target)) { perfect = false; continue; }
+                working |= s.force > 0f;
+
                 s.progress = Mathf.Min(p.monthsTotal, s.progress + dt * ProductionModel.Speed(s.force, target));
-                s.alignmentSum += ProductionModel.Accuracy(s.force, target) * dt;
+                float accuracy = ProductionModel.Accuracy(s.force, target);
+                if (accuracy < 1f) perfect = false;
+                s.alignmentSum += accuracy * dt;
                 s.alignmentTime += dt;
 
                 p.bugAccumulator[a] += ProductionModel.BugRate(s.force, target) * bugFactor * dt;
@@ -370,15 +397,28 @@ namespace CoasterInc.Systems
                     p.bugAccumulator[a] -= 1f;
                     p.defects++;
                     s.bugMarks.Add(s.progress);
+                    perfect = false;
+                    p.streak = 0f;
                     OnBug?.Invoke(p, a, true);
                 }
                 AddTracePoint(p, s, force: false);
+                if (s.IsDone(p.monthsTotal)) OnAxisCompleted?.Invoke(p, a);
             }
+            FixBugs(p);
+
+            // Série parfaite : tous les axes en cours dans la tolérance, sans bug
+            if (perfect && working)
+            {
+                p.streak += dt;
+                p.bestStreak = Mathf.Max(p.bestStreak, p.streak);
+            }
+            else if (!perfect) p.streak = 0f;
 
             p.phase = GetPhase(p);
             if (p.AllAxesDone)
             {
                 p.ready = true;
+                p.streak = 0f;
                 p.phase = ProjectPhase.Finishing;
                 OnProjectReady?.Invoke(p);
                 if (GameConstants.DEBUG_MODE)
@@ -386,13 +426,28 @@ namespace CoasterInc.Systems
             }
         }
 
-        /// <summary>Finitions : les salariés restés sur le projet corrigent les bugs ; petit gain de qualité décroissant</summary>
+        /// <summary>Finitions : tous les axes sont terminés ; les salariés restés dessus peaufinent et corrigent les bugs</summary>
         private void SimulateFinishing(CoasterProject p, float dt)
         {
             p.finishingTime += dt;
-            p.polish += GameConstants.FINISHING_POLISH_RATE * Mathf.Pow(GameConstants.FINISHING_POLISH_DECAY, p.finishingTime) * dt;
+            foreach (AxisState s in p.axes) Improve(p, s, dt);
+            FixBugs(p);
+        }
 
-            p.fixAccumulator += p.TotalForce * GameConstants.BUGS_FIXED_PER_STAFF_MONTH * dt;
+        /// <summary>
+        /// Peaufinage d'un axe dont l'objectif est atteint (D52) : les salariés restés dessus corrigent les bugs
+        /// et ajoutent un petit gain de qualité, de plus en plus faible à l'approche du maximum.
+        /// </summary>
+        private static void Improve(CoasterProject p, AxisState s, float dt)
+        {
+            if (s.force <= 0f) return;
+            if (p.defects > 0) p.fixAccumulator += s.force * GameConstants.BUGS_FIXED_PER_STAFF_MONTH * dt;
+            float room = 1f - s.polish / GameConstants.AXIS_POLISH_MAX;
+            s.polish = Mathf.Min(GameConstants.AXIS_POLISH_MAX, s.polish + GameConstants.AXIS_POLISH_RATE * s.force * room * dt);
+        }
+
+        private void FixBugs(CoasterProject p)
+        {
             while (p.fixAccumulator >= 1f && p.defects > 0)
             {
                 p.fixAccumulator -= 1f;
@@ -455,6 +510,10 @@ namespace CoasterInc.Systems
                        : "Le planning a souvent été mal suivi : sous-effectif ou sur-effectif se ressentent.";
             if (p.defects > 0)
                 p.feedback += $" {p.defects} bug(s) non corrigé(s) à l'ouverture.";
+            if (p.Polish >= 0.01f)
+                p.feedback += $" Peaufinage : +{p.Polish * 100f:F1} % de qualité.";
+            if (p.bestStreak >= GameConstants.PERFECT_STREAK_SHOW)
+                p.feedback += $" Meilleure série parfaite : {p.bestStreak:0.0} mois.";
 
             builtCoasters.Add(new BuiltCoaster
             {
@@ -468,7 +527,9 @@ namespace CoasterInc.Systems
                 contractId = p.contractId,
                 difficulty = p.difficulty,
                 alignment = alignment,
-                defects = p.defects
+                defects = p.defects,
+                polish = p.Polish,
+                bestStreak = p.bestStreak
             });
 
             // Une attraction innovante fait parler d'elle
@@ -530,9 +591,7 @@ namespace CoasterInc.Systems
         {
             projects = new List<CoasterProject>(projects),
             builtCoasters = new List<BuiltCoaster>(builtCoasters),
-            nextProjectId = nextProjectId,
-            staff = new List<StaffMember>(staff),
-            nextStaffId = nextStaffId
+            nextProjectId = nextProjectId
         };
 
         public void LoadFromSaveData(CoasterSaveData data)
@@ -540,8 +599,6 @@ namespace CoasterInc.Systems
             projects = new List<CoasterProject>(data.projects);
             builtCoasters = new List<BuiltCoaster>(data.builtCoasters);
             nextProjectId = data.nextProjectId;
-            staff = new List<StaffMember>(data.staff);
-            nextStaffId = data.nextStaffId;
         }
     }
 
@@ -578,7 +635,8 @@ namespace CoasterInc.Systems
         public float fixAccumulator;
         public bool ready;                  // les trois axes ont fini
         public float finishingTime;         // mois de finitions écoulés
-        public float polish;                // gain de qualité des finitions
+        public float streak;                // série parfaite en cours (mois)
+        public float bestStreak;            // meilleure série parfaite (mois)
 
         [Header("Résultat")]
         public float finalQuality;          // qualité réelle à la livraison
@@ -642,16 +700,33 @@ namespace CoasterInc.Systems
             }
         }
 
-        /// <summary>Qualité si le coaster était livré maintenant : plan x alignement + finitions - bugs restants</summary>
+        /// <summary>Gain de qualité du peaufinage (somme des trois axes)</summary>
+        public float Polish
+        {
+            get
+            {
+                float sum = 0f;
+                foreach (AxisState a in axes) sum += a.polish;
+                return sum;
+            }
+        }
+
+        /// <summary>Bonus de qualité de la meilleure série parfaite</summary>
+        public float StreakBonus => Mathf.Min(GameConstants.STREAK_QUALITY_MAX, bestStreak * GameConstants.STREAK_QUALITY_PER_MONTH);
+
+        /// <summary>Qualité si le coaster était livré maintenant : plan x alignement + peaufinage + série - bugs restants</summary>
         public float EstimatedQuality
         {
             get
             {
                 float floor = GameConstants.ALIGNMENT_QUALITY_FLOOR;
-                return Mathf.Clamp01(quality * (floor + (1f - floor) * Alignment) + polish
+                return Mathf.Clamp01(quality * (floor + (1f - floor) * Alignment) + Polish + StreakBonus
                                      - defects * GameConstants.DEFECT_QUALITY_PENALTY);
             }
         }
+
+        /// <summary>Note sur 5 étoiles (demi-étoiles) de la qualité estimée</summary>
+        public float Stars => Mathf.Round(EstimatedQuality * 10f) / 2f;
 
         /// <summary>Note du public sur 10 (à l'inauguration)</summary>
         public float PublicScore => Mathf.Clamp(finalQuality * 10f, 0f, 10f);
@@ -677,6 +752,8 @@ namespace CoasterInc.Systems
         public int difficulty;
         public float alignment;
         public int defects;
+        public float polish;            // gain de qualité du peaufinage
+        public float bestStreak;        // meilleure série parfaite (mois)
     }
 
     /// <summary>Données de sauvegarde du CoasterManager</summary>
@@ -686,7 +763,5 @@ namespace CoasterInc.Systems
         public List<CoasterProject> projects = new List<CoasterProject>();
         public List<BuiltCoaster> builtCoasters = new List<BuiltCoaster>();
         public int nextProjectId = 1;
-        public List<StaffMember> staff = new List<StaffMember>();
-        public int nextStaffId = 1;
     }
 }
