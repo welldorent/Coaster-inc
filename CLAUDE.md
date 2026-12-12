@@ -14,6 +14,13 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
 ## Point de reprise (dernière session : 12 décembre 2026)
+### Prochaines actions, dans l'ordre (décidé avec Arnaud le 12/12)
+1. **Atelier sans défilement** : Production (3 graphiques + plan + tableau des salariés, environ 1 520 px) et Planning débordent. Graphiques plus compacts, tableau des salariés repliable ou en sous-onglet, plan plus petit ; tout doit tenir, y compris dans un Game view paysage. Vérifier via MCP (hauteur de `content` contre `middle`, après une image).
+2. **Licence d'un brevet** auprès d'un concurrent (droit d'usage : prix, durée, refus possible). Règle d'Arnaud : un contrat n'est acceptable que si toutes les technologies et tous les brevets sont recherchés **ou** si la licence est obtenue. Remplacera la redevance automatique (`PatentManager.PayRideRoyalty`).
+3. Équilibrage en jouant (salaires, moral, centres de recherche, coûts et durées des 60 types).
+4. Phase de construction sur site (`buildMonths`), puis étape 6 (vraie UI) et 7 (build Android).
+- Début de session : démarrer le serveur MCP dans Unity (Window > MCP for Unity) ; Claude Code y est connecté (`unityMCP`).
+
 - Session du 12/12, branche **`dev/attractions-recherche-rh`** (créée depuis `dev/etapes-4-5`, poussée, **non fusionnée**) : **60 types d'attractions** à rechercher (D55), contrats 25 % maîtrisés / 75 % existants, durées de conception par type ; **recherche par équipes** (laboratoire interne ou centres externes, D57) ; **RH** (onglet Équipe, moral, formation, augmentation, D56) ; tableau des salariés et glisser-déposer dans l'Atelier. Compile 0/0, testé dans Unity via MCP puis par Arnaud.
 - **Validé par Arnaud le 12/12** et fusionné dans `main` (avec `dev/etapes-4-5`). Bouton « Accepter » grisé pour un contrat non concevable (`CalculationSystem.ContractBlockReason`).
 - **Prochaines tâches** (HANDOFF § 10, points 22-23) : **Atelier sans défilement** (Production et Planning débordent) ; **licence d'un brevet** auprès d'un concurrent (droit d'usage négocié, remplacera la redevance automatique).

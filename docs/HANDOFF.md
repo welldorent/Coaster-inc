@@ -1315,3 +1315,4 @@ Branche `dev/attractions-recherche-rh` (depuis `dev/etapes-4-5`, elle-même pas 
 
 **Dette.** Voir § 10, points 20 à 23. Équilibrage du moral, des centres et des coûts de recherche à faire en jouant. Hauteur de la page Planning à vérifier sur écran réel (graphiques + tableau des salariés).
 
+**Fin de session (12/12).** Pause demandée par Arnaud. Tout est dans `main` (poussé). Prochaines actions dans l'ordre : Atelier sans défilement (§ 10, point 23), licence de brevet (§ 10, point 22), équilibrage, phase de construction (§ 10, point 20). Liste détaillée en tête de `CLAUDE.md`.
