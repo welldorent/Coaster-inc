@@ -106,6 +106,43 @@ namespace CoasterInc.UI
                 Line(center + Dir(i, segments) * radius, center + Dir(i + 1, segments) * radius, width, color);
         }
 
+        /// <summary>
+        /// Étoile à cinq branches (pointe en haut). halfOnly : seulement la moitié gauche (demi-étoile).
+        /// Dessinée en code car le glyphe « étoile » manque à la police LiberationSans.
+        /// </summary>
+        public void Star(Vector2 center, float radius, Color color, bool halfOnly = false)
+        {
+            float inner = radius * 0.45f;
+            for (int k = 0; k < 5; k++)
+            {
+                float a = Mathf.PI * 0.5f + k * Mathf.PI * 2f / 5f;
+                float step = Mathf.PI / 5f;
+                Vector2 outer = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
+                Vector2 left = center + new Vector2(Mathf.Cos(a + step), Mathf.Sin(a + step)) * inner;
+                Vector2 right = center + new Vector2(Mathf.Cos(a - step), Mathf.Sin(a - step)) * inner;
+                if (halfOnly)
+                {
+                    outer.x = Mathf.Min(outer.x, center.x);
+                    left.x = Mathf.Min(left.x, center.x);
+                    right.x = Mathf.Min(right.x, center.x);
+                }
+                Fill(center, right, outer, left, color);
+            }
+        }
+
+        /// <summary>Rangée de cinq étoiles notant value sur 5 (par demi-étoile), de gauche à droite à partir de origin</summary>
+        public void Stars(Vector2 origin, float radius, float value, Color on, Color off)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                Vector2 c = origin + new Vector2(radius + i * radius * 2.2f, 0f);
+                Star(c, radius, off);
+                float v = value - i;
+                if (v >= 0.75f) Star(c, radius, on);
+                else if (v >= 0.25f) Star(c, radius, on, halfOnly: true);
+            }
+        }
+
         private static Vector2 Dir(int i, int n)
         {
             float a = i * Mathf.PI * 2f / n;

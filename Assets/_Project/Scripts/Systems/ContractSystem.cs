@@ -8,7 +8,9 @@ namespace CoasterInc.Systems
 {
     /// <summary>
     /// Système de gestion des contrats.
-    /// Génère, gère et résout les contrats de conception de montagnes russes.
+    /// Génère, gère et résout les contrats de conception d'attractions (tous types, D55).
+    /// Environ CONTRACT_UNLOCKED_SHARE des offres portent sur un type que le joueur maîtrise déjà ; les autres
+    /// sur n'importe quel type existant dont les brevets sont découverts (par le joueur ou la concurrence).
     /// C'est le cœur du gameplay de la Partie 1 du jeu.
     ///
     /// Les exigences d'un contrat suivent le niveau technologique réel de l'époque
@@ -61,8 +63,6 @@ namespace CoasterInc.Systems
         /// <summary>Types de contrats générés pour l'instant</summary>
         private static readonly ContractType[] GENERATED_TYPES = { ContractType.BidContract, ContractType.DirectOrder, ContractType.Partnership };
 
-        /// <summary>Poids d'un type de coaster que le joueur sait déjà construire</summary>
-        private const float UNLOCKED_TYPE_WEIGHT = 2f;
 
         // ===================================================================
         // ÉTAT DES CONTRATS
@@ -181,7 +181,7 @@ namespace CoasterInc.Systems
         /// </summary>
         private Contract GenerateContract(int year, int month, float reputation)
         {
-            CoasterData coaster = PickCoasterType(year);
+            CoasterData coaster = PickRideType(year);
             if (coaster == null) return null;
 
             ContractDifficulty difficulty = GetDifficultyForReputation(reputation);
@@ -208,10 +208,11 @@ namespace CoasterInc.Systems
             {
                 id              = nextContractId++,
                 clientName      = GenerateClientName(type, year),
-                title           = GenerateTitle(coaster.coasterType, type),
+                title           = GenerateTitle(coaster, type),
                 description     = GenerateDescription(difficulty),
                 type            = type,
                 coasterType     = coaster.coasterType,
+                rideTypeId      = coaster.id,
                 difficulty      = difficulty,
                 status          = ContractStatus.Available,
                 fee             = fee,
@@ -246,6 +247,14 @@ namespace CoasterInc.Systems
             if (!CanAcceptMore)
             {
                 Debug.LogWarning($"[ContractSystem] Trop de contrats actifs (max {GameConstants.MAX_ACTIVE_CONTRACTS})");
+                return false;
+            }
+
+            // Pas de contrat que le joueur ne sait pas concevoir (type et technologies maîtrisés)
+            string blocked = CalculationSystem.ContractBlockReason(contract);
+            if (blocked != null)
+            {
+                if (GameConstants.DEBUG_MODE) Debug.Log($"[ContractSystem] Contrat {contractId} refusé : {blocked}");
                 return false;
             }
 
@@ -323,7 +332,8 @@ namespace CoasterInc.Systems
         {
             ContractRequirements req = contract.requirements;
 
-            if (delivery.coasterType != contract.coasterType) return false;
+            if (!string.IsNullOrEmpty(delivery.rideTypeId) ? delivery.rideTypeId != contract.RideTypeId
+                                                           : delivery.coasterType != contract.coasterType) return false;
             if (delivery.maxSpeed    < req.minSpeed)          return false;
             if (delivery.trackLength < req.minTrackLength)    return false;
             if (delivery.inversions  < req.minInversions)     return false;
@@ -357,6 +367,8 @@ namespace CoasterInc.Systems
                                   : late <= GameConstants.CONTRACT_LATE_SHORT_MONTHS ? GameConstants.CONTRACT_LATE_REPUTATION_SHARE : 0f;
             bool isExceptional = late <= 0 && delivery.qualityScore >= GameConstants.QUALITY_EXCEPTIONAL_THRESHOLD;
             GameManager.Reputation?.OnContractCompleted(contract.reputationReward * reputationShare, isExceptional);
+            if (late <= 0 && delivery.qualityScore >= GameConstants.QUALITY_BONUS_THRESHOLD)
+                StaffManager.Instance?.BoostTeamMorale(GameConstants.MORALE_SUCCESS_BONUS);
 
             OnContractCompleted?.Invoke(contract);
 
@@ -428,34 +440,30 @@ namespace CoasterInc.Systems
         }
 
         /// <summary>
-        /// Choisit un type de coaster demandé par les clients : ceux qui existent
-        /// historiquement à cette date, plus ceux que le joueur a inventés en avance.
-        /// Les types que le joueur sait construire sont plus fréquents.
+        /// Type d'attraction demandé par un client (D55) :
+        /// - CONTRACT_UNLOCKED_SHARE des offres : un type que le joueur maîtrise déjà ;
+        /// - les autres : au hasard parmi les types qui existent à cette date (ou que le joueur maîtrise en avance)
+        ///   et dont tous les brevets sont découverts, par le joueur ou par la concurrence.
         /// </summary>
-        private CoasterData PickCoasterType(int year)
+        private CoasterData PickRideType(int year)
         {
-            var candidates = new List<CoasterData>();
-            var weights = new List<float>();
-            var unlocked = CoasterManager.Instance != null ? CoasterManager.Instance.GetUnlockedCoasterTypes() : new List<CoasterData>();
+            TechnologyManager tm = TechnologyManager.Instance;
+            PatentManager pm = PatentManager.Instance;
+            var unlocked = tm != null ? tm.GetUnlockedRides() : new List<CoasterData>();
 
-            foreach (var c in GameDatabase.Coasters)
-            {
-                bool playerCanBuild = unlocked.Contains(c);
-                if (c.yearInvented > year && !playerCanBuild) continue;
-                candidates.Add(c);
-                weights.Add(playerCanBuild ? UNLOCKED_TYPE_WEIGHT : 1f);
-            }
-            if (candidates.Count == 0) return null;
+            if (unlocked.Count > 0 && UnityEngine.Random.value < GameConstants.CONTRACT_UNLOCKED_SHARE)
+                return unlocked[UnityEngine.Random.Range(0, unlocked.Count)];
 
-            float total = 0f;
-            foreach (float w in weights) total += w;
-            float r = UnityEngine.Random.value * total;
-            for (int i = 0; i < candidates.Count; i++)
+            var pool = new List<CoasterData>();
+            foreach (CoasterData c in GameDatabase.Coasters)
             {
-                r -= weights[i];
-                if (r <= 0f) return candidates[i];
+                bool mastered = unlocked.Contains(c);
+                if (!mastered && c.yearInvented > year) continue;
+                if (pm != null && !pm.RidePatentsDiscovered(c)) continue;
+                pool.Add(c);
             }
-            return candidates[candidates.Count - 1];
+            if (pool.Count == 0) return unlocked.Count > 0 ? unlocked[UnityEngine.Random.Range(0, unlocked.Count)] : null;
+            return pool[UnityEngine.Random.Range(0, pool.Count)];
         }
 
         /// <summary>
@@ -467,11 +475,14 @@ namespace CoasterInc.Systems
             CalculationSystem.GetEraCapability(coaster, year, out float eraSpeed, out int eraInversions);
 
             float speed = eraSpeed * UnityEngine.Random.Range(SPEED_RATIO[d].x, SPEED_RATIO[d].y);
-            speed = Mathf.Max(25f, Mathf.Round(speed / 5f) * 5f);
+            float speedStep = coaster.maxSpeed >= 50f ? 5f : 1f;
+            speed = Mathf.Clamp(Mathf.Round(speed / speedStep) * speedStep, CalculationSystem.MinSpeed(coaster), Mathf.Max(CalculationSystem.MinSpeed(coaster), eraSpeed));
 
             float lengthT = UnityEngine.Random.Range(LENGTH_RATIO[d].x, LENGTH_RATIO[d].y);
             float length = Mathf.Lerp(coaster.minTrackLength, coaster.maxTrackLength, lengthT);
-            length = Mathf.Round(length / 50f) * 50f;
+            float range = coaster.maxTrackLength - coaster.minTrackLength;
+            float lengthStep = range >= 500f ? 50f : range >= 100f ? 10f : 1f;
+            length = Mathf.Clamp(Mathf.Round(length / lengthStep) * lengthStep, coaster.minTrackLength, coaster.maxTrackLength);
 
             int inversions = difficulty switch
             {
@@ -503,9 +514,9 @@ namespace CoasterInc.Systems
                 : bigParks[UnityEngine.Random.Range(0, bigParks.Length)];
         }
 
-        private string GenerateTitle(CoasterType type, ContractType contractType)
+        private string GenerateTitle(CoasterData ride, ContractType contractType)
         {
-            string coasterName = CalculationSystem.GetTypeName(type);
+            string coasterName = ride.coasterName;
             return contractType switch
             {
                 ContractType.BidContract => $"Appel d'offres — {coasterName}",
@@ -604,6 +615,8 @@ namespace CoasterInc.Systems
         public string           description;
         public ContractType     type;
         public CoasterType      coasterType;
+        [Tooltip("Type d'attraction demandé (coasters.json, D55)")]
+        public string           rideTypeId;
         public ContractDifficulty difficulty;
         public ContractStatus   status;
 
@@ -645,6 +658,17 @@ namespace CoasterInc.Systems
         /// </summary>
         public int MonthsLate => Mathf.Max(0, -monthsRemaining);
 
+        /// <summary>Type d'attraction demandé (les sauvegardes antérieures n'ont que la catégorie de coaster)</summary>
+        public string RideTypeId
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(rideTypeId)) return rideTypeId;
+                CoasterData c = GameDatabase.GetCoaster(coasterType);
+                return c != null ? c.id : "wooden";
+            }
+        }
+
         /// <summary>Retard prévu pour une construction de buildMonths mois lancée maintenant</summary>
         public int ExpectedMonthsLate(int buildMonths) => Mathf.Max(0, buildMonths - monthsRemaining);
     }
@@ -673,6 +697,9 @@ namespace CoasterInc.Systems
     {
         [Tooltip("Type du coaster livré")]
         public CoasterType coasterType;
+
+        [Tooltip("Type d'attraction livré")]
+        public string rideTypeId;
 
         [Tooltip("Vitesse maximale du coaster livré (km/h)")]
         public float maxSpeed;

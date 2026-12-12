@@ -71,6 +71,13 @@ namespace CoasterInc.Data
             return id != null && coasterById.TryGetValue(id, out var c) ? c : null;
         }
 
+        /// <summary>Types d'attractions d'une famille (coaster, flat, tower, water, dark, transport)</summary>
+        public static List<CoasterData> GetRidesOfFamily(string family)
+        {
+            EnsureLoaded();
+            return coasters.FindAll(c => c.family == family);
+        }
+
         /// <summary>Retourne le premier type de coaster correspondant à une catégorie</summary>
         public static CoasterData GetCoaster(CoasterType type)
         {
@@ -149,6 +156,7 @@ namespace CoasterInc.Data
                     c.requiredTechnologies     = ResolveTechs(j.requiredTechnologies, $"requises par {j.id}");
                     c.recommendedTechnologies  = ResolveTechs(j.recommendedTechnologies, $"recommandées pour {j.id}");
                     c.incompatibleTechnologies = ResolveTechs(j.incompatibleTechnologies, $"incompatibles avec {j.id}");
+                    c.requiredPatents          = ResolvePatents(j.requiredPatents, $"brevets requis par {j.id}");
                 }
 
             if (GameConstants.DEBUG_MODE)
@@ -308,6 +316,19 @@ namespace CoasterInc.Data
             c.thrillLevel = j.thrillLevel;
             c.excitementLevel = j.excitementLevel;
             c.fearLevel = j.fearLevel;
+
+            // Type d'attraction (D55)
+            c.family = string.IsNullOrEmpty(j.family) ? "coaster" : j.family;
+            c.sizeLabel = string.IsNullOrEmpty(j.sizeLabel) ? "Longueur" : j.sizeLabel;
+            c.trackBased = j.trackBased || c.family == "coaster";
+            c.designMonthsMin = Mathf.Max(1, j.designMonthsMin > 0 ? j.designMonthsMin : Mathf.RoundToInt(j.baseBuildMonths));
+            c.designMonthsMax = Mathf.Max(c.designMonthsMin, j.designMonthsMax);
+            c.siteBuildMonths = Mathf.Max(1, j.buildMonths);
+            c.unlockedAtStart = j.unlockedAtStart;
+            c.researchCost = j.researchCost;
+            c.researchMonths = Mathf.Max(1, j.researchMonths);
+            if (j.rideDuration > 0f) c.rideDuration = j.rideDuration;
+            if (j.axisWeights != null && j.axisWeights.Length == 3) c.axisWeights = j.axisWeights;
             return c;
         }
 
@@ -368,6 +389,13 @@ namespace CoasterInc.Data
             public float maintenanceRate, baseInnovation;
             public int numberOfTrains, maxCapacityPerTrain;
             public int thrillLevel, excitementLevel, fearLevel;
+            // Type d'attraction (D55)
+            public string family, sizeLabel;
+            public bool trackBased, unlockedAtStart;
+            public int designMonthsMin, designMonthsMax, buildMonths, researchMonths;
+            public float researchCost, rideDuration;
+            public float[] axisWeights;
+            public string[] requiredPatents;
         }
 #pragma warning restore 0649
     }

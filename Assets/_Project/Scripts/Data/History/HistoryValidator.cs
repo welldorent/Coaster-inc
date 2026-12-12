@@ -108,6 +108,7 @@ namespace CoasterInc.Data.History
                 if (!typeById.TryGetValue(a.typeId, out AttractionType type)) r.Errors.Add($"{tag} : type inconnu « {a.typeId} »");
                 else if (type.subtypes.Find(s => s.id == a.subtypeId) == null)
                     r.Errors.Add($"{tag} : le sous-type « {a.subtypeId} » n'appartient pas au type « {a.typeId} »");
+                if (string.IsNullOrEmpty(a.rideTypeId)) r.Warnings.Add($"{tag} : type d'attraction du jeu (rideTypeId) manquant");
                 if (!HistoryDates.IsValid(a.opened) || a.OpenedYear == 0) r.Errors.Add($"{tag} : date d'ouverture invalide « {a.opened} »");
                 if (!HistoryDates.IsValid(a.closed)) r.Errors.Add($"{tag} : date de fermeture invalide « {a.closed} »");
                 if (a.ClosedYear > 0 && a.ClosedYear < a.OpenedYear) r.Errors.Add($"{tag} : fermée avant d'ouvrir");

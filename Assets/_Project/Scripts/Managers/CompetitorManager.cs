@@ -395,6 +395,7 @@ namespace CoasterInc.Systems
             var types = new List<CoasterData>();
             foreach (CoasterData t in GameDatabase.Coasters)
             {
+                if (!t.IsCoaster || t.yearInvented > year) continue;
                 bool ok = true;
                 foreach (TechnologyData req in t.requiredTechnologies)
                     if (req.historicalFirstYear > year) { ok = false; break; }

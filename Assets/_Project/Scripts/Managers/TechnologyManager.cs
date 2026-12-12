@@ -7,9 +7,9 @@ using CoasterInc.Data;
 namespace CoasterInc.Systems
 {
     /// <summary>
-    /// Gère l'arbre de recherche : technologies applicatives débloquées, recherche en cours.
-    /// Une seule recherche à la fois (GameConstants.MAX_CONCURRENT_RESEARCH) ; son coût
-    /// est payé au lancement. Rechercher une technologie avant sa date historique coûte plus cher.
+    /// Savoir-faire du joueur : technologies applicatives et types d'attractions maîtrisés (D55).
+    /// Les recherches elles-mêmes (équipe, durée, coût) sont menées par ResearchManager (D57),
+    /// qui appelle CompleteTechnology / UnlockRide à la fin. Rechercher avant la date historique coûte plus cher.
     /// Les brevets (découvertes généralistes) sont gérés par PatentManager : une technologie
     /// exige que ses brevets soient découverts, et paie une redevance s'ils appartiennent à la concurrence.
     /// </summary>
@@ -33,33 +33,30 @@ namespace CoasterInc.Systems
         // ÉTAT
         // ===================================================================
 
-        [Header("=== RECHERCHE ===")]
+        [Header("=== SAVOIR-FAIRE ===")]
         [Tooltip("Identifiants des technologies débloquées")]
         [SerializeField] private List<string> unlockedTechIds = new List<string>();
 
-        [Tooltip("Technologie en cours de recherche (vide = aucune)")]
-        [SerializeField] private string currentResearchId = "";
-
-        [Tooltip("Mois de recherche écoulés")]
-        [SerializeField] private int researchMonthsDone;
-
-        [Tooltip("Durée totale de la recherche en cours (mois)")]
-        [SerializeField] private int researchMonthsTotal;
+        [Tooltip("Types d'attractions que le bureau d'études sait concevoir")]
+        [SerializeField] private List<string> unlockedRideIds = new List<string>();
 
         private readonly HashSet<string> unlockedSet = new HashSet<string>();
+        private readonly HashSet<string> rideSet = new HashSet<string>();
 
         public IReadOnlyCollection<string> UnlockedTechIds => unlockedSet;
-        public bool IsResearching => !string.IsNullOrEmpty(currentResearchId);
-        public TechnologyData CurrentResearch => GameDatabase.GetTechnology(currentResearchId);
-        public float ResearchProgress => researchMonthsTotal > 0 ? (float)researchMonthsDone / researchMonthsTotal : 0f;
-        public int ResearchMonthsRemaining => Mathf.Max(0, researchMonthsTotal - researchMonthsDone);
+        public IReadOnlyCollection<string> UnlockedRideIds => rideSet;
+
+        /// <summary>Une technologie est-elle en cours de recherche (laboratoire ou centre externe) ?</summary>
+        public bool IsResearchingTech(string techId) =>
+            ResearchManager.Instance != null && ResearchManager.Instance.IsInResearch(ResearchKind.Technology, techId);
 
         // ===================================================================
         // ÉVÉNEMENTS
         // ===================================================================
 
-        public event Action<TechnologyData> OnResearchStarted;
         public event Action<TechnologyData> OnResearchCompleted;
+        /// <summary>Un nouveau type d'attraction est maîtrisé</summary>
+        public event Action<CoasterData> OnRideUnlocked;
 
         // ===================================================================
         // LIFECYCLE UNITY
@@ -80,11 +77,12 @@ namespace CoasterInc.Systems
         {
             unlockedTechIds.Clear();
             unlockedSet.Clear();
-            currentResearchId = "";
-            researchMonthsDone = researchMonthsTotal = 0;
+            unlockedRideIds.Clear();
+            rideSet.Clear();
 
             foreach (var t in GameDatabase.Technologies)
                 if (t.unlockedAtStart) Unlock(t.id);
+            AddStartRides();
 
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[TechnologyManager] Initialisé — {unlockedSet.Count} technologies de départ");
@@ -107,7 +105,7 @@ namespace CoasterInc.Systems
             reason = "";
             if (tech == null) { reason = "Technologie inconnue."; return false; }
             if (IsUnlocked(tech.id)) { reason = "Déjà maîtrisée."; return false; }
-            if (IsResearching) { reason = "Une recherche est déjà en cours."; return false; }
+            if (IsResearchingTech(tech.id)) { reason = "Recherche déjà en cours."; return false; }
 
             int year = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
             if (year < tech.availableFromYear) { reason = $"Pas avant {tech.availableFromYear}."; return false; }
@@ -123,10 +121,65 @@ namespace CoasterInc.Systems
             float rep = GameManager.Reputation != null ? GameManager.Reputation.CurrentReputation : 0f;
             if (rep < tech.minimumReputation) { reason = $"Réputation {tech.minimumReputation:F0} requise."; return false; }
 
-            if (GameManager.Finance != null && !GameManager.Finance.CanAfford(GetResearchCost(tech)))
-            { reason = "Fonds insuffisants."; return false; }
-
             return true;
+        }
+
+        // ===================================================================
+        // TYPES D'ATTRACTIONS (D55)
+        // ===================================================================
+
+        public bool IsRideUnlocked(string rideId) => rideSet.Contains(rideId);
+
+        /// <summary>Types d'attractions maîtrisés, dans l'ordre de la base</summary>
+        public List<CoasterData> GetUnlockedRides()
+        {
+            var list = new List<CoasterData>();
+            foreach (CoasterData c in GameDatabase.Coasters) if (rideSet.Contains(c.id)) list.Add(c);
+            return list;
+        }
+
+        /// <summary>
+        /// Le type peut-il être recherché maintenant ? Il faut maîtriser ses technologies requises
+        /// et que ses brevets soient découverts (par le joueur ou la concurrence).
+        /// </summary>
+        public bool CanResearchRide(CoasterData ride, out string reason)
+        {
+            reason = "";
+            if (ride == null) { reason = "Type inconnu."; return false; }
+            if (IsRideUnlocked(ride.id)) { reason = "Déjà maîtrisé."; return false; }
+            if (ResearchManager.Instance != null && ResearchManager.Instance.IsInResearch(ResearchKind.Ride, ride.id))
+            { reason = "Recherche déjà en cours."; return false; }
+            foreach (TechnologyData t in ride.requiredTechnologies)
+                if (!IsUnlocked(t.id)) { reason = $"Technologie requise : {t.technologyName}."; return false; }
+            PatentManager patents = GameManager.Patents;
+            if (patents != null)
+                foreach (PatentData p in PatentManager.GetRideLineage(ride))
+                    if (!patents.IsDiscovered(p)) { reason = $"Brevet « {p.patentName} » pas encore découvert."; return false; }
+            return true;
+        }
+
+        /// <summary>Coût de base de la recherche d'un type (inflation + surcoût si en avance sur l'histoire)</summary>
+        public float GetRideResearchCost(CoasterData ride)
+        {
+            int year = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
+            int yearsEarly = Mathf.Max(0, ride.yearInvented - year);
+            float cost = ride.researchCost * (1f + yearsEarly * GameConstants.EARLY_RESEARCH_COST_PER_YEAR) * CalculationSystem.Inflation(year);
+            return Mathf.Round(cost / 100f) * 100f;
+        }
+
+        /// <summary>Le joueur maîtrise désormais ce type d'attraction</summary>
+        public void UnlockRide(string rideId)
+        {
+            if (string.IsNullOrEmpty(rideId) || !rideSet.Add(rideId)) return;
+            unlockedRideIds.Add(rideId);
+            CoasterData ride = GameDatabase.GetCoaster(rideId);
+            if (ride != null) OnRideUnlocked?.Invoke(ride);
+        }
+
+        private void AddStartRides()
+        {
+            foreach (CoasterData c in GameDatabase.Coasters)
+                if (c.unlockedAtStart && rideSet.Add(c.id)) unlockedRideIds.Add(c.id);
         }
 
         /// <summary>Coût total de recherche : coût de base + redevances dues à la concurrence</summary>
@@ -150,9 +203,9 @@ namespace CoasterInc.Systems
             return Mathf.Round(cost / 100f) * 100f;
         }
 
-        /// <summary>Durée de recherche en mois (un seul chercheur pour l'instant)</summary>
+        /// <summary>Durée de recherche avec l'équipe de référence (mois)</summary>
         public int GetResearchMonths(TechnologyData tech) =>
-            Mathf.Max(1, Mathf.CeilToInt(tech.CalculateActualResearchTime(tech.minimumResearchers) / 30f));
+            Mathf.Max(1, Mathf.CeilToInt(tech.researchTimeDays / 30f));
 
         /// <summary>Années d'avance sur l'histoire si la recherche était lancée maintenant</summary>
         public int YearsAheadOfHistory(TechnologyData tech)
@@ -161,62 +214,13 @@ namespace CoasterInc.Systems
             return Mathf.Max(0, tech.historicalFirstYear - year);
         }
 
-        // ===================================================================
-        // ACTIONS DU JOUEUR
-        // ===================================================================
-
-        /// <summary>Lance la recherche d'une technologie (paiement immédiat)</summary>
-        public bool StartResearch(string techId)
+        /// <summary>Fin d'une recherche (appelé par ResearchManager)</summary>
+        public void CompleteTechnology(string techId)
         {
             TechnologyData tech = GameDatabase.GetTechnology(techId);
-            if (!CanResearch(tech, out string reason))
-            {
-                Debug.LogWarning($"[TechnologyManager] Recherche impossible ({techId}) : {reason}");
-                return false;
-            }
-
-            float cost = GetBaseResearchCost(tech);
-            if (cost > 0f && !GameManager.Finance.RemoveMoney(cost, $"Recherche : {tech.technologyName}"))
-                return false;
-            if (GameManager.Patents != null) cost += GameManager.Patents.PayRoyalties(tech, cost);
-
-            currentResearchId   = tech.id;
-            researchMonthsDone  = 0;
-            researchMonthsTotal = GetResearchMonths(tech);
-            OnResearchStarted?.Invoke(tech);
-
-            if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[TechnologyManager] Recherche lancée : {tech.technologyName} ({researchMonthsTotal} mois, {cost:N0} €)");
-            return true;
-        }
-
-        /// <summary>Abandonne la recherche en cours (sans remboursement)</summary>
-        public void CancelResearch()
-        {
-            currentResearchId = "";
-            researchMonthsDone = researchMonthsTotal = 0;
-        }
-
-        // ===================================================================
-        // TICK MENSUEL (appelé par le GameManager)
-        // ===================================================================
-
-        public void OnMonthTick(int year, int month)
-        {
-            if (!IsResearching) return;
-
-            researchMonthsDone++;
-            if (researchMonthsDone < researchMonthsTotal) return;
-
-            TechnologyData tech = CurrentResearch;
-            currentResearchId = "";
-            researchMonthsDone = researchMonthsTotal = 0;
-            if (tech == null) return;
-
+            if (tech == null || IsUnlocked(tech.id)) return;
             Unlock(tech.id);
-
             OnResearchCompleted?.Invoke(tech);
-
             if (GameConstants.DEBUG_MODE)
                 Debug.Log($"[TechnologyManager] Recherche terminée : {tech.technologyName}");
         }
@@ -236,19 +240,19 @@ namespace CoasterInc.Systems
 
         public TechnologySaveData GetSaveData() => new TechnologySaveData
         {
-            unlockedTechIds     = new List<string>(unlockedTechIds),
-            currentResearchId   = currentResearchId,
-            researchMonthsDone  = researchMonthsDone,
-            researchMonthsTotal = researchMonthsTotal
+            unlockedTechIds = new List<string>(unlockedTechIds),
+            unlockedRideIds = new List<string>(unlockedRideIds)
         };
 
         public void LoadFromSaveData(TechnologySaveData data)
         {
             unlockedTechIds.Clear(); unlockedSet.Clear();
+            unlockedRideIds.Clear(); rideSet.Clear();
             foreach (string id in data.unlockedTechIds) Unlock(id);
-            currentResearchId   = data.currentResearchId;
-            researchMonthsDone  = data.researchMonthsDone;
-            researchMonthsTotal = data.researchMonthsTotal;
+            if (data.unlockedRideIds != null)
+                foreach (string id in data.unlockedRideIds)
+                    if (GameDatabase.GetCoaster(id) != null && rideSet.Add(id)) unlockedRideIds.Add(id);
+            AddStartRides();
         }
 
 #if UNITY_EDITOR
@@ -258,12 +262,10 @@ namespace CoasterInc.Systems
             foreach (var t in GameDatabase.Technologies) Unlock(t.id);
         }
 
-        [ContextMenu("Terminer la recherche en cours")]
-        private void DebugFinishResearch()
+        [ContextMenu("Débloquer tous les types d'attractions")]
+        private void DebugUnlockRides()
         {
-            if (!IsResearching || GameManager.Time == null) return;
-            researchMonthsDone = researchMonthsTotal - 1;
-            OnMonthTick(GameManager.Time.CurrentYear, GameManager.Time.CurrentMonth);
+            foreach (var c in GameDatabase.Coasters) UnlockRide(c.id);
         }
 #endif
     }
@@ -273,8 +275,6 @@ namespace CoasterInc.Systems
     public class TechnologySaveData
     {
         public List<string> unlockedTechIds = new List<string>();
-        public string currentResearchId;
-        public int researchMonthsDone;
-        public int researchMonthsTotal;
+        public List<string> unlockedRideIds = new List<string>();
     }
 }

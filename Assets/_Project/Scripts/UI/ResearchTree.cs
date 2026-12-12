@@ -164,7 +164,7 @@ namespace CoasterInc.UI
         {
             TechnologyManager tm = GameManager.Technologies;
             if (tm.IsUnlocked(t.id)) return NodeState.Mastered;
-            if (tm.IsResearching && tm.CurrentResearch == t) return NodeState.Researching;
+            if (tm.IsResearchingTech(t.id)) return NodeState.Researching;
             return ConditionsMet(t) ? NodeState.Available : NodeState.Locked;
         }
 
@@ -199,8 +199,8 @@ namespace CoasterInc.UI
             switch (s)
             {
                 case NodeState.Mastered:    return "Maîtrisée";
-                case NodeState.Researching: return $"{tm.ResearchProgress * 100f:F0} %";
-                case NodeState.Available:   return UIFactory.Money(tm.GetResearchCost(t));
+                case NodeState.Researching: return $"{(GameManager.Research.GetProject(ResearchKind.Technology, t.id)?.Progress ?? 0f) * 100f:F0} %";
+                case NodeState.Available:   return $"{tm.GetResearchMonths(t)} mois réf.";
             }
             if (GameManager.Time.CurrentYear < t.availableFromYear) return $"Dès {t.availableFromYear}";
             foreach (TechnologyData p in t.prerequisites) if (!tm.IsUnlocked(p.id)) return "Prérequis";
@@ -299,6 +299,10 @@ namespace CoasterInc.UI
             TechnologyCategory.Launch    => UIFactory.Research,
             TechnologyCategory.Element   => UIFactory.Sensation,
             TechnologyCategory.Marketing => UIFactory.Gold,
+            TechnologyCategory.Structure => UIFactory.Engineering,
+            TechnologyCategory.Water     => UIFactory.Primary,
+            TechnologyCategory.Show      => UIFactory.Sensation,
+            TechnologyCategory.Control   => UIFactory.Research,
             _                            => UIFactory.TextMuted
         };
 

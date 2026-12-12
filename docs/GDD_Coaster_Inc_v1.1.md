@@ -9,7 +9,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.5 - Production à trois axes (courbes de charge et lignes directrices), plan de l'attraction par paliers |
+| **Version** | 1.7 - Tous les types d'attractions, recherche par équipes, ressources humaines |
 | **Date** | 08/12/2026 |
 | **Plateforme** | Mobile (Android/iOS) puis PC |
 | **Moteur** | Unity (C#) |
@@ -27,6 +27,9 @@
 | 1.2 | 07/12/2026 | § 2.0 : concepteur et exploitant cumulables, passage automatique en exploitant, achat d'attraction possible dès le début ; concurrents réels (base historique) |
 | 1.3 | 08/12/2026 | § 2.1.3 : contrats à honoraires (pas de budget), pénalités de retard par palier ; § 3.1 : temps en lecture / pause (5 s par mois, x2) ; § 5.1 et 5.2.2 : pas de défilement, Atelier en sous-onglets ; § 5.2.1 : capitalisation détaillée |
 | 1.4 | 08/12/2026 | § 2.1.1 : livraison décidée par le joueur, mois de finitions (défauts corrigés, quelques points) ; § 3.1 : boutons x1, x2, x3 |
+| 1.5 | 08/12/2026 | § 2.1.1 : production à trois axes, courbes de charge, plan par paliers |
+| 1.6 | 10/12/2026 | § 2.1.1 : peaufinage après l'objectif d'un axe, série parfaite, qualité en étoiles ; salariés (recrutement, salaires, progression) ; § 4 : sauvegarde automatique et manuelle |
+| 1.7 | 12/12/2026 | § 2.1.5 : 60 types d'attractions à rechercher (technologies + brevets), contrats 25 % types maîtrisés / 75 % types existants, durées de conception par type ; recherche par le laboratoire interne ou des centres externes ; ressources humaines (métiers, moral, formation, augmentation) |
 
 ---
 
@@ -140,6 +143,17 @@ Chaque montagne russe est définie par deux familles de paramètres :
 - **La livraison est décidée par le joueur** (bouton « Livrer ») quand les trois axes sont terminés. En attendant, c'est la phase de **finitions** : les salariés restés sur le projet corrigent les bugs et peaufinent un peu (gain de qualité décroissant). Attendre a un prix : au-delà de l'échéance, les pénalités de retard du § 2.1.3 s'appliquent.
 - Au début, le **fondateur est le seul salarié** (profil moyen : compétence 1 sur chaque axe). Il travaille sur un axe à la fois et passe de l'un à l'autre selon les pointillés ; sur un projet simple, les pics de besoin se suivent (ingénierie, puis décors, puis sécurité). Les recrues (étape 5) auront des compétences différentes selon l'axe ; la charge d'un axe = somme des compétences de ses salariés.
 - Un axe sans personne alors que la ligne demande plus que la tolérance est **bloqué** (ni progrès ni bug) ; quand la ligne est basse, il avance seul.
+- **Peaufinage (D52)** : dès qu'un axe a atteint son objectif (sa durée théorique), les salariés laissés dessus **corrigent les bugs** et **améliorent encore un tout petit peu** la qualité : jusqu'à +3 % par axe, de plus en plus lentement à l'approche du maximum (rendements décroissants). Le joueur choisit : peaufiner un axe terminé ou renforcer les axes en retard.
+- **Série parfaite** : tant que tous les axes en cours sont dans la tolérance, sans bug, une série se prolonge (affichée en mois) ; la meilleure série donne un bonus de qualité (0,5 % par mois, 2 % au plus). Un bug ou un écart la remet à zéro.
+- La qualité estimée s'affiche en **étoiles** (sur 5, par demi-étoile) ; « Objectif atteint ! » s'affiche en doré sur l'axe ; chaque bug fait sursauter la carte de l'axe.
+
+#### SALARIÉS ET RECRUTEMENT (D53)
+
+- Le fondateur (profil moyen, sans salaire propre : compris dans les frais de bureau) ne peut pas être licencié.
+- Tous les **3 mois**, de nouveaux **candidats** (3, jusqu'à 5 avec la réputation) : spécialistes d'un axe (1,0 à 1,6 sur leur axe, 0,4 à 0,9 ailleurs) ou polyvalents ; la réputation améliore aussi leur niveau.
+- **Salaire** mensuel = 900 € x (compétence moyenne)^1,6, corrigé de l'inflation ; **frais d'embauche** = 1 mois de salaire ; **indemnité de licenciement** = 2 mois. Bureau limité à **8 personnes**.
+- **Progression** : chaque mois passé sur un axe fait gagner de la compétence sur cet axe (+0,03 par mois au départ, de moins en moins jusqu'au plafond de 2).
+- Atelier > **Équipe** : sous-onglets Mes salariés / Recrutement, cartes avec avatar, profil, trois barres de compétence et salaire ; en Production, les avatars des salariés apparaissent sur chaque axe (toucher un avatar le retire).
 
 ### 2.1.2 Arbre de Compétences & Recherche
 
@@ -187,6 +201,28 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 - Classement mondial des fabricants (rivalité avec Vekoma, B&M, Intamin, Gerstlauer...)
 - Niveau de reconnaissance influençant l'accès aux contrats prestigieux
 - Système de brevets : Bonus temporaire pour être le premier à inventer une technologie
+
+### 2.1.5 Types d'attractions, recherche et ressources humaines (v1.7, 12/12/2026)
+
+> Demande d'Arnaud du 10/12/2026 (décisions D55 à D57 du HANDOFF).
+
+**Types d'attractions.** Le bureau d'études peut concevoir **60 types** : 27 montagnes russes, 10 manèges, 8 tours et attractions verticales, 4 attractions aquatiques, 8 parcours scéniques et salles de simulation, 3 transports. Dix types sont maîtrisés dès 1950 (montagnes russes en bois et pour enfants, carrousel, chaises volantes, autos tamponneuses, grande roue, shoot-the-chute, rivière en barque, train fantôme, petit train). Les autres se débloquent dans **Recherche > Attractions** :
+- un type devient « recherchable » quand ses **technologies** sont maîtrisées et ses **brevets** découverts, par le joueur **ou par un concurrent** ;
+- si un brevet nécessaire appartient à un concurrent, chaque projet de ce type paie une **redevance** (5 % des honoraires par brevet, 25 % au plus) ;
+- chaque type a sa durée de conception (en mois, de quelques mois pour un manège à 12-20 mois pour un coaster record) et sa durée de construction sur site. Exemple : montagne russe en bois, **6 à 10 mois de conception**. Les durées sont des estimations tirées de sources publiques (voir `coasters.json`, champ `_comment`).
+- **Phase de construction sur site : pas encore développée.** La durée est enregistrée (`buildMonths`) pour plus tard (exploitant, chantier).
+
+**Contrats.** Environ **25 %** des offres portent sur un type déjà maîtrisé ; les **75 %** restants sur un type tiré au hasard parmi ceux qui existent à cette date (ou que le joueur maîtrise déjà) et dont **tous les brevets sont découverts**. Les types les plus modernes n'apparaissent donc que tard. Un contrat d'un type non maîtrisé pousse à le rechercher.
+
+**Recherche par équipes.** Toute recherche (technologie, type d'attraction, brevet) demande un travail en « chercheurs-mois ». Deux façons de la mener, en parallèle :
+- le **laboratoire interne** : les chercheurs salariés y travaillent ensemble sur un seul projet ; il ne paie que le matériel (50 % du coût de base) ; durée = travail / puissance des chercheurs ;
+- un **centre de recherche externe** (un projet chacun) : quatre centres, ouverts selon l'époque, qui diffèrent par le nombre de chercheurs, la marge (20 % à 110 %) et le risque de retard (3 % à 25 % par mois).
+
+**Ressources humaines (onglet Équipe).** Deux métiers : concepteurs (trois compétences, ingénierie, thématisation, automatisation) et chercheurs (une compétence, recherche). Spécialité = compétence la plus haute ; **généraliste** quand l'écart avec la deuxième est inférieur à 25 % de la plus haute.
+- **Moral** (0 à 100) : tend vers une cible qui dépend du salaire comparé au marché et de l'inactivité ; un salarié mécontent travaille moins bien (productivité 75 % à 110 %) et peut démissionner sous 25.
+- **Actions** : augmentation de 10 %, formation (2 mois d'absence, +0,2 de compétence), licenciement avec indemnité.
+- Le tableau des salariés se filtre, se trie et se découpe en pages : il reste lisible avec plusieurs dizaines de personnes (60 au plus).
+- Dans l'Atelier, un tableau spécialité x occupation (disponibles / occupés) montre toute l'équipe ; on **glisse une pastille** de salarié sur un axe pour l'y affecter.
 
 ## 2.2 Phase 2 : Gestionnaire de Parcs d'Attractions
 
@@ -287,6 +323,12 @@ Le joueur peut tenter de changer le cours de l'histoire :
 ---
 
 # 4. SYSTÈMES TECHNIQUES & DONNÉES
+
+## 4.0 Sauvegarde (D54)
+
+- Sauvegarde **automatique** tous les 3 mois de jeu, en revenant à l'accueil, en quittant et quand l'application mobile passe en arrière-plan ; sauvegarde **manuelle** (Journal > Mon entreprise > Sauvegarder).
+- « Continuer l'histoire » (accueil) reprend la sauvegarde la plus récente, en pause. Une faillite efface la sauvegarde automatique.
+- Format : un fichier JSON par emplacement dans le dossier de données de l'application (écriture via un fichier temporaire).
 
 ## 4.1 Architecture Technique
 

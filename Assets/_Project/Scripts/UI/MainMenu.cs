@@ -19,6 +19,7 @@ namespace CoasterInc.UI
 
         private Action onNewStory, onContinue, onOptions;
         private bool hasGameInProgress;
+        private string continueDetail;          // « Coaster Inc · mars 1953 » (sauvegarde)
         private bool confirmNew;
 
         private RectTransform buttons, track, cart;
@@ -27,13 +28,14 @@ namespace CoasterInc.UI
 
         /// <summary>Affiche l'accueil par-dessus tout le reste</summary>
         /// <param name="onContinue">Reprise de la partie en cours (null s'il n'y en a pas)</param>
-        public static MainMenu Show(Transform canvas, Action onNewStory, Action onContinue, Action onOptions)
+        public static MainMenu Show(Transform canvas, Action onNewStory, Action onContinue, Action onOptions, string continueDetail = null)
         {
             RectTransform root = UIFactory.CreatePanel(canvas, "MainMenu", UIFactory.Ink, raycast: true);
             UIFactory.Stretch(root);
             var menu = root.gameObject.AddComponent<MainMenu>();
             menu.onNewStory = onNewStory;
             menu.onContinue = onContinue;
+            menu.continueDetail = continueDetail;
             menu.onOptions = onOptions;
             menu.hasGameInProgress = onContinue != null;
             menu.Build();
@@ -101,7 +103,8 @@ namespace CoasterInc.UI
             }
 
             if (hasGameInProgress)
-                UIFactory.CreateButton(buttons, "Continuer l'histoire", () => { Close(); onContinue?.Invoke(); }, UIFactory.Success, 130f, fontSize: 42f);
+                UIFactory.CreateButton(buttons, "Continuer l'histoire" + (string.IsNullOrEmpty(continueDetail) ? "" : $"\n<size=26>{continueDetail}</size>"),
+                                       () => { Close(); onContinue?.Invoke(); }, UIFactory.Success, 130f, fontSize: 42f);
 
             string storyLabel = confirmNew
                 ? "Abandonner la partie en cours ?\n<size=26>Touchez encore pour confirmer</size>"

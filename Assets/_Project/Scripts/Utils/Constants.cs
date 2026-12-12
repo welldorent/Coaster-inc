@@ -431,9 +431,138 @@ namespace CoasterInc
         /// <summary>Finitions (projet terminé, pas encore livré) : bugs corrigés par mois et par salarié resté sur le projet</summary>
         public const float BUGS_FIXED_PER_STAFF_MONTH = 0.8f;
 
-        /// <summary>Finitions : gain de qualité le premier mois, puis x FINISHING_POLISH_DECAY chaque mois</summary>
-        public const float FINISHING_POLISH_RATE = 0.02f;
-        public const float FINISHING_POLISH_DECAY = 0.6f;
+        /// <summary>
+        /// Peaufinage (D52) : un axe dont l'objectif est atteint peut encore être amélioré un tout petit peu
+        /// en y laissant des salariés. Gain de qualité par mois et par unité de charge, qui ralentit à l'approche
+        /// du maximum (rendements décroissants) : environ +1,5 % le premier mois avec un salarié moyen.
+        /// </summary>
+        public const float AXIS_POLISH_RATE = 0.025f;
+
+        /// <summary>Gain de qualité maximal du peaufinage, par axe (3 axes : +9 % au plus)</summary>
+        public const float AXIS_POLISH_MAX = 0.03f;
+
+        /// <summary>Série parfaite : durée (mois) à partir de laquelle elle est mise en avant à l'écran</summary>
+        public const float PERFECT_STREAK_SHOW = 0.25f;
+
+        /// <summary>Bonus de qualité de la meilleure série parfaite : par mois de série, plafonné</summary>
+        public const float STREAK_QUALITY_PER_MONTH = 0.005f;
+        public const float STREAK_QUALITY_MAX = 0.02f;
+
+        // ===================================================================
+        // SALARIÉS ET RECRUTEMENT (étape 5, D53)
+        // ===================================================================
+
+        /// <summary>Effectif maximal du bureau d'études (fondateur compris)</summary>
+        public const int MAX_STAFF = 60;
+
+        /// <summary>Salaire mensuel d'un salarié de compétence moyenne 1 (€ de 1950), puis x compétence moyenne ^ STAFF_SALARY_EXPONENT</summary>
+        public const float STAFF_SALARY_BASE = 900f;
+        public const float STAFF_SALARY_EXPONENT = 1.6f;
+
+        /// <summary>Frais d'embauche (mois de salaire) et indemnité de licenciement (mois de salaire)</summary>
+        public const float HIRE_FEE_MONTHS = 1f;
+        public const float SEVERANCE_MONTHS = 2f;
+
+        /// <summary>Candidats proposés à chaque renouvellement (tous les CANDIDATES_REFRESH_MONTHS mois), + 1 tous les 2 niveaux de réputation</summary>
+        public const int CANDIDATES_BASE = 3;
+        public const int CANDIDATES_MAX = 5;
+        public const int CANDIDATES_REFRESH_MONTHS = 3;
+
+        /// <summary>Compétences d'un candidat : spécialité et autres axes (avant bonus de réputation)</summary>
+        public const float CANDIDATE_SPECIALTY_MIN = 0.9f;
+        public const float CANDIDATE_SPECIALTY_MAX = 1.6f;
+        public const float CANDIDATE_OTHER_MIN = 0.4f;
+        public const float CANDIDATE_OTHER_MAX = 0.9f;
+
+        /// <summary>Progression : gain de compétence par mois passé sur un axe, qui ralentit jusqu'à STAFF_SKILL_MAX</summary>
+        public const float STAFF_XP_PER_MONTH = 0.03f;
+        public const float STAFF_SKILL_MAX = 2f;
+
+        // ===================================================================
+        // RESSOURCES HUMAINES : CHERCHEURS, MORAL, FORMATION (D56)
+        // ===================================================================
+
+        /// <summary>Part des candidats chercheurs (les autres sont concepteurs)</summary>
+        public const float CANDIDATE_RESEARCHER_SHARE = 0.3f;
+
+        /// <summary>Concepteur classé « généraliste » si l'écart entre ses deux meilleurs axes est inférieur à cette part du meilleur</summary>
+        public const float GENERALIST_GAP = 0.25f;
+
+        /// <summary>Moral : valeur de départ, base visée, vitesse de rapprochement mensuelle</summary>
+        public const float MORALE_START = 70f;
+        public const float MORALE_BASE = 62f;
+        public const float MORALE_ADJUST_RATE = 0.3f;
+
+        /// <summary>Moral : points par écart de 10 % entre le salaire et le salaire du marché (bornés)</summary>
+        public const float MORALE_PER_PAY_10PCT = 8f;
+        public const float MORALE_PAY_MAX = 30f;
+
+        /// <summary>Moral : ennui après MORALE_IDLE_GRACE mois sans travail, puis -MORALE_IDLE_PER_MONTH par mois (borné)</summary>
+        public const int MORALE_IDLE_GRACE = 2;
+        public const float MORALE_IDLE_PER_MONTH = 4f;
+        public const float MORALE_IDLE_MAX = 25f;
+
+        /// <summary>Moral : bonus immédiat d'une augmentation, d'une formation, d'une belle livraison</summary>
+        public const float MORALE_RAISE_BONUS = 15f;
+        public const float MORALE_TRAINING_BONUS = 10f;
+        public const float MORALE_SUCCESS_BONUS = 6f;
+
+        /// <summary>Productivité selon le moral : de PRODUCTIVITY_MIN (moral 0) à PRODUCTIVITY_MAX (moral 100)</summary>
+        public const float PRODUCTIVITY_MIN = 0.75f;
+        public const float PRODUCTIVITY_MAX = 1.1f;
+
+        /// <summary>Démission possible sous ce moral (probabilité mensuelle)</summary>
+        public const float MORALE_QUIT_THRESHOLD = 25f;
+        public const float MORALE_QUIT_CHANCE = 0.08f;
+
+        /// <summary>Augmentation proposée (part du salaire)</summary>
+        public const float RAISE_RATE = 0.1f;
+
+        /// <summary>Formation : coût (€ de 1950), durée (mois, salarié indisponible), gain de compétence</summary>
+        public const float TRAINING_COST = 1500f;
+        public const int TRAINING_MONTHS = 2;
+        public const float TRAINING_SKILL_GAIN = 0.2f;
+
+        // ===================================================================
+        // RECHERCHE : LABORATOIRE ET CENTRES EXTERNES (D57)
+        // ===================================================================
+
+        /// <summary>Les durées des données (mois) correspondent à cette équipe de référence (chercheurs de compétence 1)</summary>
+        public const float RESEARCH_REFERENCE_TEAM = 2f;
+
+        /// <summary>Laboratoire interne : part du coût de recherche payée (matériel, prototypes ; les salaires sont déjà payés)</summary>
+        public const float RESEARCH_INTERNAL_COST_SHARE = 0.5f;
+
+        /// <summary>Gain de compétence d'un chercheur par mois de recherche</summary>
+        public const float RESEARCH_XP_PER_MONTH = 0.02f;
+
+        /// <summary>Redevance par brevet de la concurrence exploité par un type d'attraction (part des honoraires), et plafond</summary>
+        public const float RIDE_ROYALTY_RATE = 0.05f;
+        public const float RIDE_ROYALTY_MAX = 0.25f;
+
+        /// <summary>Projet sur fonds propres : la redevance porte sur cette part du coût de construction</summary>
+        public const float RIDE_ROYALTY_BASE_SHARE = 0.2f;
+
+        // ===================================================================
+        // CONTRATS PAR TYPE D'ATTRACTION (D55)
+        // ===================================================================
+
+        /// <summary>Part des contrats limités aux types d'attractions déjà maîtrisés par le joueur</summary>
+        public const float CONTRACT_UNLOCKED_SHARE = 0.25f;
+
+        // ===================================================================
+        // SAUVEGARDE (étape 4, D54)
+        // ===================================================================
+
+        /// <summary>Sauvegarde automatique tous les N mois de jeu (et en quittant, en revenant à l'accueil)</summary>
+        public const int AUTOSAVE_EVERY_MONTHS = 3;
+
+        /// <summary>Version du format de sauvegarde (à incrémenter si le format change)</summary>
+        public const int SAVE_VERSION = 2;
+
+        // ===================================================================
+        // PRODUCTION (suite) : QUALITÉ ET PHASES
+        // ===================================================================
 
         /// <summary>Qualité finale = qualité du plan x (ALIGNMENT_QUALITY_FLOOR + (1 - plancher) x alignement) + finitions - bugs</summary>
         public const float ALIGNMENT_QUALITY_FLOOR = 0.6f;

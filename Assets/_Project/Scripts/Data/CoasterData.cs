@@ -97,6 +97,63 @@ namespace CoasterInc.Data
         public float idealSensationShare = 0.5f;
 
         // ===================================================================
+        // TYPE D'ATTRACTION (D55) : toutes les attractions d'un parc, pas seulement les coasters
+        // ===================================================================
+
+        [Header("=== TYPE D'ATTRACTION ===")]
+
+        [Tooltip("Famille : coaster, flat (manège), tower (roue ou tour), water, dark (parcours scénique, simulateur), transport")]
+        public string family = "coaster";
+
+        [Tooltip("Grandeur réglée par le joueur (bornes minTrackLength..maxTrackLength) : Longueur, Hauteur, Diamètre, Places")]
+        public string sizeLabel = "Longueur";
+
+        [Tooltip("La durée du tour dépend de la longueur et de la vitesse (sinon : rideDuration)")]
+        public bool trackBased = true;
+
+        [Tooltip("Durée de conception (mois) pour la plus petite et la plus grande taille")]
+        public int designMonthsMin = 6;
+        public int designMonthsMax = 10;
+
+        [Tooltip("Durée moyenne de construction sur site (mois) : pas encore jouée (phase chantier à venir)")]
+        public int siteBuildMonths = 8;
+
+        [Tooltip("Maîtrisé dès le début de la partie")]
+        public bool unlockedAtStart;
+
+        [Tooltip("Brevets qui doivent être découverts (par le joueur ou la concurrence), en plus de ceux des technologies requises")]
+        public List<PatentData> requiredPatents = new List<PatentData>();
+
+        [Tooltip("Coût de la recherche de ce type (€ de 1950, laboratoire de référence)")]
+        public float researchCost;
+
+        [Tooltip("Durée de la recherche avec l'équipe de référence (mois)")]
+        public int researchMonths = 6;
+
+        [Tooltip("Poids de chaque axe de production (ingénierie, thématisation, sécurité)")]
+        public float[] axisWeights = { 1f, 1f, 1f };
+
+        public bool IsCoaster => family == "coaster";
+
+        /// <summary>Unité de la grandeur réglée</summary>
+        public string SizeUnit => sizeLabel == "Places" ? "places" : "m";
+
+        /// <summary>Nom français d'une famille d'attractions</summary>
+        public static string FamilyName(string family) => family switch
+        {
+            "coaster"   => "Montagnes russes",
+            "flat"      => "Manèges",
+            "tower"     => "Roues et tours",
+            "water"     => "Aquatiques",
+            "dark"      => "Scéniques",
+            "transport" => "Transport",
+            _           => "Autres"
+        };
+
+        /// <summary>Familles dans l'ordre d'affichage</summary>
+        public static readonly string[] Families = { "coaster", "flat", "tower", "water", "dark", "transport" };
+
+        // ===================================================================
         // PARAMÈTRES CLIENT (visibles au public, marketing)
         // ===================================================================
         

@@ -11,7 +11,7 @@ namespace CoasterInc.Systems
     {
         Upcoming,       // pas encore découvrable (mode Histoire)
         Available,      // le joueur peut financer sa découverte
-        Funding,        // découverte en cours au bureau de recherche externe
+        Funding,        // découverte en cours (laboratoire interne ou centre externe)
         Owned,          // détenu par le joueur, valide
         OwnedExpired,   // déposé par le joueur, expiré
         Competitor,     // détenu par la concurrence, valide (redevance due)
@@ -20,8 +20,8 @@ namespace CoasterInc.Systems
 
     /// <summary>
     /// Brevets = découvertes généralistes (PatentData), distinctes des technologies applicatives.
-    /// - Le joueur finance leur découverte auprès d'un bureau de recherche externe (une à la fois,
-    ///   payée au lancement) ; plus tard, ses propres scientifiques pourront s'en charger.
+    /// - Le joueur fait rechercher la découverte par son laboratoire interne ou un centre externe
+    ///   (ResearchManager, D57).
     /// - Mode Histoire : découvrable au plus tôt à availableFromYear, et jamais plus de
     ///   PATENT_MAX_YEARS_AHEAD ans avant la date historique. Si la concurrence dépose le brevet
     ///   (date historique) avant la fin de la découverte, l'argent est perdu.
@@ -51,17 +51,10 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         [SerializeField] private List<OwnedPatent> owned = new List<OwnedPatent>();
-        [SerializeField] private string fundingId = "";
-        [SerializeField] private int fundingMonthsDone;
-        [SerializeField] private int fundingMonthsTotal;
         [SerializeField] private float royaltiesEarned;
         [SerializeField] private float royaltiesPaid;
 
         public IReadOnlyList<OwnedPatent> Owned => owned;
-        public bool IsFunding => !string.IsNullOrEmpty(fundingId);
-        public PatentData CurrentFunding => GameDatabase.GetPatent(fundingId);
-        public float FundingProgress => fundingMonthsTotal > 0 ? (float)fundingMonthsDone / fundingMonthsTotal : 0f;
-        public int FundingMonthsRemaining => Mathf.Max(0, fundingMonthsTotal - fundingMonthsDone);
         public float RoyaltiesEarned => royaltiesEarned;
         public float RoyaltiesPaid => royaltiesPaid;
 
@@ -93,8 +86,6 @@ namespace CoasterInc.Systems
         public void Initialize()
         {
             owned.Clear();
-            fundingId = "";
-            fundingMonthsDone = fundingMonthsTotal = 0;
             royaltiesEarned = royaltiesPaid = 0f;
             lineageCache.Clear();
         }
@@ -121,7 +112,7 @@ namespace CoasterInc.Systems
             int year = Year;
             OwnedPatent o = GetOwned(p.id);
             if (o != null) return year < o.expiryYear ? PatentStatus.Owned : PatentStatus.OwnedExpired;
-            if (fundingId == p.id) return PatentStatus.Funding;
+            if (ResearchManager.Instance != null && ResearchManager.Instance.IsInResearch(ResearchKind.Patent, p.id)) return PatentStatus.Funding;
             if (year >= p.historicalYear) return year < CompetitorExpiryYear(p) ? PatentStatus.Competitor : PatentStatus.PublicDomain;
             return year >= EarliestYear(p) ? PatentStatus.Available : PatentStatus.Upcoming;
         }
@@ -173,12 +164,15 @@ namespace CoasterInc.Systems
             return list;
         }
 
-        public float GetFundingCost(PatentData p) =>
+        /// <summary>Coût de base de la découverte à l'année courante (avant marge d'un centre externe)</summary>
+        public float GetResearchCost(PatentData p) =>
             Mathf.Round(p.researchCost * CalculationSystem.Inflation(Year) / 100f) * 100f;
 
-        public int GetFundingMonths(PatentData p) => Mathf.Max(1, p.researchMonths);
+        /// <summary>Durée avec l'équipe de référence (mois)</summary>
+        public int GetResearchMonths(PatentData p) => Mathf.Max(1, p.researchMonths);
 
-        public bool CanFund(PatentData p, out string reason)
+        /// <summary>La découverte peut-elle être lancée (hors équipe et trésorerie, vérifiées par ResearchManager) ?</summary>
+        public bool CanResearch(PatentData p, out string reason)
         {
             reason = "";
             if (p == null) { reason = "Brevet inconnu."; return false; }
@@ -191,35 +185,68 @@ namespace CoasterInc.Systems
                 case PatentStatus.Competitor:
                 case PatentStatus.PublicDomain: reason = "Déjà déposé par la concurrence."; return false;
             }
-            if (IsFunding) { reason = "Le bureau externe travaille déjà sur une découverte."; return false; }
-            if (GameManager.Finance != null && !GameManager.Finance.CanAfford(GetFundingCost(p)))
-            { reason = "Fonds insuffisants."; return false; }
             return true;
+        }
+
+        /// <summary>
+        /// Brevets de la concurrence exploités par un type d'attraction (les siens et ceux de ses technologies requises,
+        /// prérequis compris) : redevance due à chaque projet de ce type (D55).
+        /// </summary>
+        public List<PatentData> GetRideRoyaltyPatents(CoasterData ride)
+        {
+            var list = new List<PatentData>();
+            foreach (PatentData p in GetRideLineage(ride))
+                if (GetStatus(p) == PatentStatus.Competitor) list.Add(p);
+            return list;
+        }
+
+        /// <summary>Tous les brevets dont dépend un type d'attraction (les siens et ceux de ses technologies, prérequis compris)</summary>
+        public static List<PatentData> GetRideLineage(CoasterData ride)
+        {
+            var list = new List<PatentData>();
+            if (ride == null) return list;
+            foreach (PatentData p in ride.requiredPatents) if (!list.Contains(p)) list.Add(p);
+            foreach (TechnologyData t in ride.requiredTechnologies)
+                foreach (PatentData p in GetLineage(t)) if (!list.Contains(p)) list.Add(p);
+            return list;
+        }
+
+        /// <summary>Tous les brevets d'un type d'attraction sont découverts (par le joueur ou la concurrence)</summary>
+        public bool RidePatentsDiscovered(CoasterData ride)
+        {
+            foreach (PatentData p in GetRideLineage(ride)) if (!IsDiscovered(p)) return false;
+            return true;
+        }
+
+        /// <summary>Taux de redevance d'un projet de ce type (part des honoraires, plafonnée)</summary>
+        public float GetRideRoyaltyRate(CoasterData ride) =>
+            Mathf.Min(GameConstants.RIDE_ROYALTY_MAX, GetRideRoyaltyPatents(ride).Count * GameConstants.RIDE_ROYALTY_RATE);
+
+        /// <summary>Paie la redevance d'un projet (au lancement) ; retourne le montant</summary>
+        public float PayRideRoyalty(CoasterData ride, float baseAmount)
+        {
+            float rate = GetRideRoyaltyRate(ride);
+            float amount = Mathf.Round(baseAmount * rate / 10f) * 10f;
+            if (amount <= 0f) return 0f;
+            GameManager.Finance?.RemoveMoney(amount, $"Redevance de brevets : {ride.coasterName}", allowDebt: true);
+            royaltiesPaid += amount;
+            return amount;
+        }
+
+        /// <summary>Brevet obtenu par le joueur (recherche terminée)</summary>
+        public void Grant(PatentData p)
+        {
+            if (p == null || OwnsPatent(p.id)) return;
+            int year = Year;
+            owned.Add(new OwnedPatent { patentId = p.id, grantedYear = year, expiryYear = year + GameConstants.PATENT_DURATION_YEARS });
+            GameManager.Reputation?.OnPatentDiscovered();
+            OnPatentGranted?.Invoke(p);
+            if (GameConstants.DEBUG_MODE) Debug.Log($"[PatentManager] Brevet obtenu : {p.patentName}");
         }
 
         // ===================================================================
         // ACTIONS
         // ===================================================================
-
-        /// <summary>Finance la découverte auprès du bureau de recherche externe (paiement immédiat)</summary>
-        public bool StartFunding(string patentId)
-        {
-            PatentData p = GameDatabase.GetPatent(patentId);
-            if (!CanFund(p, out string reason))
-            {
-                Debug.LogWarning($"[PatentManager] Financement impossible ({patentId}) : {reason}");
-                return false;
-            }
-            float cost = GetFundingCost(p);
-            if (!GameManager.Finance.RemoveMoney(cost, $"Bureau de recherche externe : {p.patentName}")) return false;
-
-            fundingId = p.id;
-            fundingMonthsDone = 0;
-            fundingMonthsTotal = GetFundingMonths(p);
-            if (GameConstants.DEBUG_MODE)
-                Debug.Log($"[PatentManager] Découverte financée : {p.patentName} ({fundingMonthsTotal} mois, {cost:N0} €)");
-            return true;
-        }
 
         /// <summary>Paie à la concurrence la redevance d'une recherche lancée par le joueur ; retourne le montant</summary>
         public float PayRoyalties(TechnologyData tech, float baseCost)
@@ -241,34 +268,22 @@ namespace CoasterInc.Systems
 
         public void OnMonthTick(int year, int month)
         {
-            UpdateFunding(year);
+            CheckLostRaces(year);
             if (month == 1) CollectRoyalties(year);
         }
 
-        private void UpdateFunding(int year)
+        /// <summary>La concurrence dépose le brevet à sa date historique : une découverte en cours est perdue</summary>
+        private void CheckLostRaces(int year)
         {
-            if (!IsFunding) return;
-            PatentData p = CurrentFunding;
-            if (p == null) { fundingId = ""; return; }
-
-            // La concurrence dépose le brevet à sa date historique : course perdue
-            if (year >= p.historicalYear)
+            ResearchManager rm = ResearchManager.Instance;
+            if (rm == null) return;
+            foreach (ResearchProject r in rm.GetProjects(ResearchKind.Patent))
             {
-                fundingId = "";
-                fundingMonthsDone = fundingMonthsTotal = 0;
+                PatentData p = GameDatabase.GetPatent(r.targetId);
+                if (p == null || year < p.historicalYear) continue;
+                rm.Abort(r);
                 OnPatentLost?.Invoke(p);
-                return;
             }
-
-            fundingMonthsDone++;
-            if (fundingMonthsDone < fundingMonthsTotal) return;
-
-            fundingId = "";
-            fundingMonthsDone = fundingMonthsTotal = 0;
-            owned.Add(new OwnedPatent { patentId = p.id, grantedYear = year, expiryYear = year + GameConstants.PATENT_DURATION_YEARS });
-            GameManager.Reputation?.OnPatentDiscovered();
-            OnPatentGranted?.Invoke(p);
-            if (GameConstants.DEBUG_MODE) Debug.Log($"[PatentManager] Brevet obtenu : {p.patentName}");
         }
 
         /// <summary>
@@ -309,9 +324,6 @@ namespace CoasterInc.Systems
         public PatentSaveData GetSaveData() => new PatentSaveData
         {
             owned = new List<OwnedPatent>(owned),
-            fundingId = fundingId,
-            fundingMonthsDone = fundingMonthsDone,
-            fundingMonthsTotal = fundingMonthsTotal,
             royaltiesEarned = royaltiesEarned,
             royaltiesPaid = royaltiesPaid
         };
@@ -319,22 +331,10 @@ namespace CoasterInc.Systems
         public void LoadFromSaveData(PatentSaveData data)
         {
             owned = new List<OwnedPatent>(data.owned);
-            fundingId = data.fundingId;
-            fundingMonthsDone = data.fundingMonthsDone;
-            fundingMonthsTotal = data.fundingMonthsTotal;
             royaltiesEarned = data.royaltiesEarned;
             royaltiesPaid = data.royaltiesPaid;
         }
 
-#if UNITY_EDITOR
-        [ContextMenu("Terminer la découverte en cours")]
-        private void DebugFinishFunding()
-        {
-            if (!IsFunding || GameManager.Time == null) return;
-            fundingMonthsDone = fundingMonthsTotal - 1;
-            UpdateFunding(GameManager.Time.CurrentYear);
-        }
-#endif
     }
 
     /// <summary>Brevet déposé par le joueur</summary>
@@ -352,9 +352,6 @@ namespace CoasterInc.Systems
     public class PatentSaveData
     {
         public List<OwnedPatent> owned = new List<OwnedPatent>();
-        public string fundingId;
-        public int fundingMonthsDone;
-        public int fundingMonthsTotal;
         public float royaltiesEarned;
         public float royaltiesPaid;
     }
