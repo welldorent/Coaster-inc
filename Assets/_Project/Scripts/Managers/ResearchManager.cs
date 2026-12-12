@@ -247,7 +247,7 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         /// <summary>Lance une recherche (paiement immédiat, redevances comprises)</summary>
-        public bool Start(ResearchKind kind, string id, string centerId, out string reason)
+        public bool StartResearch(ResearchKind kind, string id, string centerId, out string reason)
         {
             if (!CanStart(kind, id, centerId, out reason)) return false;
             bool internalLab = string.IsNullOrEmpty(centerId);

@@ -461,7 +461,7 @@ namespace CoasterInc.UI
 
         private void Launch(ResearchKind kind, string id, string centerId)
         {
-            if (GameManager.Research.Start(kind, id, centerId, out string reason))
+            if (GameManager.Research.StartResearch(kind, id, centerId, out string reason))
             {
                 HideTechSheet();
                 AudioManager.Play(Sfx.Success);

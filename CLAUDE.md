@@ -15,6 +15,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 
 ## Point de reprise (dernière session : 12 décembre 2026)
 - Session du 12/12, branche **`dev/attractions-recherche-rh`** (créée depuis `dev/etapes-4-5`, poussée, **non fusionnée**) : **60 types d'attractions** à rechercher (D55), contrats 25 % maîtrisés / 75 % existants, durées de conception par type ; **recherche par équipes** (laboratoire interne ou centres externes, D57) ; **RH** (onglet Équipe, moral, formation, augmentation, D56) ; tableau des salariés et glisser-déposer dans l'Atelier. Compile 0/0, **pas encore testé dans Unity** (HANDOFF § 12, « À vérifier »). Si Arnaud valide, fusionner `dev/etapes-4-5` puis cette branche dans `main`.
+- Testé automatiquement dans Unity le 12/12 via MCP (HANDOFF § 12) : aucune erreur ; reste le test à la main d'Arnaud (glisser-déposer au doigt, lisibilité).
 - **Note à ne pas perdre** : la **phase de construction sur site** n'est pas développée ; `buildMonths` est stocké par type (HANDOFF § 10, point 20).
 - Session du 10/12, branche **`dev/etapes-4-5`** (poussée, **non fusionnée**) : peaufinage après l'objectif + série parfaite + étoiles (D52), Atelier ludique (avatars, effets, sous-onglet **Équipe**), **étape 5** salariés et recrutement (D53), **étape 4** sauvegarde JSON + « Continuer » (D54). Compile 0/0, **pas encore testé dans Unity** : attendre le test d'Arnaud (HANDOFF § 12, liste « À vérifier »), puis fusionner dans `main`.
 - Ensuite : étape 6 (vraie UI), 7 (build Android) ; équilibrage (salaires, candidats, peaufinage).
@@ -42,7 +43,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 
 ## Environnement
 - **Unity 6000.6.8f1** (Unity 6), template **2D URP**.
-- Packages notables : Input System 1.20.1, URP 17.6, uGUI 2.6 (TextMeshPro inclus), **MCP for Unity** (`com.coplaydev.unity-mcp` v10) — ses outils n'étaient pas connectés à Claude Code le 07/12/2026.
+- Packages notables : Input System 1.20.1, URP 17.6, uGUI 2.6 (TextMeshPro inclus), **MCP for Unity** (`com.coplaydev.unity-mcp` v10) : serveur HTTP `http://localhost:8080/mcp` (à démarrer dans Unity, Window > MCP for Unity), enregistré dans Claude Code le 12/12/2026 (`claude mcp add --transport http --scope local unityMCP http://localhost:8080/mcp`). Permet de compiler, lire la Console, lancer le mode Play et exécuter du C# (`execute_code`). Pour faire avancer les images sans le focus : `Application.runInBackground = true`. La capture d'écran par caméra ignore l'UI en surcouche ; elle écrit dans `Assets/Screenshots` (à supprimer, ne pas commiter).
 - Active Input Handling = **Both** (le code n'utilise plus l'ancien `Input`).
 - **Vérifier la compilation sans Unity** : le SDK .NET 9 est installé. Copier `Assembly-CSharp.csproj` en remplaçant les `<Compile Include>` par `Assets/_Project/Scripts/**/*.cs` (chemins absolus en `/`), puis `dotnet build`. Le `.csproj` d'origine ne liste que les fichiers connus d'Unity.
 
