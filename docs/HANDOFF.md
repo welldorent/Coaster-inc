@@ -680,6 +680,8 @@ Ils viennent de la structure cible de février :
 ---
 
 20. **Phase de construction sur site non développée** (D55) : chaque type a sa durée `buildMonths` (`CoasterData.siteBuildMonths`), affichée mais sans effet. À intégrer avec le mode exploitant (chantier, coût de construction, inauguration différée).
+22. **À FAIRE : droit d'usage d'un brevet (licence)** (demande d'Arnaud du 12/12) : un contrat ne doit être acceptable que si le joueur a recherché toutes les technologies et tous les brevets nécessaires, **ou** a obtenu auprès du concurrent titulaire le droit d'usage du brevet (négociation, prix, durée, refus possible). En attendant, la redevance automatique (`PatentManager.PayRideRoyalty`, D55) tient lieu de licence : un type dont un brevet appartient à un concurrent reste recherchable.
+23. **À FAIRE : Atelier sans défilement** (demande d'Arnaud du 12/12) : l'écran Production (3 graphiques + plan + tableau des salariés) et la page Planning obligent à faire coulisser l'écran. Revoir la mise en page (graphiques plus compacts, tableau des salariés repliable ou en sous-onglet, plan plus petit) pour que tout tienne, y compris dans un Game view paysage.
 21. **Durées et coûts des 60 types = estimations** (`estimate: true`) : à affiner en jouant et avec de meilleures sources.
 
 ## 11. Annexes
@@ -1309,5 +1311,7 @@ Branche `dev/attractions-recherche-rh` (depuis `dev/etapes-4-5`, elle-même pas 
 
 **Test automatique dans Unity (12/12, via MCP for Unity).** Serveur MCP enregistré dans Claude Code (`claude mcp add --transport http --scope local unityMCP http://localhost:8080/mcp`). Correction trouvée : `ResearchManager.Start(...)` renommée `StartResearch` (Unity réserve `Start`). Vérifié sans erreur en mode Play : nouvelle partie, les 6 onglets, les 3 sous-onglets de Recherche et les 6 familles, 60 fiches d'attraction, 16 fiches de brevet, choix de l'équipe, recherche lancée chez un centre, embauches, filtres et tris de l'onglet Équipe, fiches salariés, contrat accepté puis projet lancé, dépôt d'un salarié sur un axe (`StaffDropTarget.Drop`), sauvegarde puis chargement (salariés, moral, recherche en cours). Simulation de 50 ans : les types modernes n'apparaissent qu'à leur époque (looping 1970, hyper et lancé 1990). Écran Production : 1 520 px de contenu, tient en portrait 1080 x 1920 (environ 1 620 px utiles) mais pas dans un Game view paysage. Pas de capture d'écran possible (Unity ne rend pas le Game view sans le focus). L'autosave de test a été supprimée.
 
-**Dette.** Voir § 10, points 20 et 21. Équilibrage du moral, des centres et des coûts de recherche à faire en jouant. Hauteur de la page Planning à vérifier sur écran réel (graphiques + tableau des salariés).
+**Retours d'Arnaud (12/12).** Validé (« pour le reste c'est bon ») : fusion dans `main`. Corrigé : le bouton « Accepter » d'une offre est grisé (« Non maîtrisé ») si le type n'est pas maîtrisé ou si les exigences dépassent les technologies maîtrisées (`CalculationSystem.ContractBlockReason`, contrôlé aussi dans `ContractSystem.AcceptContract`). Notés pour plus tard : licences de brevets (§ 10, point 22) et Atelier sans défilement (§ 10, point 23).
+
+**Dette.** Voir § 10, points 20 à 23. Équilibrage du moral, des centres et des coûts de recherche à faire en jouant. Hauteur de la page Planning à vérifier sur écran réel (graphiques + tableau des salariés).
 

@@ -250,6 +250,14 @@ namespace CoasterInc.Systems
                 return false;
             }
 
+            // Pas de contrat que le joueur ne sait pas concevoir (type et technologies maîtrisés)
+            string blocked = CalculationSystem.ContractBlockReason(contract);
+            if (blocked != null)
+            {
+                if (GameConstants.DEBUG_MODE) Debug.Log($"[ContractSystem] Contrat {contractId} refusé : {blocked}");
+                return false;
+            }
+
             availableContracts.Remove(contract);
             contract.status = ContractStatus.InProgress;
             activeContracts.Add(contract);

@@ -1098,12 +1098,12 @@ namespace CoasterInc.UI
                 RectTransform card = ContractCard(c, active: false);
 
                 int id = c.id;
-                string lockReason = TypeLockReason(c.RideTypeId);
+                string lockReason = TypeLockReason(c.RideTypeId) ?? CalculationSystem.ContractBlockReason(c);
                 RectTransform row = UIFactory.CreateRow(card, SMALL_BUTTON_HEIGHT, 10f);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
                 ActionNote(row, lockReason ?? PenaltyText(c), lockReason != null ? UIFactory.Warning : UIFactory.TextMuted);
-                bool canAccept = cs.CanAcceptMore;
-                Button accept = UIFactory.CreateButton(row, canAccept ? "Accepter" : "Complet", () =>
+                bool canAccept = cs.CanAcceptMore && lockReason == null;
+                Button accept = UIFactory.CreateButton(row, !cs.CanAcceptMore ? "Complet" : lockReason != null ? "Non maîtrisé" : "Accepter", () =>
                 {
                     if (GameManager.Contracts.AcceptContract(id)) { showOffers = false; MarkDirty(); }
                 }, UIFactory.Success, SMALL_BUTTON_HEIGHT, canAccept, SMALL_BUTTON_FONT);

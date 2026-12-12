@@ -119,6 +119,41 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         /// <summary>
+        /// Raison pour laquelle le joueur ne peut pas concevoir ce contrat (null = possible) :
+        /// type non maîtrisé (technologies et brevets du type), ou exigences du client hors de portée
+        /// avec les technologies maîtrisées (vitesse, inversions, taille).
+        /// </summary>
+        public static string ContractBlockReason(Contract contract)
+        {
+            if (contract == null) return "Contrat introuvable.";
+            CoasterData type = GameDatabase.GetCoaster(contract.RideTypeId);
+            if (type == null) return "Type d'attraction inconnu.";
+            TechnologyManager tm = TechnologyManager.Instance;
+            if (tm == null) return null;
+            if (!tm.IsRideUnlocked(type.id)) return $"Type non maîtrisé : « {type.coasterName} » (Recherche > Attractions).";
+
+            // Meilleures limites possibles : toutes les technologies maîtrisées compatibles, options comprises
+            float speedCap = type.maxSpeed;
+            int inversionBonus = 0;
+            foreach (TechnologyData t in GameDatabase.Technologies)
+            {
+                if (!tm.IsUnlocked(t.id) || !t.IsCompatibleWith(type.coasterType) || !type.IsCoaster) continue;
+                speedCap += t.speedBonus;
+                inversionBonus += t.inversionsBonus;
+            }
+            int inversionCap = type.IsCoaster ? Mathf.Min(type.maxInversions, inversionBonus) : type.maxInversions;
+
+            ContractRequirements req = contract.requirements;
+            if (req.minSpeed > speedCap + 0.01f)
+                return $"Vitesse exigée hors de portée ({req.minSpeed:F0} km/h, vous savez faire {speedCap:F0}) : recherchez des technologies.";
+            if (req.minInversions > inversionCap)
+                return $"{req.minInversions} inversion(s) exigée(s), vous savez en faire {inversionCap} : recherchez des technologies.";
+            if (req.minTrackLength > type.maxTrackLength + 0.01f)
+                return $"{type.sizeLabel} exigée hors limites ({req.minTrackLength:F0} {type.SizeUnit}).";
+            return null;
+        }
+
+        /// <summary>
         /// Évalue un plan de coaster.
         /// </summary>
         /// <param name="design">Le plan</param>
