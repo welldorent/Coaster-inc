@@ -106,6 +106,7 @@ namespace CoasterInc.Core
         public PatentSaveData patents;
         public CompetitorSaveData competitors;
         public StaffSaveData staff;
+        public ResearchSaveData research;
         public CoasterSaveData coasters;
     }
 }

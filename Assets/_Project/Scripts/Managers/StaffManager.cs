@@ -17,6 +17,14 @@ namespace CoasterInc.Systems
     /// - Chaque mois passé sur un axe fait progresser le salarié sur cet axe (rendements décroissants).
     ///
     /// L'affectation aux axes des projets est gérée par CoasterManager (AddStaff / RemoveStaff).
+    ///
+    /// Ressources humaines (D56) :
+    /// - Deux métiers : concepteurs (trois compétences, une par axe de production) et chercheurs
+    ///   (une compétence de recherche ; ils travaillent tous ensemble au laboratoire interne, voir ResearchManager).
+    /// - Moral (0 à 100) : il suit chaque mois une valeur visée qui dépend du salaire comparé au marché
+    ///   (le salaire du marché monte avec la compétence), de l'ennui (mois sans travail) et des bonus
+    ///   (augmentation, formation, belle livraison). Il règle la productivité ; trop bas, le salarié peut démissionner.
+    /// - Formation : quelques mois d'indisponibilité contre un gain de compétence. Augmentation : +10 % de salaire.
     /// </summary>
     public class StaffManager : MonoBehaviour
     {
@@ -127,6 +135,7 @@ namespace CoasterInc.Systems
                 initials = "VF",
                 isFounder = true,
                 skills = new[] { s, s, s },
+                morale = 100f,
                 hiredYear = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR
             });
             GenerateCandidates();
@@ -142,6 +151,66 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         public StaffMember GetStaff(int id) => staff.Find(m => m.id == id);
+
+        public int ResearcherCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (StaffMember m in staff) if (m.IsResearcher && !m.InTraining) n++;
+                return n;
+            }
+        }
+
+        /// <summary>Puissance du laboratoire interne : somme des compétences de recherche x productivité</summary>
+        public float ResearchPower
+        {
+            get
+            {
+                float p = 0f;
+                foreach (StaffMember m in staff)
+                    if (m.IsResearcher && !m.InTraining) p += m.research * Productivity(m);
+                return p;
+            }
+        }
+
+        /// <summary>Moral moyen (fondateur exclu)</summary>
+        public float AverageMorale
+        {
+            get
+            {
+                float sum = 0f; int n = 0;
+                foreach (StaffMember m in staff) if (!m.isFounder) { sum += m.morale; n++; }
+                return n > 0 ? sum / n : GameConstants.MORALE_START;
+            }
+        }
+
+        /// <summary>Productivité d'un salarié selon son moral (le fondateur est toujours à 1)</summary>
+        public static float Productivity(StaffMember m)
+        {
+            if (m == null || m.isFounder) return 1f;
+            return Mathf.Lerp(GameConstants.PRODUCTIVITY_MIN, GameConstants.PRODUCTIVITY_MAX, Mathf.Clamp01(m.morale / 100f));
+        }
+
+        /// <summary>Spécialité (D56) : axe le plus fort, ou généraliste si les deux meilleurs axes sont proches ; chercheur à part</summary>
+        public static StaffSpecialty Specialty(StaffMember m)
+        {
+            if (m.IsResearcher) return StaffSpecialty.Researcher;
+            int best = BestAxis(m);
+            float second = 0f;
+            for (int a = 0; a < m.skills.Length; a++) if (a != best) second = Mathf.Max(second, m.skills[a]);
+            if (m.skills[best] - second < GameConstants.GENERALIST_GAP * m.skills[best]) return StaffSpecialty.Generalist;
+            return (StaffSpecialty)best;
+        }
+
+        /// <summary>Compétence principale (meilleur axe ou recherche)</summary>
+        public static float MainSkill(StaffMember m) => m.IsResearcher ? m.research : m.skills[BestAxis(m)];
+
+        /// <summary>Salaire du marché pour les compétences actuelles du salarié</summary>
+        public static float MarketSalary(StaffMember m, int year) => SalaryFor(m, year);
+
+        /// <summary>Coût d'une formation à l'année courante</summary>
+        public static float TrainingCost(int year) => Mathf.Round(GameConstants.TRAINING_COST * CalculationSystem.Inflation(year) / 10f) * 10f;
 
         /// <summary>Frais d'embauche d'un candidat</summary>
         public static float HireFee(StaffMember m) => Mathf.Round(m.salary * GameConstants.HIRE_FEE_MONTHS);
@@ -202,24 +271,102 @@ namespace CoasterInc.Systems
             return true;
         }
 
+        /// <summary>Augmente le salaire de RAISE_RATE : moral en hausse, dépense mensuelle mise à jour</summary>
+        public bool GiveRaise(int id, out string reason)
+        {
+            reason = "";
+            StaffMember m = GetStaff(id);
+            if (m == null || m.isFounder) { reason = "Impossible pour ce salarié."; return false; }
+            float before = m.salary;
+            m.salary = Mathf.Round(m.salary * (1f + GameConstants.RAISE_RATE) / 10f) * 10f;
+            GameManager.Finance?.RemoveMonthlyExpense(before);
+            GameManager.Finance?.AddMonthlyExpense(m.salary);
+            m.morale = Mathf.Min(100f, m.morale + GameConstants.MORALE_RAISE_BONUS);
+            m.raises++;
+            OnStaffChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>
+        /// Envoie un salarié en formation sur un axe (0 à 2) ou en recherche (axe 3 = AXIS_RESEARCH) :
+        /// il quitte son affectation et reste indisponible TRAINING_MONTHS mois, puis gagne TRAINING_SKILL_GAIN.
+        /// </summary>
+        public bool StartTraining(int id, int axis, out string reason)
+        {
+            reason = "";
+            StaffMember m = GetStaff(id);
+            if (m == null) { reason = "Salarié introuvable."; return false; }
+            if (m.InTraining) { reason = "Déjà en formation."; return false; }
+            if (m.IsResearcher != (axis == StaffMember.AXIS_RESEARCH)) { reason = "Formation hors du métier du salarié."; return false; }
+            int year = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
+            float cost = TrainingCost(year);
+            FinanceManager f = GameManager.Finance;
+            if (f != null && !f.CanAfford(cost)) { reason = $"Trésorerie insuffisante ({cost:N0} €)."; return false; }
+
+            f?.RemoveMoney(cost, $"Formation : {m.name}");
+            CoasterManager.Instance?.Unassign(m);
+            m.trainingAxis = axis;
+            m.trainingMonthsLeft = GameConstants.TRAINING_MONTHS;
+            OnStaffChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>Remonte le moral de toute l'équipe (belle livraison)</summary>
+        public void BoostTeamMorale(float amount)
+        {
+            foreach (StaffMember m in staff) if (!m.isFounder) m.morale = Mathf.Clamp(m.morale + amount, 0f, 100f);
+            OnStaffChanged?.Invoke();
+        }
+
         // ===================================================================
         // TICK MENSUEL (après la production)
         // ===================================================================
 
+        /// <summary>Un salarié a démissionné (moral trop bas)</summary>
+        public event Action<StaffMember> OnResigned;
+
+        /// <summary>Une formation est terminée</summary>
+        public event Action<StaffMember> OnTrainingDone;
+
         public void OnMonthTick(int year, int month)
         {
-            // Progression : un mois sur un axe fait gagner de la compétence sur cet axe
+            // Progression : un mois sur un axe fait gagner de la compétence sur cet axe ;
+            // un mois au laboratoire (s'il travaille) fait progresser les chercheurs
             bool changed = false;
+            bool labBusy = ResearchManager.Instance != null && ResearchManager.Instance.LabProject != null;
             foreach (StaffMember m in staff)
             {
-                if (m.IsFree || m.axis < 0) continue;
-                float before = m.skills[m.axis];
-                float gain = GameConstants.STAFF_XP_PER_MONTH * (1f - before / GameConstants.STAFF_SKILL_MAX);
-                m.skills[m.axis] = Mathf.Min(GameConstants.STAFF_SKILL_MAX, before + Mathf.Max(0f, gain));
+                if (m.InTraining)
+                {
+                    m.trainingMonthsLeft--;
+                    if (m.trainingMonthsLeft <= 0) FinishTraining(m);
+                    changed = true;
+                    continue;
+                }
+                if (m.IsResearcher)
+                {
+                    if (!labBusy) { m.idleMonths++; continue; }
+                    m.idleMonths = 0;
+                    float before = m.research;
+                    m.research = Mathf.Min(GameConstants.STAFF_SKILL_MAX,
+                        before + Mathf.Max(0f, GameConstants.RESEARCH_XP_PER_MONTH * (1f - before / GameConstants.STAFF_SKILL_MAX)));
+                    m.monthsWorked++;
+                    if (Mathf.Floor(m.research * 10f) > Mathf.Floor(before * 10f)) OnSkillUp?.Invoke(m, StaffMember.AXIS_RESEARCH);
+                    changed = true;
+                    continue;
+                }
+                if (!m.IsAssigned || m.axis < 0) { m.idleMonths++; continue; }
+                m.idleMonths = 0;
+                float b = m.skills[m.axis];
+                float gain = GameConstants.STAFF_XP_PER_MONTH * (1f - b / GameConstants.STAFF_SKILL_MAX);
+                m.skills[m.axis] = Mathf.Min(GameConstants.STAFF_SKILL_MAX, b + Mathf.Max(0f, gain));
                 m.monthsWorked++;
-                if (Mathf.Floor(m.skills[m.axis] * 10f) > Mathf.Floor(before * 10f)) OnSkillUp?.Invoke(m, m.axis);
+                if (Mathf.Floor(m.skills[m.axis] * 10f) > Mathf.Floor(b * 10f)) OnSkillUp?.Invoke(m, m.axis);
                 changed = true;
             }
+
+            // Moral et démissions
+            UpdateMorale(year);
             if (changed) CoasterManager.Instance?.RefreshForces();
 
             // Nouveaux candidats
@@ -231,6 +378,47 @@ namespace CoasterInc.Systems
                 changed = true;
             }
             if (changed) OnStaffChanged?.Invoke();
+        }
+
+        private void FinishTraining(StaffMember m)
+        {
+            int axis = m.trainingAxis;
+            m.trainingAxis = -1;
+            m.trainingMonthsLeft = 0;
+            if (axis == StaffMember.AXIS_RESEARCH) m.research = Mathf.Min(GameConstants.STAFF_SKILL_MAX, m.research + GameConstants.TRAINING_SKILL_GAIN);
+            else if (axis >= 0 && axis < m.skills.Length) m.skills[axis] = Mathf.Min(GameConstants.STAFF_SKILL_MAX, m.skills[axis] + GameConstants.TRAINING_SKILL_GAIN);
+            m.morale = Mathf.Min(100f, m.morale + GameConstants.MORALE_TRAINING_BONUS);
+            OnTrainingDone?.Invoke(m);
+        }
+
+        /// <summary>Moral visé : base + écart de salaire au marché - ennui ; le moral s'en rapproche chaque mois</summary>
+        public static float TargetMorale(StaffMember m, int year)
+        {
+            float market = Mathf.Max(1f, MarketSalary(m, year));
+            float pay = (m.salary / market - 1f) * 10f * GameConstants.MORALE_PER_PAY_10PCT;
+            pay = Mathf.Clamp(pay, -GameConstants.MORALE_PAY_MAX, GameConstants.MORALE_PAY_MAX);
+            float idle = Mathf.Min(GameConstants.MORALE_IDLE_MAX,
+                                   Mathf.Max(0, m.idleMonths - GameConstants.MORALE_IDLE_GRACE) * GameConstants.MORALE_IDLE_PER_MONTH);
+            return Mathf.Clamp(GameConstants.MORALE_BASE + pay - idle, 0f, 100f);
+        }
+
+        private void UpdateMorale(int year)
+        {
+            for (int i = staff.Count - 1; i >= 0; i--)
+            {
+                StaffMember m = staff[i];
+                if (m.isFounder) { m.morale = 100f; continue; }
+                float target = TargetMorale(m, year);
+                m.morale = Mathf.Clamp(m.morale + (target - m.morale) * GameConstants.MORALE_ADJUST_RATE, 0f, 100f);
+
+                if (m.morale < GameConstants.MORALE_QUIT_THRESHOLD && UnityEngine.Random.value < GameConstants.MORALE_QUIT_CHANCE)
+                {
+                    CoasterManager.Instance?.Unassign(m);
+                    GameManager.Finance?.RemoveMonthlyExpense(m.salary);
+                    staff.RemoveAt(i);
+                    OnResigned?.Invoke(m);
+                }
+            }
         }
 
         // ===================================================================
@@ -253,7 +441,14 @@ namespace CoasterInc.Systems
         {
             float bonus = reputation * REPUTATION_SKILL_BONUS;
             var skills = new float[ProductionModel.AXIS_COUNT];
-            if (UnityEngine.Random.value < GENERALIST_SHARE)
+            bool researcher = UnityEngine.Random.value < GameConstants.CANDIDATE_RESEARCHER_SHARE;
+            float research = 0f;
+            if (researcher)
+            {
+                research = Round1(UnityEngine.Random.Range(GameConstants.CANDIDATE_SPECIALTY_MIN, GameConstants.CANDIDATE_SPECIALTY_MAX) + bonus);
+                for (int a = 0; a < skills.Length; a++) skills[a] = Round1(UnityEngine.Random.Range(0.2f, 0.5f));
+            }
+            else if (UnityEngine.Random.value < GENERALIST_SHARE)
             {
                 for (int a = 0; a < skills.Length; a++) skills[a] = Round1(UnityEngine.Random.Range(0.75f, 1.15f) + bonus);
             }
@@ -274,6 +469,9 @@ namespace CoasterInc.Systems
                 name = $"{first} {last}",
                 initials = $"{first[0]}{last[0]}",
                 skills = skills,
+                job = researcher ? StaffMember.JOB_RESEARCHER : StaffMember.JOB_DESIGNER,
+                research = research,
+                morale = GameConstants.MORALE_START,
                 hiredYear = year
             };
             m.salary = SalaryFor(m, year);
@@ -286,6 +484,7 @@ namespace CoasterInc.Systems
             float avg = 0f;
             foreach (float s in m.skills) avg += s;
             avg /= Mathf.Max(1, m.skills.Length);
+            if (m.IsResearcher) avg = m.research;
             float salary = GameConstants.STAFF_SALARY_BASE * Mathf.Pow(Mathf.Max(0.1f, avg), GameConstants.STAFF_SALARY_EXPONENT)
                            * CalculationSystem.Inflation(year);
             return Mathf.Round(salary / 10f) * 10f;
@@ -312,6 +511,8 @@ namespace CoasterInc.Systems
             candidates = data.candidates != null ? new List<StaffMember>(data.candidates) : new List<StaffMember>();
             nextId = data.nextId;
             monthsSinceRefresh = data.monthsSinceRefresh;
+            foreach (StaffMember m in staff)
+                if (m.morale <= 0f) m.morale = m.isFounder ? 100f : GameConstants.MORALE_START;   // sauvegarde antérieure au moral
             OnStaffChanged?.Invoke();
         }
 
@@ -340,8 +541,29 @@ namespace CoasterInc.Systems
         public int projectId = -1;      // -1 = libre
         public int axis = -1;
 
-        public bool IsFree => projectId < 0;
+        // Ressources humaines (D56)
+        public const int JOB_DESIGNER = 0;
+        public const int JOB_RESEARCHER = 1;
+        public const int AXIS_RESEARCH = 3;  // formation en recherche
+
+        public int job;                 // JOB_DESIGNER ou JOB_RESEARCHER
+        public float research;          // compétence de recherche (chercheurs)
+        public float morale = 70f;      // 0 à 100
+        public int idleMonths;          // mois consécutifs sans travail
+        public int trainingAxis = -1;   // axe de la formation en cours (AXIS_RESEARCH pour un chercheur)
+        public int trainingMonthsLeft;
+        public int raises;
+
+        public bool IsResearcher => job == JOB_RESEARCHER;
+        public bool InTraining => trainingMonthsLeft > 0;
+        public bool IsAssigned => projectId >= 0;
+
+        /// <summary>Concepteur disponible pour un axe de production</summary>
+        public bool IsFree => !IsResearcher && !InTraining && projectId < 0;
     }
+
+    /// <summary>Spécialité affichée d'un salarié (les trois premières valeurs = axes de production)</summary>
+    public enum StaffSpecialty { Engineering = 0, Theming = 1, Automation = 2, Generalist = 3, Researcher = 4 }
 
     /// <summary>Données de sauvegarde du StaffManager</summary>
     [Serializable]

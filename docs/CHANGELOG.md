@@ -5,6 +5,22 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.7] - 2026-12-12
+
+Demandes d'Arnaud du 10/12 : tous les types d'attractions, recherche par équipes, ressources humaines.
+
+### Ajouté
+- **Section 2.1.5** : 60 types d'attractions débloqués par la recherche (technologies + brevets du joueur ou des concurrents), redevance par projet quand un brevet appartient à un concurrent
+- Durées de conception et de construction propres à chaque type (la construction sur site reste à développer)
+- Contrats : 25 % de types maîtrisés, 75 % de types existants dont les brevets sont découverts
+- Recherche par le laboratoire interne (chercheurs salariés) ou par quatre centres externes (marge, risque de retard, nombre de chercheurs)
+- Ressources humaines : métiers (concepteur, chercheur), spécialités et généralistes, moral, formation, augmentation, démission ; tableau paginé
+- Atelier : tableau des salariés par spécialité et occupation, glisser-déposer des salariés sur les axes
+
+### Modifié
+- Les brevets se recherchent comme les autres recherches (laboratoire ou centre externe)
+- L'équipe quitte l'Atelier pour son propre onglet, Équipe
+
 ## [1.6] - 2026-12-10
 
 Demandes d'Arnaud du 08/12 : améliorer encore un peu un projet après l'objectif, Atelier plus ludique ; étapes 4 (sauvegarde) et 5 (salariés) de la feuille de route.

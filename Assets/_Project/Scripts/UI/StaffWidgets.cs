@@ -49,27 +49,47 @@ namespace CoasterInc.UI
             return rt;
         }
 
+        /// <summary>Avatar que l'on peut glisser jusqu'à un axe (StaffDrag) ; onClick facultatif</summary>
+        public static RectTransform DraggableAvatar(Transform parent, StaffMember m, float size, Action onClick, bool draggable)
+        {
+            RectTransform rt = Avatar(parent, m, size, onClick);
+            if (m.InTraining) rt.GetComponent<Image>().color = Color.Lerp(AvatarColor(m), Color.white, 0.55f);
+            if (!draggable) return rt;
+            rt.GetComponent<Image>().raycastTarget = true;
+            rt.gameObject.AddComponent<StaffDrag>().staffId = m.id;
+            return rt;
+        }
+
         /// <summary>Trois lignes « Ingé. [=====    ] 1,2 » (barre pleine = compétence maximale)</summary>
         public static void SkillBars(Transform parent, StaffMember m, float rowHeight = 22f)
         {
+            if (m.IsResearcher)
+            {
+                SkillBar(parent, "Rech.", m.research, UIFactory.Research, rowHeight);
+                return;
+            }
             for (int a = 0; a < m.skills.Length && a < ProductionModel.AXIS_COUNT; a++)
+                SkillBar(parent, AXIS_SHORT[a], m.skills[a], AxisChart.AxisColor(ProductionModel.Axes[a]), rowHeight);
+        }
+
+        /// <summary>Une ligne « libellé [=====    ] 1,2 »</summary>
+        public static void SkillBar(Transform parent, string name, float skill, Color c, float rowHeight = 22f)
+        {
             {
                 RectTransform row = UIFactory.CreateRow(parent, rowHeight, 8f);
                 var h = row.GetComponent<HorizontalLayoutGroup>();
                 h.childForceExpandWidth = false;
                 h.childAlignment = TextAnchor.MiddleLeft;
-                Color c = AxisChart.AxisColor(ProductionModel.Axes[a]);
-
-                TextMeshProUGUI label = UIFactory.CreateText(row, AXIS_SHORT[a], 17f, c, TextAlignmentOptions.MidlineLeft, true);
+                TextMeshProUGUI label = UIFactory.CreateText(row, name, 17f, c, TextAlignmentOptions.MidlineLeft, true);
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 UIFactory.SetWidth(label.rectTransform, 64f);
 
                 RectTransform barHolder = UIFactory.CreateRect(row, "Bar");
                 UIFactory.AddVertical(barHolder.gameObject, 0f, new RectOffset(0, 0, (int)(rowHeight * 0.3f), 0), fitHeight: false);
                 UIFactory.SetWidth(barHolder, 80f, 1f);
-                UIFactory.CreateProgressBar(barHolder, m.skills[a] / GameConstants.STAFF_SKILL_MAX, c, rowHeight * 0.45f);
+                UIFactory.CreateProgressBar(barHolder, skill / GameConstants.STAFF_SKILL_MAX, c, rowHeight * 0.45f);
 
-                TextMeshProUGUI value = UIFactory.CreateText(row, $"{m.skills[a]:0.0}", 17f, UIFactory.TextMain, TextAlignmentOptions.MidlineRight, true);
+                TextMeshProUGUI value = UIFactory.CreateText(row, $"{skill:0.0}", 17f, UIFactory.TextMain, TextAlignmentOptions.MidlineRight, true);
                 value.textWrappingMode = TextWrappingModes.NoWrap;
                 UIFactory.SetWidth(value.rectTransform, 40f);
             }
@@ -78,16 +98,50 @@ namespace CoasterInc.UI
         /// <summary>« Spécialiste décors », « Polyvalent »...</summary>
         public static string ProfileName(StaffMember m)
         {
-            if (m.isFounder) return "Fondateur · profil moyen";
-            float min = float.MaxValue, max = 0f;
-            foreach (float s in m.skills) { min = Mathf.Min(min, s); max = Mathf.Max(max, s); }
-            if (max - min < 0.35f) return "Polyvalent";
-            return StaffManager.BestAxis(m) switch
-            {
-                0 => "Spécialiste ingénierie",
-                1 => "Spécialiste décors",
-                _ => "Spécialiste sécurité"
-            };
+            if (m.isFounder) return "Fondateur · généraliste";
+            return SpecialtyName(StaffManager.Specialty(m), full: true);
         }
+
+        /// <summary>Nom d'une spécialité (D56)</summary>
+        public static string SpecialtyName(StaffSpecialty s, bool full = false) => s switch
+        {
+            StaffSpecialty.Engineering => full ? "Spécialiste ingénierie" : "Spé. ingé.",
+            StaffSpecialty.Theming     => full ? "Spécialiste thématisation" : "Spé. théma.",
+            StaffSpecialty.Automation  => full ? "Spécialiste automatisation" : "Spé. automa.",
+            StaffSpecialty.Generalist  => "Généraliste",
+            _                          => "Chercheur"
+        };
+
+        public static Color SpecialtyColor(StaffSpecialty s) => s switch
+        {
+            StaffSpecialty.Engineering => AxisChart.AxisColor(ProductionAxis.Engineering),
+            StaffSpecialty.Theming     => AxisChart.AxisColor(ProductionAxis.Theming),
+            StaffSpecialty.Automation  => AxisChart.AxisColor(ProductionAxis.Safety),
+            StaffSpecialty.Generalist  => UIFactory.Ink,
+            _                          => UIFactory.Research
+        };
+
+        /// <summary>Couleur du moral : rouge (mécontent), orange, vert (heureux)</summary>
+        public static Color MoraleColor(float morale) =>
+            morale < 35f ? UIFactory.Danger : morale < 60f ? UIFactory.Warning : UIFactory.Success;
+
+        public static string MoraleLabel(float morale) =>
+            morale < 25f ? "Prêt à partir" : morale < 40f ? "Mécontent" : morale < 60f ? "Mitigé" : morale < 80f ? "Content" : "Ravi";
+
+        /// <summary>Occupation actuelle en clair</summary>
+        public static string Occupation(StaffMember m)
+        {
+            if (m.InTraining) return $"Formation ({m.trainingMonthsLeft} mois)";
+            if (m.IsResearcher)
+                return GameManager.Research != null && GameManager.Research.LabProject != null ? "Laboratoire" : "Labo inactif";
+            if (!m.IsAssigned) return "Disponible";
+            CoasterProject p = GameManager.Coasters != null ? GameManager.Coasters.GetProject(m.projectId) : null;
+            string axis = m.axis >= 0 && m.axis < AXIS_SHORT.Length ? AXIS_SHORT[m.axis] : "";
+            return p != null ? $"{axis} · {p.name}" : "Projet";
+        }
+
+        /// <summary>Occupé au sens du tableau des salariés (projet, laboratoire actif, formation)</summary>
+        public static bool IsBusy(StaffMember m) =>
+            m.InTraining || (m.IsResearcher ? GameManager.Research != null && GameManager.Research.LabProject != null : m.IsAssigned);
     }
 }

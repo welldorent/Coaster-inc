@@ -146,19 +146,9 @@ namespace CoasterInc.Systems
 
         public CoasterProject GetProject(int projectId) => projects.Find(p => p.id == projectId);
 
-        /// <summary>Types de coasters que le joueur sait construire</summary>
-        public List<CoasterData> GetUnlockedCoasterTypes()
-        {
-            var list = new List<CoasterData>();
-            foreach (var c in GameDatabase.Coasters)
-            {
-                bool ok = true;
-                foreach (var req in c.requiredTechnologies)
-                    if (TechnologyManager.Instance == null || !TechnologyManager.Instance.IsUnlocked(req.id)) { ok = false; break; }
-                if (ok) list.Add(c);
-            }
-            return list;
-        }
+        /// <summary>Types d'attractions que le joueur sait concevoir (recherchés, D55)</summary>
+        public List<CoasterData> GetUnlockedCoasterTypes() =>
+            TechnologyManager.Instance != null ? TechnologyManager.Instance.GetUnlockedRides() : new List<CoasterData>();
 
         /// <summary>Nom affiché d'une phase</summary>
         public static string GetPhaseName(ProjectPhase phase) => phase switch
@@ -232,6 +222,12 @@ namespace CoasterInc.Systems
             }
             project.phase = GetPhase(project);
             projects.Add(project);
+
+            // Redevance : le type exploite des brevets détenus par la concurrence (D55)
+            CoasterData rideType = GameDatabase.GetCoaster(design.coasterId);
+            if (PatentManager.Instance != null && rideType != null)
+                PatentManager.Instance.PayRideRoyalty(rideType, contract != null ? contract.fee : stats.cost * GameConstants.RIDE_ROYALTY_BASE_SHARE);
+
             OnProjectStarted?.Invoke(project);
 
             if (GameConstants.DEBUG_MODE)
@@ -263,6 +259,7 @@ namespace CoasterInc.Systems
             CoasterProject p = GetProject(projectId);
             StaffMember m = GetStaff(staffId);
             if (p == null || m == null) return false;
+            if (m.IsResearcher || m.InTraining) return false;
             if (m.projectId == p.id && m.axis == (int)axis) return false;
             Unassign(m);
             Assign(p, m, (int)axis);
@@ -297,7 +294,7 @@ namespace CoasterInc.Systems
         /// <summary>Libère un salarié de son axe (licenciement, changement d'affectation)</summary>
         public void Unassign(StaffMember m)
         {
-            if (m == null || m.IsFree) return;
+            if (m == null || !m.IsAssigned) return;
             CoasterProject p = GetProject(m.projectId);
             if (p != null && m.axis >= 0 && m.axis < p.axes.Count)
             {
@@ -326,7 +323,7 @@ namespace CoasterInc.Systems
             foreach (int id in s.staffIds)
             {
                 StaffMember m = GetStaff(id);
-                if (m != null) force += m.skills[axis];
+                if (m != null) force += m.skills[axis] * StaffManager.Productivity(m);
             }
             if (Mathf.Approximately(force, s.force) && s.trace.Count > 0) return;
             s.force = force;
@@ -544,6 +541,7 @@ namespace CoasterInc.Systems
                 ContractSystem.Instance.DeliverContract(p.contractId, new ContractDelivery
                 {
                     coasterType = type != null ? type.coasterType : CoasterType.Wooden,
+                    rideTypeId = p.design.coasterId,
                     maxSpeed = p.design.maxSpeed,
                     trackLength = p.design.trackLength,
                     inversions = p.design.inversions,

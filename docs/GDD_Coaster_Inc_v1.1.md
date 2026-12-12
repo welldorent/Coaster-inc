@@ -9,7 +9,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.6 - Peaufinage après objectif, série parfaite, salariés et recrutement, sauvegarde |
+| **Version** | 1.7 - Tous les types d'attractions, recherche par équipes, ressources humaines |
 | **Date** | 08/12/2026 |
 | **Plateforme** | Mobile (Android/iOS) puis PC |
 | **Moteur** | Unity (C#) |
@@ -29,6 +29,7 @@
 | 1.4 | 08/12/2026 | § 2.1.1 : livraison décidée par le joueur, mois de finitions (défauts corrigés, quelques points) ; § 3.1 : boutons x1, x2, x3 |
 | 1.5 | 08/12/2026 | § 2.1.1 : production à trois axes, courbes de charge, plan par paliers |
 | 1.6 | 10/12/2026 | § 2.1.1 : peaufinage après l'objectif d'un axe, série parfaite, qualité en étoiles ; salariés (recrutement, salaires, progression) ; § 4 : sauvegarde automatique et manuelle |
+| 1.7 | 12/12/2026 | § 2.1.5 : 60 types d'attractions à rechercher (technologies + brevets), contrats 25 % types maîtrisés / 75 % types existants, durées de conception par type ; recherche par le laboratoire interne ou des centres externes ; ressources humaines (métiers, moral, formation, augmentation) |
 
 ---
 
@@ -200,6 +201,28 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 - Classement mondial des fabricants (rivalité avec Vekoma, B&M, Intamin, Gerstlauer...)
 - Niveau de reconnaissance influençant l'accès aux contrats prestigieux
 - Système de brevets : Bonus temporaire pour être le premier à inventer une technologie
+
+### 2.1.5 Types d'attractions, recherche et ressources humaines (v1.7, 12/12/2026)
+
+> Demande d'Arnaud du 10/12/2026 (décisions D55 à D57 du HANDOFF).
+
+**Types d'attractions.** Le bureau d'études peut concevoir **60 types** : 27 montagnes russes, 10 manèges, 8 tours et attractions verticales, 4 attractions aquatiques, 8 parcours scéniques et salles de simulation, 3 transports. Dix types sont maîtrisés dès 1950 (montagnes russes en bois et pour enfants, carrousel, chaises volantes, autos tamponneuses, grande roue, shoot-the-chute, rivière en barque, train fantôme, petit train). Les autres se débloquent dans **Recherche > Attractions** :
+- un type devient « recherchable » quand ses **technologies** sont maîtrisées et ses **brevets** découverts, par le joueur **ou par un concurrent** ;
+- si un brevet nécessaire appartient à un concurrent, chaque projet de ce type paie une **redevance** (5 % des honoraires par brevet, 25 % au plus) ;
+- chaque type a sa durée de conception (en mois, de quelques mois pour un manège à 12-20 mois pour un coaster record) et sa durée de construction sur site. Exemple : montagne russe en bois, **6 à 10 mois de conception**. Les durées sont des estimations tirées de sources publiques (voir `coasters.json`, champ `_comment`).
+- **Phase de construction sur site : pas encore développée.** La durée est enregistrée (`buildMonths`) pour plus tard (exploitant, chantier).
+
+**Contrats.** Environ **25 %** des offres portent sur un type déjà maîtrisé ; les **75 %** restants sur un type tiré au hasard parmi ceux qui existent à cette date (ou que le joueur maîtrise déjà) et dont **tous les brevets sont découverts**. Les types les plus modernes n'apparaissent donc que tard. Un contrat d'un type non maîtrisé pousse à le rechercher.
+
+**Recherche par équipes.** Toute recherche (technologie, type d'attraction, brevet) demande un travail en « chercheurs-mois ». Deux façons de la mener, en parallèle :
+- le **laboratoire interne** : les chercheurs salariés y travaillent ensemble sur un seul projet ; il ne paie que le matériel (50 % du coût de base) ; durée = travail / puissance des chercheurs ;
+- un **centre de recherche externe** (un projet chacun) : quatre centres, ouverts selon l'époque, qui diffèrent par le nombre de chercheurs, la marge (20 % à 110 %) et le risque de retard (3 % à 25 % par mois).
+
+**Ressources humaines (onglet Équipe).** Deux métiers : concepteurs (trois compétences, ingénierie, thématisation, automatisation) et chercheurs (une compétence, recherche). Spécialité = compétence la plus haute ; **généraliste** quand l'écart avec la deuxième est inférieur à 25 % de la plus haute.
+- **Moral** (0 à 100) : tend vers une cible qui dépend du salaire comparé au marché et de l'inactivité ; un salarié mécontent travaille moins bien (productivité 75 % à 110 %) et peut démissionner sous 25.
+- **Actions** : augmentation de 10 %, formation (2 mois d'absence, +0,2 de compétence), licenciement avec indemnité.
+- Le tableau des salariés se filtre, se trie et se découpe en pages : il reste lisible avec plusieurs dizaines de personnes (60 au plus).
+- Dans l'Atelier, un tableau spécialité x occupation (disponibles / occupés) montre toute l'équipe ; on **glisse une pastille** de salarié sur un axe pour l'y affecter.
 
 ## 2.2 Phase 2 : Gestionnaire de Parcs d'Attractions
 

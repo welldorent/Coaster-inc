@@ -167,6 +167,7 @@ namespace CoasterInc.Data.History
         public string parkId = "";
         public string typeId = "";
         public string subtypeId = "";
+        public string rideTypeId = "";      // type d'attraction du jeu (coasters.json, D55)
         public string manufacturerId = "";
         public string manufacturerName = "";
         public string designer = "";

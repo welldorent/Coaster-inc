@@ -132,14 +132,13 @@ namespace CoasterInc.Systems
 
             if (type == null)
             {
-                stats.errors.Add("Type de coaster inconnu.");
+                stats.errors.Add("Type d'attraction inconnu.");
                 return stats;
             }
 
-            // --- Type débloqué ? ---
-            foreach (var req in type.requiredTechnologies)
-                if (!unlockedTechIds.Contains(req.id))
-                    stats.errors.Add($"Type verrouillé : recherchez « {req.technologyName} ».");
+            // --- Type maîtrisé ? (recherche du type, onglet Recherche > Attractions) ---
+            if (TechnologyManager.Instance != null && !TechnologyManager.Instance.IsRideUnlocked(type.id))
+                stats.errors.Add($"Type non maîtrisé : recherchez « {type.coasterName} » (Recherche > Attractions).");
 
             // --- Technologies appliquées : passives débloquées + options cochées ---
             List<TechnologyData> applied = GetAppliedTechnologies(type, design.optionTechIds, unlockedTechIds, stats);
@@ -155,8 +154,12 @@ namespace CoasterInc.Systems
 
             foreach (var t in applied)
             {
-                stats.speedCap       += t.speedBonus;
-                inversionBonus       += t.inversionsBonus;
+                // Vitesse et inversions apportées par les technologies : coasters seulement
+                if (type.IsCoaster)
+                {
+                    stats.speedCap   += t.speedBonus;
+                    inversionBonus   += t.inversionsBonus;
+                }
                 capacityBonus        += t.capacityBonus;
                 maintenanceReduction += t.maintenanceReduction;
                 pleasureBonus        += t.pleasureBonus;
@@ -164,15 +167,16 @@ namespace CoasterInc.Systems
                 implementationCost   += t.implementationCost * t.costMultiplier;
                 implementationDays   += t.implementationTimeDays;
             }
-            stats.inversionCap = Mathf.Min(type.maxInversions, inversionBonus);
+            stats.inversionCap = type.IsCoaster ? Mathf.Min(type.maxInversions, inversionBonus) : type.maxInversions;
 
             // --- Vérifications des paramètres ---
             if (design.maxSpeed > stats.speedCap + 0.01f)
                 stats.errors.Add($"Vitesse trop élevée : {stats.speedCap:F0} km/h maximum.");
-            if (design.maxSpeed < 20f)
-                stats.errors.Add("Vitesse trop faible (20 km/h minimum).");
+            float minSpeed = MinSpeed(type);
+            if (design.maxSpeed < minSpeed - 0.01f)
+                stats.errors.Add($"Vitesse trop faible ({minSpeed:F0} km/h minimum).");
             if (design.trackLength < stats.minLength || design.trackLength > stats.maxLength)
-                stats.errors.Add($"Longueur hors limites : {stats.minLength:F0} à {stats.maxLength:F0} m.");
+                stats.errors.Add($"{type.sizeLabel} hors limites : {stats.minLength:F0} à {stats.maxLength:F0} {type.SizeUnit}.");
             if (design.inversions > stats.inversionCap)
                 stats.errors.Add(stats.inversionCap == 0
                     ? "Aucune inversion possible : il faut un élément d'inversion (looping, corkscrew…)."
@@ -189,16 +193,19 @@ namespace CoasterInc.Systems
                        + implementationCost;
             stats.cost = Mathf.Round(cost * Inflation(year) / 100f) * 100f;
 
-            // --- Délai ---
-            float months = type.baseBuildMonths * (1f + design.trackLength / BUILD_LENGTH_REFERENCE)
-                         + design.inversions * BUILD_MONTHS_PER_INVERSION
-                         + implementationDays / 30f;
-            months *= 1f - Mathf.Min(MAX_PRODUCTION_REDUCTION, productionReduction);
-            stats.buildMonths = Mathf.Max(1, Mathf.CeilToInt(months));
+            // --- Délai de conception (D55) : durée propre au type, selon la taille ; les technologies
+            // ne réduisent que la part variable (jamais sous le minimum du type) ---
+            float sizeT = type.maxTrackLength > type.minTrackLength
+                ? Mathf.InverseLerp(type.minTrackLength, type.maxTrackLength, design.trackLength) : 0f;
+            float variable = (type.designMonthsMax - type.designMonthsMin) * sizeT
+                           + design.inversions * BUILD_MONTHS_PER_INVERSION
+                           + implementationDays / 30f;
+            variable *= 1f - Mathf.Min(MAX_PRODUCTION_REDUCTION, productionReduction);
+            stats.buildMonths = Mathf.Max(1, Mathf.CeilToInt(type.designMonthsMin + variable));
 
             // --- Durée du tour et capacité ---
             float avgSpeedMs = Mathf.Max(1f, design.maxSpeed / 3.6f * GameConstants.AVERAGE_SPEED_RATIO);
-            stats.durationSeconds = design.trackLength / avgSpeedMs;
+            stats.durationSeconds = type.trackBased ? design.trackLength / avgSpeedMs : type.rideDuration;
             float cycle = stats.durationSeconds + GameConstants.STATION_CYCLE_SECONDS;
             stats.hourlyCapacity = Mathf.RoundToInt(
                 type.numberOfTrains * type.maxCapacityPerTrain * (3600f / cycle) * (1f + capacityBonus));
@@ -214,7 +221,7 @@ namespace CoasterInc.Systems
 
             // --- Synergies et plaisir ---
             stats.synergy = type.CalculateSynergyBonus(applied);
-            float pleasure = type.CalculatePleasureScore(design.maxSpeed, design.inversions, stats.durationSeconds, stats.innovation);
+            float pleasure = type.CalculatePleasureScore(EquivalentSpeed(type, design.maxSpeed), design.inversions, stats.durationSeconds, stats.innovation);
             pleasure = pleasure * (1f + stats.synergy) + pleasureBonus;
             stats.pleasure = Mathf.Clamp(pleasure, 0f, 100f);
 
@@ -228,12 +235,12 @@ namespace CoasterInc.Systems
                 expected = EXPECTED_PLEASURE[Mathf.Clamp((int)contract.difficulty, 0, EXPECTED_PLEASURE.Length - 1)];
                 var req = contract.requirements;
 
-                if (type.coasterType != contract.coasterType)
-                { stats.meetsRequirements = false; stats.errors.Add($"Le client veut : {GetTypeName(contract.coasterType)}."); }
+                if (type.id != contract.RideTypeId)
+                { stats.meetsRequirements = false; stats.errors.Add($"Le client veut : {GetTypeName(contract.RideTypeId)}."); }
                 if (design.maxSpeed < req.minSpeed)
                 { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : vitesse min. {req.minSpeed:F0} km/h."); }
                 if (design.trackLength < req.minTrackLength)
-                { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : longueur min. {req.minTrackLength:F0} m."); }
+                { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : {type.sizeLabel.ToLowerInvariant()} min. {req.minTrackLength:F0} {type.SizeUnit}."); }
                 if (design.inversions < req.minInversions)
                 { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : {req.minInversions} inversion(s) minimum."); }
                 if (contract.costCap > 0f && stats.cost > contract.costCap)
@@ -296,6 +303,7 @@ namespace CoasterInc.Systems
         public static void GetEraCapability(CoasterData type, int year, out float speedCap, out int inversionCap)
         {
             speedCap = type.maxSpeed;
+            if (!type.IsCoaster) { inversionCap = type.maxInversions; return; }
             int inversions = 0;
             foreach (var t in GameDatabase.Technologies)
             {
@@ -324,9 +332,28 @@ namespace CoasterInc.Systems
         /// <summary>Délai estimé (mois) d'un coaster minimal respectant des exigences</summary>
         public static int EstimateBuildMonths(CoasterData type, float length, int inversions)
         {
-            float months = type.baseBuildMonths * (1f + length / BUILD_LENGTH_REFERENCE)
+            float sizeT = type.maxTrackLength > type.minTrackLength ? Mathf.InverseLerp(type.minTrackLength, type.maxTrackLength, length) : 0f;
+            float months = type.designMonthsMin + (type.designMonthsMax - type.designMonthsMin) * sizeT
                          + inversions * BUILD_MONTHS_PER_INVERSION;
             return Mathf.Max(1, Mathf.CeilToInt(months));
+        }
+
+        /// <summary>Vitesse minimale réglable : 20 km/h pour un coaster, un quart du maximum pour les autres attractions</summary>
+        public static float MinSpeed(CoasterData type) =>
+            type.IsCoaster ? 20f : Mathf.Max(1f, Mathf.Round(type.maxSpeed * 0.25f));
+
+        /// <summary>
+        /// Vitesse ressentie pour le plaisir : celle d'un coaster ; pour les autres attractions, la part
+        /// de leur vitesse maximale rapportée à leur niveau de sensations (un manège lent peut être intense).
+        /// </summary>
+        public static float EquivalentSpeed(CoasterData type, float speed) =>
+            type.IsCoaster ? speed : speed / Mathf.Max(1f, type.maxSpeed) * type.thrillLevel * 15f;
+
+        /// <summary>Nom affichable d'un type d'attraction</summary>
+        public static string GetTypeName(string rideId)
+        {
+            CoasterData data = GameDatabase.GetCoaster(rideId);
+            return data != null ? data.coasterName : "Attraction";
         }
 
         // ===================================================================

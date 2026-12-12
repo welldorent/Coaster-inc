@@ -60,6 +60,9 @@ namespace CoasterInc.UI
         {
             AxisChart c = Build(parent, axis, height, interactive: true);
             c.project = project;
+            StaffDropTarget target = c.gameObject.AddComponent<StaffDropTarget>();
+            target.projectId = project.id;
+            target.axis = (int)axis;
             return c;
         }
 
@@ -244,11 +247,11 @@ namespace CoasterInc.UI
             {
                 StaffMember m = cm.GetStaff(s.staffIds[i]);
                 if (m == null) continue;
-                StaffWidgets.Avatar(avatarRow, m, 46f, () =>
+                StaffWidgets.DraggableAvatar(avatarRow, m, 46f, () =>
                 {
                     GameManager.Coasters.Unassign(m);
                     AudioManager.Play(Sfx.Pop);
-                });
+                }, draggable: true);
             }
             if (s.staffIds.Count > SHOWN)
             {

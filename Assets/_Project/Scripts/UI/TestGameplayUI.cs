@@ -18,7 +18,7 @@ namespace CoasterInc.UI
     /// À remplacer par la vraie UI (étape 6) : elle ne contient aucune règle de jeu,
     /// uniquement de l'affichage et des appels aux managers.
     /// </summary>
-    public class TestGameplayUI : MonoBehaviour
+    public partial class TestGameplayUI : MonoBehaviour
     {
         // ===================================================================
         // RÉGLAGES
@@ -50,9 +50,9 @@ namespace CoasterInc.UI
         private const float MONTH_BAR_HEIGHT = 6f;
         private const float OPTION_HEIGHT = 70f;          // bouton d'option de l'Atelier (deux lignes)
         private const float STEP_BUTTON_WIDTH = 80f;      // boutons -10 / -1 / +1 / +10
-        private const float CHART_HEIGHT = 360f;          // graphique d'un axe (écran Production)
-        private const float PREVIEW_CHART_HEIGHT = 200f;  // aperçu d'un axe (page Planning)
-        private const float BLUEPRINT_HEIGHT = 500f;      // plan de l'attraction
+        private const float CHART_HEIGHT = 310f;          // graphique d'un axe (écran Production)
+        private const float PREVIEW_CHART_HEIGHT = 180f;  // aperçu d'un axe (page Planning)
+        private const float BLUEPRINT_HEIGHT = 420f;      // plan de l'attraction
         private const float SPEED_BUTTON_WIDTH = 64f;     // boutons x1 / x2 / x3
         private static readonly Color PauseButton = new Color32(0xE7, 0x6F, 0x51, 0xFF);
 
@@ -62,7 +62,7 @@ namespace CoasterInc.UI
         // ÉTAT INTERNE
         // ===================================================================
 
-        private enum Tab { Office, Contracts, Workshop, Research, Journal }
+        private enum Tab { Office, Contracts, Workshop, Research, Staff, Journal }
         private enum WorkshopPage { Track, Elements, Planning, Summary }
 
         private Canvas canvas;
@@ -76,8 +76,8 @@ namespace CoasterInc.UI
         private readonly Image[] speedImages = new Image[GameConstants.TIME_SPEEDS.Length];
         private readonly TextMeshProUGUI[] speedLabels = new TextMeshProUGUI[GameConstants.TIME_SPEEDS.Length];
         private RectTransform monthFill;
-        private readonly Image[] tabImages = new Image[5];
-        private readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[5];
+        private readonly Image[] tabImages = new Image[6];
+        private readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[6];
 
         private RectTransform content;
         private ScrollRect scroll;
@@ -89,7 +89,6 @@ namespace CoasterInc.UI
         private MainMenu mainMenu;
         private RectTransform techSheet;
         private string selectedTechId;
-        private bool showPatents;
         private bool showCompany;
         private bool showOffers;
 
@@ -108,9 +107,8 @@ namespace CoasterInc.UI
         private int workshopContractId = -1;
         private CoasterDesign draft;
         private WorkshopPage workshopPage = WorkshopPage.Track;
-        private enum WorkshopView { Design, Production, Team }
+        private enum WorkshopView { Design, Production }
         private WorkshopView workshopView = WorkshopView.Design;   // sous-onglet de l'Atelier
-        private bool showCandidates;            // Équipe : Recrutement (sinon Mes salariés)
         private int productionProjectId = -1;
 
         private readonly List<string> logLines = new List<string>();
@@ -192,8 +190,10 @@ namespace CoasterInc.UI
             cs.OnContractsGenerated += HandleContractsGenerated;
 
             TechnologyManager tm = GameManager.Technologies;
-            tm.OnResearchStarted   += HandleResearchStarted;
             tm.OnResearchCompleted += HandleResearchCompleted;
+            tm.OnRideUnlocked      += HandleRideUnlocked;
+            GameManager.Research.OnResearchStarted += HandleResearchStarted;
+            GameManager.Research.OnResearchSetback += HandleResearchSetback;
 
             PatentManager pm = GameManager.Patents;
             pm.OnPatentGranted     += HandlePatent;
@@ -208,6 +208,8 @@ namespace CoasterInc.UI
             cm.OnAxisCompleted    += HandleAxisCompleted;
             GameManager.Staff.OnStaffChanged += MarkDirty;
             GameManager.Staff.OnSkillUp += HandleSkillUp;
+            GameManager.Staff.OnResigned += HandleResigned;
+            GameManager.Staff.OnTrainingDone += HandleTrainingDone;
         }
 
         private void Unsubscribe()
@@ -243,8 +245,13 @@ namespace CoasterInc.UI
             if (GameManager.Technologies != null)
             {
                 TechnologyManager tm = GameManager.Technologies;
-                tm.OnResearchStarted   -= HandleResearchStarted;
                 tm.OnResearchCompleted -= HandleResearchCompleted;
+                tm.OnRideUnlocked      -= HandleRideUnlocked;
+            }
+            if (GameManager.Research != null)
+            {
+                GameManager.Research.OnResearchStarted -= HandleResearchStarted;
+                GameManager.Research.OnResearchSetback -= HandleResearchSetback;
             }
             if (GameManager.Patents != null)
             {
@@ -266,6 +273,8 @@ namespace CoasterInc.UI
             {
                 GameManager.Staff.OnStaffChanged -= MarkDirty;
                 GameManager.Staff.OnSkillUp -= HandleSkillUp;
+                GameManager.Staff.OnResigned -= HandleResigned;
+                GameManager.Staff.OnTrainingDone -= HandleTrainingDone;
             }
         }
 
@@ -343,9 +352,11 @@ namespace CoasterInc.UI
         /// <summary>Un salarié progresse : petit message encourageant</summary>
         private void HandleSkillUp(StaffMember m, int axis)
         {
-            string axisName = ProductionModel.AxisName(ProductionModel.Axes[axis]);
-            Log($"<color={UIFactory.Hex(UIFactory.Success)}>{m.name} progresse en {axisName.ToLowerInvariant()} : {m.skills[axis]:0.0}</color>");
-            Toast($"{m.name} progresse : {axisName} {m.skills[axis]:0.0}", UIFactory.Success);
+            bool research = axis == StaffMember.AXIS_RESEARCH;
+            string axisName = research ? "Recherche" : ProductionModel.AxisName(ProductionModel.Axes[axis]);
+            float value = research ? m.research : m.skills[axis];
+            Log($"<color={UIFactory.Hex(UIFactory.Success)}>{m.name} progresse en {axisName.ToLowerInvariant()} : {value:0.0}</color>");
+            Toast($"{m.name} progresse : {axisName} {value:0.0}", UIFactory.Success);
         }
 
         /// <summary>Ouvre la présentation du jeu (le temps est arrêté pendant la lecture)</summary>
@@ -395,7 +406,6 @@ namespace CoasterInc.UI
             AudioManager.Play(Sfx.Fail);
         }
 
-        private void HandleResearchStarted(TechnologyData t) => Log($"Recherche lancée : {t.technologyName}.");
         private void HandleResearchCompleted(TechnologyData t)
         {
             Log($"<color={UIFactory.Hex(UIFactory.Success)}>Recherche terminée : {t.technologyName} !</color>");
@@ -652,11 +662,11 @@ namespace CoasterInc.UI
             bar.anchoredPosition = Vector2.zero;
             UIFactory.AddHorizontal(bar.gameObject, 10f, new RectOffset(16, 16, 16, 16));
 
-            string[] labels = { "Bureau", "Contrats", "Atelier", "Recherche", "Journal" };
+            string[] labels = { "Bureau", "Contrats", "Atelier", "Recherche", "Équipe", "Journal" };
             for (int i = 0; i < labels.Length; i++)
             {
                 Tab tab = (Tab)i;
-                Button b = UIFactory.CreateButton(bar, labels[i], () => SwitchTab(tab), UIFactory.SurfaceAlt, 118f, fontSize: 30f);
+                Button b = UIFactory.CreateButton(bar, labels[i], () => SwitchTab(tab), UIFactory.SurfaceAlt, 118f, fontSize: 26f);
                 tabImages[i] = b.GetComponent<Image>();
                 tabLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
             }
@@ -711,6 +721,7 @@ namespace CoasterInc.UI
                 case Tab.Contracts: BuildContractsTab(); break;
                 case Tab.Workshop:  BuildWorkshopTab();  break;
                 case Tab.Research:  BuildResearchTab();  break;
+                case Tab.Staff:     BuildStaffTab();     break;
                 case Tab.Journal:   BuildJournalTab();   break;
             }
 
@@ -854,7 +865,7 @@ namespace CoasterInc.UI
                 if (cm.GetProjectForContract(c.id) != null) continue;
                 any = true;
                 int id = c.id;
-                string lockReason = TypeLockReason(c.coasterType);
+                string lockReason = TypeLockReason(c.RideTypeId);
                 string sub = lockReason ?? $"{c.clientName} · {DeadlineText(c)}";
                 Color subColor = lockReason != null ? UIFactory.Warning : DeadlineColor(c, UIFactory.TextMuted);
                 if (lockReason != null)
@@ -874,15 +885,22 @@ namespace CoasterInc.UI
                           "Contrats", UIFactory.TabColors[(int)Tab.Contracts], () => { showOffers = true; SwitchTab(Tab.Contracts); });
             }
 
-            if (!tm.IsResearching)
+            ResearchManager rm = GameManager.Research;
+            if (rm.LabProject == null && GameManager.Staff.ResearcherCount > 0)
             {
                 any = true;
-                ActionRow(UIFactory.Research, "Laboratoire R&D inactif", "Choisissez la prochaine recherche dans l'arbre", UIFactory.TextMuted,
+                ActionRow(UIFactory.Research, "Laboratoire inactif", $"{GameManager.Staff.ResearcherCount} chercheur(s) attendent un sujet", UIFactory.Warning,
+                          "Recherche", UIFactory.TabColors[(int)Tab.Research], () => SwitchTab(Tab.Research));
+            }
+            else if (rm.Projects.Count == 0)
+            {
+                any = true;
+                ActionRow(UIFactory.Research, "Aucune recherche en cours", "Confiez une recherche à un centre externe ou recrutez des chercheurs", UIFactory.TextMuted,
                           "Recherche", UIFactory.TabColors[(int)Tab.Research], () => SwitchTab(Tab.Research));
             }
 
-            // Découverte à portée au bureau de recherche externe
-            if (!pm.IsFunding)
+            // Découverte à portée
+            if (rm.GetProjects(ResearchKind.Patent).Count == 0)
             {
                 PatentData next = null;
                 foreach (PatentData p in GameDatabase.Patents)
@@ -891,7 +909,7 @@ namespace CoasterInc.UI
                 {
                     any = true;
                     ActionRow(UIFactory.Gold, $"Brevet à prendre : {next.patentName}", $"La concurrence le déposera en {next.historicalYear}", UIFactory.Warning,
-                              "Brevets", UIFactory.Gold, () => { showPatents = true; SwitchTab(Tab.Research); });
+                              "Brevets", UIFactory.Gold, () => { researchView = ResearchView.Patents; SwitchTab(Tab.Research); });
                 }
             }
 
@@ -935,20 +953,12 @@ namespace CoasterInc.UI
                 }
             }
 
-            // --- Laboratoire ---
-            if (tm.IsResearching)
+            // --- Recherches en cours ---
+            if (rm.Projects.Count > 0)
             {
-                SmallSection("Laboratoire");
+                SmallSection("Recherches en cours");
                 RectTransform card = CompactCard();
-                UIFactory.CreateText(card, $"<b>{tm.CurrentResearch.technologyName}</b> · encore {tm.ResearchMonthsRemaining} mois", 26f, UIFactory.Research);
-                UIFactory.CreateProgressBar(card, tm.ResearchProgress, UIFactory.Research, 12f);
-            }
-            if (pm.IsFunding)
-            {
-                SmallSection("Bureau de recherche externe");
-                RectTransform card = CompactCard();
-                UIFactory.CreateText(card, $"<b>{pm.CurrentFunding.patentName}</b> · encore {pm.FundingMonthsRemaining} mois · concurrence en {pm.CurrentFunding.historicalYear}", 24f, UIFactory.TextMain);
-                UIFactory.CreateProgressBar(card, pm.FundingProgress, UIFactory.Gold, 12f);
+                foreach (ResearchProject r in rm.Projects) ResearchLine(card, r);
             }
 
             // --- Dernier coaster livré ---
@@ -1063,7 +1073,7 @@ namespace CoasterInc.UI
                     }
 
                     int id = c.id;
-                    string lockReason = TypeLockReason(c.coasterType);
+                    string lockReason = TypeLockReason(c.RideTypeId);
                     RectTransform row = UIFactory.CreateRow(card, SMALL_BUTTON_HEIGHT, 10f);
                     row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
                     ActionNote(row, lockReason ?? PenaltyText(c), lockReason != null ? UIFactory.Warning : UIFactory.TextMuted);
@@ -1088,7 +1098,7 @@ namespace CoasterInc.UI
                 RectTransform card = ContractCard(c, active: false);
 
                 int id = c.id;
-                string lockReason = TypeLockReason(c.coasterType);
+                string lockReason = TypeLockReason(c.RideTypeId);
                 RectTransform row = UIFactory.CreateRow(card, SMALL_BUTTON_HEIGHT, 10f);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
                 ActionNote(row, lockReason ?? PenaltyText(c), lockReason != null ? UIFactory.Warning : UIFactory.TextMuted);
@@ -1134,7 +1144,7 @@ namespace CoasterInc.UI
             string inversions = r.minInversions > 0 ? $" · {r.minInversions} inversion(s) min." : "";
             string validity = active ? "" : $" · offre valable jusqu'en {TimeManager.GetMonthName(c.expiryMonth).ToLowerInvariant()} {c.expiryYear}";
             TextMeshProUGUI info = UIFactory.CreateText(card,
-                $"{c.clientName} · <b>{CalculationSystem.GetTypeName(c.coasterType)}</b>{inversions}{validity}", 22f, UIFactory.TextMuted);
+                $"{c.clientName} · <b>{CalculationSystem.GetTypeName(c.RideTypeId)}</b>{inversions}{validity}", 22f, UIFactory.TextMuted);
             info.textWrappingMode = TextWrappingModes.NoWrap;
             info.overflowMode = TextOverflowModes.Ellipsis;
 
@@ -1227,15 +1237,9 @@ namespace CoasterInc.UI
             RectTransform modes = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 8f);
             SubTab(modes, "Conception", workshopView == WorkshopView.Design, tabColor, () => { workshopView = WorkshopView.Design; MarkDirty(); });
             SubTab(modes, $"Production ({cm.Projects.Count})", workshopView == WorkshopView.Production, tabColor, () => { workshopView = WorkshopView.Production; MarkDirty(); });
-            SubTab(modes, $"Équipe ({cm.TotalStaff})", workshopView == WorkshopView.Team, tabColor, () => { workshopView = WorkshopView.Team; MarkDirty(); });
             if (workshopView == WorkshopView.Production)
             {
                 BuildProductionView();
-                return;
-            }
-            if (workshopView == WorkshopView.Team)
-            {
-                BuildTeamView();
                 return;
             }
 
@@ -1256,14 +1260,18 @@ namespace CoasterInc.UI
                 }
                 if (!any) Muted("Aucun contrat à concevoir. Acceptez une offre dans l'onglet Contrats.");
 
-                SmallSection("Types de coasters maîtrisés");
+                SmallSection("Vos salariés");
+                StaffBoard.Create(content, -1, compact: false);
+
+                var names = new List<string>();
+                foreach (CoasterData t in cm.GetUnlockedCoasterTypes()) names.Add(t.coasterName);
+                SmallSection($"Types d'attractions maîtrisés ({names.Count})");
                 RectTransform types = CompactCard();
-                foreach (CoasterData t in cm.GetUnlockedCoasterTypes())
-                    UIFactory.CreateText(types, $"• {t.coasterName} : {t.maxSpeed:F0} km/h de base, {t.minTrackLength:F0} à {t.maxTrackLength:F0} m", 22f);
+                UIFactory.CreateText(types, string.Join(" · ", names), 21f, UIFactory.TextMain);
                 return;
             }
 
-            CoasterData type = GameDatabase.GetCoaster(contract.coasterType);
+            CoasterData type = GameDatabase.GetCoaster(contract.RideTypeId);
 
             // --- Rappel du contrat ---
             RectTransform info = CompactCard();
@@ -1273,11 +1281,12 @@ namespace CoasterInc.UI
                                        $"<color={UIFactory.Hex(DeadlineColor(contract, UIFactory.TextMuted))}>{DeadlineText(contract)}</color>", 22f, UIFactory.TextMuted);
             UIFactory.CreateText(info, $"Exigences : {RequirementsText(contract)}", 22f);
 
-            string lockReason = TypeLockReason(contract.coasterType);
+            string lockReason = TypeLockReason(contract.RideTypeId);
             if (type == null || lockReason != null)
             {
-                Muted(lockReason ?? "Ce type de coaster n'existe pas encore dans le jeu.");
-                UIFactory.CreateButton(content, "Aller à la recherche", () => SwitchTab(Tab.Research), UIFactory.Primary, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
+                Muted(lockReason ?? "Ce type d'attraction n'existe pas encore dans le jeu.");
+                UIFactory.CreateButton(content, "Aller à la recherche", () => { researchView = ResearchView.Rides; SwitchTab(Tab.Research); },
+                                       UIFactory.Primary, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
                 return;
             }
 
@@ -1344,16 +1353,23 @@ namespace CoasterInc.UI
         /// <summary>Page Tracé : une ligne compacte par réglage chiffré</summary>
         private void BuildTrackPage(RectTransform card, CoasterData type, CoasterStats stats)
         {
-            UIFactory.CreateText(card, $"Plan : {type.coasterName}", 26f, UIFactory.TextMain, bold: true);
-            ParamRow(card, "Longueur", $"{draft.trackLength:F0} m", new[] { -100f, -25f, 25f, 100f },
+            UIFactory.CreateText(card, $"Plan : {type.coasterName} <size=20><color={UIFactory.Hex(UIFactory.TextMuted)}>({CoasterData.FamilyName(type.family)})</color></size>",
+                                 26f, UIFactory.TextMain, bold: true);
+            float range = stats.maxLength - stats.minLength;
+            float big = range >= 1000f ? 100f : range >= 200f ? 25f : range >= 40f ? 5f : 2f;
+            float small = range >= 1000f ? 25f : range >= 200f ? 10f : 1f;
+            ParamRow(card, type.sizeLabel, $"{draft.trackLength:F0} {type.SizeUnit}", new[] { -big, -small, small, big },
                      d => draft.trackLength = Mathf.Clamp(draft.trackLength + d, stats.minLength, stats.maxLength));
-            ParamRow(card, "Vitesse max.", $"{draft.maxSpeed:F0} km/h", new[] { -10f, -1f, 1f, 10f },
-                     d => draft.maxSpeed = Mathf.Clamp(draft.maxSpeed + d, 20f, Mathf.Max(20f, stats.speedCap)));
-            ParamRow(card, "Inversions", $"{draft.inversions}", new[] { -1f, 1f },
-                     d => draft.inversions = Mathf.Clamp(draft.inversions + (int)d, 0, stats.inversionCap));
-            UIFactory.CreateText(card, $"Limites : {stats.speedCap:F0} km/h · {stats.minLength:F0} à {stats.maxLength:F0} m · {stats.inversionCap} inversion(s) " +
-                                       "(les recherches les repoussent)", 22f, UIFactory.TextMuted);
-            UIFactory.CreateText(card, "D'autres réglages (hauteur, trains, capacité...) apparaîtront ici au fil de vos recherches.", 20f, UIFactory.TextMuted);
+            float minSpeed = CalculationSystem.MinSpeed(type);
+            ParamRow(card, "Vitesse max.", $"{draft.maxSpeed:F0} km/h", type.maxSpeed >= 30f ? new[] { -10f, -1f, 1f, 10f } : new[] { -1f, 1f },
+                     d => draft.maxSpeed = Mathf.Clamp(draft.maxSpeed + d, minSpeed, Mathf.Max(minSpeed, stats.speedCap)));
+            if (type.maxInversions > 0)
+                ParamRow(card, "Inversions", $"{draft.inversions}", new[] { -1f, 1f },
+                         d => draft.inversions = Mathf.Clamp(draft.inversions + (int)d, 0, stats.inversionCap));
+            UIFactory.CreateText(card, $"Limites : {stats.speedCap:F0} km/h · {stats.minLength:F0} à {stats.maxLength:F0} {type.SizeUnit}" +
+                                       (type.maxInversions > 0 ? $" · {stats.inversionCap} inversion(s)" : "") +
+                                       $" · conception {type.designMonthsMin} à {type.designMonthsMax} mois", 22f, UIFactory.TextMuted);
+            UIFactory.CreateText(card, $"Construction sur site estimée à {type.siteBuildMonths} mois (phase chantier à venir dans le jeu).", 20f, UIFactory.TextMuted);
         }
 
         /// <summary>Page Éléments : options de conception sur deux colonnes de boutons compacts</summary>
@@ -1413,6 +1429,8 @@ namespace CoasterInc.UI
                 $"équipe : {cm.FreeStaff} libre(s) sur {cm.TotalStaff}", 20f, UIFactory.TextMuted);
             foreach (ProductionAxis axis in ProductionModel.Axes)
                 AxisChart.CreatePreview(card, plan, axis, PREVIEW_CHART_HEIGHT);
+            UIFactory.CreateText(card, "Votre équipe", 22f, UIFactory.Accent, bold: true);
+            StaffBoard.Create(card, -1, compact: true);
         }
 
         // ===================================================================
@@ -1477,137 +1495,17 @@ namespace CoasterInc.UI
             int projectId = p.id;
             ProductionSummary.Create(right, p, () => Deliver(projectId));
 
+            // Tableau des salariés : on y attrape les pastilles pour les glisser sur un axe
+            StaffBoard.Create(content, p.id, compact: true);
+
             // Légende des graphiques
             string Dot(Color c, string label) => $"<color={UIFactory.Hex(c)}><b>|||</b></color> {label}";
             UIFactory.CreateText(content,
                 $"<color=#7A7F91>- - -</color> objectif   {Dot(UIFactory.Success, "aligné")}   {Dot(UIFactory.Warning, "trop de monde (bugs)")}   " +
                 $"{Dot(UIFactory.Danger, "pas assez (lent, bugs)")}   {Dot(UIFactory.Gold, "peaufinage")}\n" +
-                "Touchez un avatar pour retirer ce salarié de l'axe. Objectif atteint : ceux qui restent peaufinent et corrigent les bugs.",
+                "Glissez une pastille sur un axe (ou touchez-la : elle part là où il manque du monde). Touchez une pastille d'un axe pour la retirer. " +
+                "Objectif atteint : ceux qui restent peaufinent.",
                 19f, UIFactory.TextMuted);
-        }
-
-        // ===================================================================
-        // ATELIER : ÉQUIPE (salariés et recrutement, étape 5)
-        // ===================================================================
-
-        private const float STAFF_CARD_HEIGHT = 212f;
-        private int confirmFireId = -1;         // licenciement à confirmer (deuxième appui)
-
-        private void BuildTeamView()
-        {
-            StaffManager sm = GameManager.Staff;
-            Color tabColor = UIFactory.TabColors[(int)Tab.Workshop];
-
-            RectTransform tabs = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 8f);
-            SubTab(tabs, $"Mes salariés ({sm.TotalStaff}/{GameConstants.MAX_STAFF})", !showCandidates, UIFactory.Accent,
-                   () => { showCandidates = false; confirmFireId = -1; MarkDirty(); });
-            SubTab(tabs, $"Recrutement ({sm.Candidates.Count})", showCandidates, UIFactory.Accent,
-                   () => { showCandidates = true; confirmFireId = -1; MarkDirty(); });
-
-            if (showCandidates)
-            {
-                UIFactory.CreateText(content,
-                    $"Nouveaux candidats dans {sm.MonthsUntilRefresh} mois · une meilleure réputation attire plus de talents. " +
-                    "Frais d'embauche : un mois de salaire.", 20f, UIFactory.TextMuted);
-                if (sm.Candidates.Count == 0) { Muted("Aucun candidat pour le moment."); return; }
-                StaffGrid(sm.Candidates, candidate: true);
-            }
-            else
-            {
-                UIFactory.CreateText(content,
-                    $"Masse salariale : <b>{UIFactory.Money(sm.MonthlyPayroll)}</b> par mois · " +
-                    "chaque mois passé sur un axe fait progresser le salarié sur cet axe.", 20f, UIFactory.TextMuted);
-                StaffGrid(sm.Staff, candidate: false);
-            }
-        }
-
-        /// <summary>Cartes de salariés sur deux colonnes (tient à l'écran jusqu'à MAX_STAFF personnes)</summary>
-        private void StaffGrid(IReadOnlyList<StaffMember> people, bool candidate)
-        {
-            for (int i = 0; i < people.Count; i += 2)
-            {
-                RectTransform row = UIFactory.CreateRow(content, STAFF_CARD_HEIGHT, 12f);
-                StaffCard(row, people[i], candidate);
-                if (i + 1 < people.Count) StaffCard(row, people[i + 1], candidate);
-                else UIFactory.CreateRect(row, "Vide");
-            }
-        }
-
-        private void StaffCard(Transform parent, StaffMember m, bool candidate)
-        {
-            StaffManager sm = GameManager.Staff;
-            RectTransform card = UIFactory.CreateCard(parent);
-            var v = card.GetComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(16, 16, 12, 12);
-            v.spacing = 4f;
-
-            // En-tête : avatar + nom + profil
-            RectTransform head = UIFactory.CreateRow(card, 64f, 12f);
-            head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            StaffWidgets.Avatar(head, m, 60f);
-            RectTransform names = UIFactory.CreateRect(head, "Nom");
-            UIFactory.AddVertical(names.gameObject, 0f, new RectOffset(), fitHeight: false);
-            names.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-            UIFactory.SetWidth(names, 100f, 1f);
-            TextMeshProUGUI n = UIFactory.CreateText(names, m.name, 24f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft, true);
-            n.textWrappingMode = TextWrappingModes.NoWrap;
-            n.overflowMode = TextOverflowModes.Ellipsis;
-            TextMeshProUGUI pr = UIFactory.CreateText(names, StaffWidgets.ProfileName(m), 18f,
-                                                      m.isFounder ? UIFactory.Warning : UIFactory.TextMuted, TextAlignmentOptions.MidlineLeft);
-            pr.textWrappingMode = TextWrappingModes.NoWrap;
-
-            StaffWidgets.SkillBars(card, m);
-
-            // Pied : affectation / salaire + bouton
-            RectTransform foot = UIFactory.CreateRow(card, 48f, 8f);
-            foot.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            string info;
-            if (candidate) info = $"{UIFactory.Money(m.salary)}/mois";
-            else if (m.IsFree) info = $"<color={UIFactory.Hex(UIFactory.Warning)}>Libre</color>" + (m.isFounder ? "" : $" · {UIFactory.Money(m.salary)}/mois");
-            else
-            {
-                CoasterProject p = GameManager.Coasters.GetProject(m.projectId);
-                string axis = ProductionModel.AxisName(ProductionModel.Axes[Mathf.Clamp(m.axis, 0, ProductionModel.AXIS_COUNT - 1)]);
-                info = $"<color={UIFactory.Hex(UIFactory.Success)}>{axis}</color>" + (m.isFounder || p == null ? "" : $" · {UIFactory.Money(m.salary)}");
-            }
-            TextMeshProUGUI t = UIFactory.CreateText(foot, info, 19f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft);
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.overflowMode = TextOverflowModes.Ellipsis;
-            UIFactory.SetWidth(t.rectTransform, 80f, 1f);
-
-            int id = m.id;
-            if (candidate)
-            {
-                float fee = StaffManager.HireFee(m);
-                bool can = !sm.IsFull && GameManager.Finance.CurrentMoney >= fee;
-                Button b = UIFactory.CreateButton(foot, "Embaucher", () =>
-                {
-                    if (GameManager.Staff.Hire(id, out string reason))
-                    {
-                        AudioManager.Play(Sfx.Success);
-                        Toast($"Bienvenue à {m.name} !", UIFactory.Success);
-                        Log($"<color={UIFactory.Hex(UIFactory.Success)}>Embauche : {m.name} ({StaffWidgets.ProfileName(m)}, {UIFactory.Money(m.salary)}/mois)</color>");
-                    }
-                    else Toast(reason, UIFactory.Danger);
-                    MarkDirty();
-                }, UIFactory.Success, 48f, can, 20f);
-                UIFactory.SetWidth((RectTransform)b.transform, 150f);
-            }
-            else if (!m.isFounder)
-            {
-                bool confirm = confirmFireId == id;
-                string label = confirm ? $"Confirmer (-{UIFactory.Money(StaffManager.Severance(m))})" : "Licencier";
-                Button b = UIFactory.CreateButton(foot, label, () =>
-                {
-                    if (confirmFireId != id) { confirmFireId = id; MarkDirty(); return; }
-                    confirmFireId = -1;
-                    if (GameManager.Staff.Fire(id, out string reason))
-                        Log($"{m.name} quitte l'entreprise (indemnité {UIFactory.Money(StaffManager.Severance(m))}).");
-                    else Toast(reason, UIFactory.Danger);
-                    MarkDirty();
-                }, confirm ? UIFactory.Danger : UIFactory.SurfaceAlt, 48f, fontSize: 20f);
-                UIFactory.SetWidth((RectTransform)b.transform, confirm ? 220f : 130f);
-            }
         }
 
         /// <summary>Page Bilan : détail chiffré du plan et alertes</summary>
@@ -1648,12 +1546,12 @@ namespace CoasterInc.UI
             {
                 coasterId = type.id,
                 trackLength = Mathf.Clamp(contract.requirements.minTrackLength, type.minTrackLength, type.maxTrackLength),
-                maxSpeed = Mathf.Max(20f, contract.requirements.minSpeed),
+                maxSpeed = Mathf.Clamp(contract.requirements.minSpeed, CalculationSystem.MinSpeed(type), type.maxSpeed),
                 inversions = contract.requirements.minInversions
             };
 
-            // Cocher automatiquement le minimum d'éléments nécessaires aux inversions exigées
-            if (draft.inversions > 0)
+            // Cocher automatiquement le minimum d'éléments nécessaires aux inversions exigées (coasters)
+            if (draft.inversions > 0 && type.IsCoaster)
             {
                 int capacity = 0;
                 foreach (TechnologyData t in GameDatabase.Technologies)
@@ -1673,7 +1571,9 @@ namespace CoasterInc.UI
         private void ClampDraft(Contract contract)
         {
             CoasterStats stats = GameManager.Coasters.Evaluate(draft, contract);
-            draft.maxSpeed = Mathf.Clamp(draft.maxSpeed, 20f, Mathf.Max(20f, stats.speedCap));
+            CoasterData type = GameDatabase.GetCoaster(draft.coasterId);
+            float minSpeed = type != null ? CalculationSystem.MinSpeed(type) : 20f;
+            draft.maxSpeed = Mathf.Clamp(draft.maxSpeed, minSpeed, Mathf.Max(minSpeed, stats.speedCap));
             draft.inversions = Mathf.Clamp(draft.inversions, 0, stats.inversionCap);
         }
 
@@ -1717,184 +1617,6 @@ namespace CoasterInc.UI
             }
         }
 
-        // ===================================================================
-        // ONGLET RECHERCHE
-        // ===================================================================
-
-        private void BuildResearchTab()
-        {
-            // --- Sous-onglets : Technologies | Brevets ---
-            PatentManager pm = GameManager.Patents;
-            int available = 0;
-            foreach (PatentData p in GameDatabase.Patents) if (pm.GetStatus(p) == PatentStatus.Available) available++;
-
-            RectTransform tabs = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 10f);
-            SubTab(tabs, "Technologies", !showPatents, UIFactory.Research, () => { showPatents = false; MarkDirty(); });
-            SubTab(tabs, available > 0 ? $"Brevets <size=18>({available} à financer)</size>" : "Brevets", showPatents, UIFactory.Gold, () => { showPatents = true; MarkDirty(); });
-
-            if (showPatents) BuildPatentsView();
-            else BuildTechnologiesView();
-        }
-
-        private void BuildTechnologiesView()
-        {
-            TechnologyManager tm = GameManager.Technologies;
-
-            // --- Laboratoire : recherche en cours ---
-            RectTransform current = CompactCard();
-            current.GetComponent<Image>().color = UIFactory.SurfaceAlt;
-            if (tm.IsResearching)
-            {
-                UIFactory.CreateText(current, $"En cours : <b>{tm.CurrentResearch.technologyName}</b> · {tm.ResearchMonthsRemaining} mois restants",
-                                     24f, UIFactory.Research);
-                UIFactory.CreateProgressBar(current, tm.ResearchProgress, UIFactory.Research, 12f);
-            }
-            else
-                UIFactory.CreateText(current, "<b>Laboratoire inactif.</b> Touchez une case bordée de bleu.", 24f, UIFactory.TextMain);
-
-            // --- Légende ---
-            RectTransform legend = UIFactory.CreateRow(content, 34f, 8f);
-            LegendChip(legend, "Maîtrisée", ResearchTree.StateColor(ResearchTree.NodeState.Mastered));
-            LegendChip(legend, "En cours", ResearchTree.StateColor(ResearchTree.NodeState.Researching));
-            LegendChip(legend, "Disponible", UIFactory.Primary);
-            LegendChip(legend, "Verrouillée", UIFactory.Disabled);
-            LegendChip(legend, "B = brevet", UIFactory.Gold);
-
-            // --- Arbre ---
-            ResearchTree.Create(content, selectedTechId, ShowTechSheet);
-        }
-
-        private static void LegendChip(Transform row, string label, Color color)
-        {
-            bool available = color == UIFactory.Primary;
-            Color bg = available ? UIFactory.Surface : color;
-            RectTransform chip = UIFactory.CreatePanel(row, "Chip", bg);
-            UISprites.MakeRounded(chip.GetComponent<Image>(), 12f);
-            if (available)
-            {
-                var o = chip.gameObject.AddComponent<Outline>();
-                o.effectColor = UIFactory.Primary;
-                o.effectDistance = new Vector2(2f, -2f);
-            }
-            TextMeshProUGUI t = UIFactory.CreateText(chip, label, 17f, bg == UIFactory.Disabled ? UIFactory.TextMuted : UIFactory.ContrastText(bg),
-                                                     TextAlignmentOptions.Center, true);
-            UIFactory.Stretch(t.rectTransform);
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-        }
-
-        // ===================================================================
-        // SOUS-ONGLET BREVETS
-        // ===================================================================
-
-        private void BuildPatentsView()
-        {
-            PatentManager pm = GameManager.Patents;
-
-            // --- Règle du jeu, en bref ---
-            RectTransform intro = CompactCard();
-            intro.GetComponent<Image>().color = UIFactory.SurfaceAlt;
-            UIFactory.CreateText(intro,
-                "Un brevet est une <b>découverte générale</b> (matériau, électronique...) dont dépendent certaines technologies. " +
-                $"Il ne bloque personne : qui l'exploite sans le détenir paie <b>{GameConstants.PATENT_ROYALTY_RATE:P0}</b> du coût de chaque recherche qui l'utilise, " +
-                $"pendant <b>{GameConstants.PATENT_DURATION_YEARS} ans</b>. Soyez le premier à le déposer, et c'est la concurrence qui vous paiera.",
-                22f, UIFactory.TextMain);
-
-            // --- Bureau de recherche externe ---
-            SmallSection("Bureau de recherche externe");
-            RectTransform office = CompactCard();
-            if (pm.IsFunding)
-            {
-                PatentData f = pm.CurrentFunding;
-                UIFactory.CreateText(office, $"Découverte en cours : <b>{f.patentName}</b> · encore {pm.FundingMonthsRemaining} mois", 24f, UIFactory.TextMain);
-                UIFactory.CreateProgressBar(office, pm.FundingProgress, UIFactory.Gold, 12f);
-                UIFactory.CreateText(office, $"Course contre la montre : la concurrence le déposera en {f.historicalYear}.", 21f, UIFactory.Warning);
-            }
-            else
-                UIFactory.CreateText(office, "Libre : financez une découverte ci-dessous (une à la fois, payée à la commande).", 22f, UIFactory.TextMuted);
-            UIFactory.CreateText(office, "Votre propre laboratoire de scientifiques : bientôt (recrutement).", 20f, UIFactory.TextMuted);
-
-            // --- Chiffres ---
-            int owned = 0;
-            foreach (OwnedPatent o in pm.Owned) if (o.expiryYear > Year) owned++;
-            RectTransform stats = UIFactory.CreateStatRow(content, 84f);
-            stats.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
-            UIFactory.CreateStatTile(stats, "Brevets valides", $"{owned}", UIFactory.Gold, compact: true);
-            UIFactory.CreateStatTile(stats, "Redevances reçues", UIFactory.Money(pm.RoyaltiesEarned), UIFactory.Success, compact: true);
-            UIFactory.CreateStatTile(stats, "Redevances payées", UIFactory.Money(pm.RoyaltiesPaid), UIFactory.Danger, compact: true);
-
-            // --- Liste par situation ---
-            PatentGroup("À financer", PatentStatus.Available);
-            PatentGroup("Vos brevets", PatentStatus.Owned, PatentStatus.OwnedExpired);
-            PatentGroup("Détenus par la concurrence", PatentStatus.Competitor);
-            PatentGroup("À venir", PatentStatus.Upcoming);
-            PatentGroup("Domaine public", PatentStatus.PublicDomain);
-        }
-
-        private void PatentGroup(string title, params PatentStatus[] statuses)
-        {
-            PatentManager pm = GameManager.Patents;
-            var list = new List<PatentData>();
-            foreach (PatentData p in GameDatabase.Patents)
-                if (System.Array.IndexOf(statuses, pm.GetStatus(p)) >= 0) list.Add(p);
-            if (list.Count == 0) return;
-
-            SmallSection($"{title} ({list.Count})");
-            foreach (PatentData p in list) PatentCard(p);
-        }
-
-        /// <summary>Carte compacte : logo, nom, situation, technologies qui l'exploitent, bouton Financer</summary>
-        private void PatentCard(PatentData p)
-        {
-            PatentManager pm = GameManager.Patents;
-            PatentStatus s = pm.GetStatus(p);
-
-            RectTransform card = UIFactory.CreateCard(content);
-            var layout = card.GetComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(16, 16, 12, 12);
-            layout.spacing = 4f;
-
-            RectTransform row = UIFactory.CreateRow(card, 76f, 14f);
-            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-
-            bool dim = s == PatentStatus.Upcoming || s == PatentStatus.PublicDomain || s == PatentStatus.OwnedExpired;
-            RectTransform iconSlot = UIFactory.CreateRect(row, "IconSlot");
-            UIFactory.SetWidth(iconSlot, 60f);
-            RectTransform icon = UIIcons.Create(iconSlot, UIIcons.ForField(p.field), 60f, dim ? UIFactory.TextMuted : FieldColor(p.field), Color.white);
-            icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 0.5f);
-
-            RectTransform texts = UIFactory.CreateRect(row, "Texts");
-            UIFactory.AddVertical(texts.gameObject, 0f, new RectOffset(), fitHeight: false);
-            texts.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-            UIFactory.SetWidth(texts, 300f, 1f);
-            TextMeshProUGUI name = UIFactory.CreateText(texts, p.patentName, 26f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft, true);
-            name.textWrappingMode = TextWrappingModes.NoWrap;
-            name.overflowMode = TextOverflowModes.Ellipsis;
-            TextMeshProUGUI status = UIFactory.CreateText(texts, $"{FieldName(p.field)} · {PatentStatusText(p, s)}", 20f, PatentStatusColor(s), TextAlignmentOptions.MidlineLeft);
-            status.textWrappingMode = TextWrappingModes.NoWrap;
-            status.overflowMode = TextOverflowModes.Ellipsis;
-
-            if (s == PatentStatus.Available)
-            {
-                bool can = pm.CanFund(p, out string reason);
-                string id = p.id;
-                string label = can ? $"Financer\n<size=20>{UIFactory.Money(pm.GetFundingCost(p))} · {pm.GetFundingMonths(p)} mois</size>"
-                                   : $"<size=20>{reason}</size>";
-                Button b = UIFactory.CreateButton(row, label, () =>
-                {
-                    if (GameManager.Patents.StartFunding(id)) Toast($"Bureau externe : découverte « {GameDatabase.GetPatent(id).patentName} » lancée", UIFactory.Gold);
-                    MarkDirty();
-                }, UIFactory.Gold, 76f, can, 26f);
-                UIFactory.SetWidth((RectTransform)b.transform, 230f);
-            }
-
-            // Technologies qui l'exploitent directement
-            var users = new List<string>();
-            foreach (TechnologyData t in GameDatabase.Technologies)
-                if (t.requiredPatents.Contains(p)) users.Add(t.technologyName);
-            string usedBy = users.Count > 0 ? $"Exploité par : {string.Join(", ", users)}" : "";
-            UIFactory.CreateText(card, $"{p.description} <color={UIFactory.Hex(UIFactory.Primary)}>{usedBy}</color>", 19f, UIFactory.TextMuted);
-        }
-
         private string PatentStatusText(PatentData p, PatentStatus s)
         {
             PatentManager pm = GameManager.Patents;
@@ -1902,7 +1624,7 @@ namespace CoasterInc.UI
             switch (s)
             {
                 case PatentStatus.Available:    return $"la concurrence le déposera en {p.historicalYear}";
-                case PatentStatus.Funding:      return $"découverte en cours ({pm.FundingMonthsRemaining} mois)";
+                case PatentStatus.Funding:      return "découverte en cours";
                 case PatentStatus.Owned:        return $"à vous jusqu'en {o.expiryYear} · {UIFactory.Money(o.royaltiesEarned)} reçus";
                 case PatentStatus.OwnedExpired: return $"expiré en {o.expiryYear} · {UIFactory.Money(o.royaltiesEarned)} reçus";
                 case PatentStatus.Competitor:   return $"{HolderName(p)} jusqu'en {PatentManager.CompetitorExpiryYear(p)} : redevance {GameConstants.PATENT_ROYALTY_RATE:P0}";
@@ -2034,17 +1756,14 @@ namespace CoasterInc.UI
             {
                 bool can = tm.CanResearch(t, out string reason);
                 string id = t.id;
-                string label = can
-                    ? $"Rechercher · {UIFactory.Money(tm.GetResearchCost(t))} · {tm.GetResearchMonths(t)} mois"
-                    : $"{reason} ({UIFactory.Money(tm.GetResearchCost(t))})";
-                UIFactory.CreateButton(row, label, () =>
+                UIFactory.CreateButton(row, can ? $"Rechercher · {tm.GetResearchMonths(t)} mois (équipe de référence)" : reason, () =>
                 {
-                    if (GameManager.Technologies.StartResearch(id)) HideTechSheet();
-                    MarkDirty();
+                    HideTechSheet();
+                    ShowTeamPicker(ResearchKind.Technology, id);
                 }, UIFactory.Research, 96f, can, 28f);
             }
             else if (missingPatent)
-                UIFactory.CreateButton(row, "Voir les brevets", () => { HideTechSheet(); showPatents = true; MarkDirty(); }, UIFactory.Gold, 96f, fontSize: 28f);
+                UIFactory.CreateButton(row, "Voir les brevets", () => { HideTechSheet(); researchView = ResearchView.Patents; MarkDirty(); }, UIFactory.Gold, 96f, fontSize: 28f);
 
             Button close = UIFactory.CreateButton(row, "Fermer", HideTechSheet, UIFactory.SurfaceAlt, 96f, fontSize: 28f);
             if (row.childCount > 1) UIFactory.SetWidth((RectTransform)close.transform, 200f);
@@ -2167,10 +1886,11 @@ namespace CoasterInc.UI
         }
 
         /// <summary>Bouton de sous-onglet compact (coloré si sélectionné)</summary>
-        private static void SubTab(Transform row, string label, bool selected, Color color, System.Action action)
-        {
+        private static void SubTab(Transform row, string label, bool selected, Color color, System.Action action) =>
+            SubTabButton(row, label, selected, color, action);
+
+        private static Button SubTabButton(Transform row, string label, bool selected, Color color, System.Action action) =>
             UIFactory.CreateButton(row, label, action, selected ? color : UIFactory.SurfaceAlt, SUB_TAB_HEIGHT, fontSize: SMALL_BUTTON_FONT);
-        }
 
         // ===================================================================
         // INAUGURATION (note du public)
@@ -2332,19 +2052,22 @@ namespace CoasterInc.UI
         private static string RequirementsText(Contract c)
         {
             var r = c.requirements;
+            CoasterData type = GameDatabase.GetCoaster(c.RideTypeId);
+            string size = type != null ? $"{type.sizeLabel.ToLowerInvariant()} {r.minTrackLength:F0} {type.SizeUnit} min." : $"{r.minTrackLength:F0} m min.";
             string inv = r.minInversions > 0 ? $" · {r.minInversions} inversion(s) min." : "";
-            return $"{CalculationSystem.GetTypeName(c.coasterType)} · {r.minSpeed:F0} km/h min. · {r.minTrackLength:F0} m min.{inv}";
+            return $"{CalculationSystem.GetTypeName(c.RideTypeId)} · {r.minSpeed:F0} km/h min. · {size}{inv}";
         }
 
-        /// <summary>Message si le joueur ne sait pas encore construire ce type (null sinon)</summary>
-        private static string TypeLockReason(CoasterType type)
+        /// <summary>Message si le joueur ne sait pas encore concevoir ce type (null sinon)</summary>
+        private static string TypeLockReason(string rideId)
         {
-            CoasterData data = GameDatabase.GetCoaster(type);
-            if (data == null) return "Type de coaster inconnu.";
-            foreach (TechnologyData req in data.requiredTechnologies)
-                if (!GameManager.Technologies.IsUnlocked(req.id))
-                    return $"Type non maîtrisé : recherchez « {req.technologyName} ».";
-            return null;
+            CoasterData data = GameDatabase.GetCoaster(rideId);
+            if (data == null) return "Type d'attraction inconnu.";
+            if (GameManager.Technologies.IsRideUnlocked(rideId)) return null;
+            if (GameManager.Research.IsInResearch(ResearchKind.Ride, rideId)) return "Type en cours de recherche.";
+            return GameManager.Technologies.CanResearchRide(data, out string reason)
+                ? "Type non maîtrisé : lancez sa recherche (Recherche > Attractions)."
+                : $"Type non maîtrisé. {reason}";
         }
 
         private static Color DifficultyColor(ContractDifficulty d) => d switch
@@ -2383,6 +2106,10 @@ namespace CoasterInc.UI
             TechnologyCategory.Capacity  => "Capacité",
             TechnologyCategory.Safety    => "Sécurité",
             TechnologyCategory.Marketing => "Marketing",
+            TechnologyCategory.Structure => "Structure",
+            TechnologyCategory.Water     => "Eau",
+            TechnologyCategory.Show      => "Spectacle",
+            TechnologyCategory.Control   => "Mécanismes",
             _                            => c.ToString()
         };
     }

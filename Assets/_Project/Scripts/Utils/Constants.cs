@@ -453,7 +453,7 @@ namespace CoasterInc
         // ===================================================================
 
         /// <summary>Effectif maximal du bureau d'études (fondateur compris)</summary>
-        public const int MAX_STAFF = 8;
+        public const int MAX_STAFF = 60;
 
         /// <summary>Salaire mensuel d'un salarié de compétence moyenne 1 (€ de 1950), puis x compétence moyenne ^ STAFF_SALARY_EXPONENT</summary>
         public const float STAFF_SALARY_BASE = 900f;
@@ -479,6 +479,78 @@ namespace CoasterInc
         public const float STAFF_SKILL_MAX = 2f;
 
         // ===================================================================
+        // RESSOURCES HUMAINES : CHERCHEURS, MORAL, FORMATION (D56)
+        // ===================================================================
+
+        /// <summary>Part des candidats chercheurs (les autres sont concepteurs)</summary>
+        public const float CANDIDATE_RESEARCHER_SHARE = 0.3f;
+
+        /// <summary>Concepteur classé « généraliste » si l'écart entre ses deux meilleurs axes est inférieur à cette part du meilleur</summary>
+        public const float GENERALIST_GAP = 0.25f;
+
+        /// <summary>Moral : valeur de départ, base visée, vitesse de rapprochement mensuelle</summary>
+        public const float MORALE_START = 70f;
+        public const float MORALE_BASE = 62f;
+        public const float MORALE_ADJUST_RATE = 0.3f;
+
+        /// <summary>Moral : points par écart de 10 % entre le salaire et le salaire du marché (bornés)</summary>
+        public const float MORALE_PER_PAY_10PCT = 8f;
+        public const float MORALE_PAY_MAX = 30f;
+
+        /// <summary>Moral : ennui après MORALE_IDLE_GRACE mois sans travail, puis -MORALE_IDLE_PER_MONTH par mois (borné)</summary>
+        public const int MORALE_IDLE_GRACE = 2;
+        public const float MORALE_IDLE_PER_MONTH = 4f;
+        public const float MORALE_IDLE_MAX = 25f;
+
+        /// <summary>Moral : bonus immédiat d'une augmentation, d'une formation, d'une belle livraison</summary>
+        public const float MORALE_RAISE_BONUS = 15f;
+        public const float MORALE_TRAINING_BONUS = 10f;
+        public const float MORALE_SUCCESS_BONUS = 6f;
+
+        /// <summary>Productivité selon le moral : de PRODUCTIVITY_MIN (moral 0) à PRODUCTIVITY_MAX (moral 100)</summary>
+        public const float PRODUCTIVITY_MIN = 0.75f;
+        public const float PRODUCTIVITY_MAX = 1.1f;
+
+        /// <summary>Démission possible sous ce moral (probabilité mensuelle)</summary>
+        public const float MORALE_QUIT_THRESHOLD = 25f;
+        public const float MORALE_QUIT_CHANCE = 0.08f;
+
+        /// <summary>Augmentation proposée (part du salaire)</summary>
+        public const float RAISE_RATE = 0.1f;
+
+        /// <summary>Formation : coût (€ de 1950), durée (mois, salarié indisponible), gain de compétence</summary>
+        public const float TRAINING_COST = 1500f;
+        public const int TRAINING_MONTHS = 2;
+        public const float TRAINING_SKILL_GAIN = 0.2f;
+
+        // ===================================================================
+        // RECHERCHE : LABORATOIRE ET CENTRES EXTERNES (D57)
+        // ===================================================================
+
+        /// <summary>Les durées des données (mois) correspondent à cette équipe de référence (chercheurs de compétence 1)</summary>
+        public const float RESEARCH_REFERENCE_TEAM = 2f;
+
+        /// <summary>Laboratoire interne : part du coût de recherche payée (matériel, prototypes ; les salaires sont déjà payés)</summary>
+        public const float RESEARCH_INTERNAL_COST_SHARE = 0.5f;
+
+        /// <summary>Gain de compétence d'un chercheur par mois de recherche</summary>
+        public const float RESEARCH_XP_PER_MONTH = 0.02f;
+
+        /// <summary>Redevance par brevet de la concurrence exploité par un type d'attraction (part des honoraires), et plafond</summary>
+        public const float RIDE_ROYALTY_RATE = 0.05f;
+        public const float RIDE_ROYALTY_MAX = 0.25f;
+
+        /// <summary>Projet sur fonds propres : la redevance porte sur cette part du coût de construction</summary>
+        public const float RIDE_ROYALTY_BASE_SHARE = 0.2f;
+
+        // ===================================================================
+        // CONTRATS PAR TYPE D'ATTRACTION (D55)
+        // ===================================================================
+
+        /// <summary>Part des contrats limités aux types d'attractions déjà maîtrisés par le joueur</summary>
+        public const float CONTRACT_UNLOCKED_SHARE = 0.25f;
+
+        // ===================================================================
         // SAUVEGARDE (étape 4, D54)
         // ===================================================================
 
@@ -486,7 +558,7 @@ namespace CoasterInc
         public const int AUTOSAVE_EVERY_MONTHS = 3;
 
         /// <summary>Version du format de sauvegarde (à incrémenter si le format change)</summary>
-        public const int SAVE_VERSION = 1;
+        public const int SAVE_VERSION = 2;
 
         // ===================================================================
         // PRODUCTION (suite) : QUALITÉ ET PHASES

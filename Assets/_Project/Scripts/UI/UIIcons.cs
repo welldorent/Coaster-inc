@@ -24,6 +24,10 @@ namespace CoasterInc.UI
             TechnologyCategory.Launch    => IconKind.Launch,
             TechnologyCategory.Element   => IconKind.Element,
             TechnologyCategory.Marketing => IconKind.Marketing,
+            TechnologyCategory.Structure => IconKind.Materials,
+            TechnologyCategory.Water     => IconKind.Hydraulics,
+            TechnologyCategory.Show      => IconKind.Electronics,
+            TechnologyCategory.Control   => IconKind.Mechanics,
             _                            => IconKind.Other
         };
 

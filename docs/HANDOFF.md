@@ -575,6 +575,9 @@ Ils viennent de la structure cible de février :
 | D52 | **Peaufinage après l'objectif et série parfaite** : sur un axe terminé, la charge restante corrige les bugs et ajoute `AxisState.polish` (taux `AXIS_POLISH_RATE` x charge x (1 - polish / `AXIS_POLISH_MAX`), plafond 3 % par axe), y compris pendant la production des autres axes ; remplace `FINISHING_POLISH_*`. Série parfaite (`CoasterProject.streak` / `bestStreak`) : tous les axes en cours alignés, sans bug ; bonus `bestStreak` x `STREAK_QUALITY_PER_MONTH`, plafond `STREAK_QUALITY_MAX`. Qualité = plan x alignement + peaufinage + série - bugs. Événement `OnAxisCompleted`. UI : étoiles dessinées (`CurveGraphic.Star`), « Objectif atteint ! » doré, rebond et « Bug ! » rouge, avatars sur les axes, légende — 10/12/2026 | Arnaud : « améliorer un tout petit peu encore son projet même après avoir atteint l'objectif » ; interface « la plus ludique possible » |
 | D53 | **Salariés et recrutement (étape 5)** : `StaffManager` (singleton, tick après la production) possède les salariés (déplacés de `CoasterManager`, qui garde l'affectation : `AddStaff`, `RemoveStaff`, `AssignStaff`, `Unassign`, `RefreshForces`). Candidats tous les `CANDIDATES_REFRESH_MONTHS`, salaire = `STAFF_SALARY_BASE` x moyenne^`STAFF_SALARY_EXPONENT` x inflation, ajouté aux dépenses mensuelles de `FinanceManager` ; embauche = 1 mois, licenciement = 2 mois ; progression `STAFF_XP_PER_MONTH` sur l'axe travaillé, plafond `STAFF_SKILL_MAX`. UI : Atelier > Équipe (Mes salariés / Recrutement), grille 2 colonnes sans défilement — 10/12/2026 | Feuille de route, étape 5 |
 | D54 | **Sauvegarde JSON (étape 4)** : `SaveManager` (statique) écrit `GameSaveData` (tous les `GetSaveData`) dans `persistentDataPath/{autosave,sauvegarde}.json` via un fichier temporaire. `GameManager.SaveGame/LoadGame/AutoSave` ; autosave tous les `AUTOSAVE_EVERY_MONTHS`, à l'accueil, à la sortie, sur `OnApplicationPause(true)` ; supprimée à la faillite. Chargement en pause. Accueil : « Continuer » recharge la plus récente ; Mon entreprise : bouton Sauvegarder — 10/12/2026 | Feuille de route, étape 4 |
+| D55 | **Types d'attractions (60)** : `coasters.json` décrit désormais tous les types (familles coaster, flat, tower, water, dark, transport ; la classe reste `CoasterData`), avec technologies et brevets requis, coût et durée de recherche, `designMonthsMin/Max` (conception), `buildMonths` (construction sur site, **non utilisé**), poids des trois axes. Déblocage par `ResearchManager` (`TechnologyManager.CanResearchRide`, `UnlockRide`) ; brevets d'autrui = redevance au lancement du projet (`PatentManager.PayRideRoyalty`, `RIDE_ROYALTY_*`). Contrats : `CONTRACT_UNLOCKED_SHARE` 25 % de types maîtrisés, sinon types existants (`yearInvented` atteint ou maîtrisés) dont la lignée de brevets est découverte (`ContractSystem.PickRideType`). Les 108 attractions de la base historique ont un `rideTypeId`. Durées : estimations recoupées (coaster101.com, manufacturing-today.com sur GCI, licensinginternational.org, zprollercoaster.com) ; bois 6 à 10 mois de conception — 12/12/2026 | Arnaud : « tout type d'attraction que l'on trouve dans un parc », « je n'y crois pas du tout à la conception d'une attraction en 3 mois » |
+| D56 | **Ressources humaines** : deux métiers (`StaffMember.job` : concepteur, chercheur ; 30 % des candidats sont chercheurs), spécialité (`StaffManager.Specialty`, généraliste si écart < `GENERALIST_GAP` 25 %), moral (`MORALE_*` : cible = base + écart de salaire au marché - ennui ; productivité `PRODUCTIVITY_MIN/MAX` ; démission sous `MORALE_QUIT_THRESHOLD`), augmentation (`RAISE_RATE`), formation (`TRAINING_*`, absent de l'Atelier pendant la formation), `MAX_STAFF` 60. UI : onglet **Équipe** (synthèse, filtres, tri par colonne, pages au lieu du défilement, fiche du salarié, recrutement) ; `StaffBoard` (spécialité x disponibles / occupés) dans l'Atelier avec glisser-déposer (`StaffDrag`, `StaffDropTarget`) — 12/12/2026 | Arnaud : « voir tous mes salariés en un clin d'œil », « partie RH… plusieurs dizaines de salariés » |
+| D57 | **Recherche par équipes** : `ResearchManager` gère tous les projets (technologies, types, brevets). Laboratoire interne = un projet, puissance = somme des compétences de recherche x productivité, coût = `RESEARCH_INTERNAL_COST_SHARE` 50 % ; quatre centres externes (`ResearchManager.Centers`, ouverts en 1950, 1950, 1965, 1985 ; 2 à 10 chercheurs ; marge 20 % à 110 % ; retard 25 % à 3 % par mois), un projet chacun. Travail = mois de référence x `RESEARCH_REFERENCE_TEAM`. La course aux brevets reste : un brevet en recherche est perdu (argent compris) quand la date historique arrive — 12/12/2026 | Arnaud : « le temps de recherche dépend du nombre de chercheurs salariés ou d'un centre extérieur qui facture une marge » |
 
 ---
 
@@ -675,6 +678,9 @@ Ils viennent de la structure cible de février :
 19. **Données historiques non vérifiées** : les années de déblocage des types de coasters dans `ContractSystem`, et le tableau du GDD (Flight of Fear et premier LIM, par exemple) sont à recouper sur RCDB.
 
 ---
+
+20. **Phase de construction sur site non développée** (D55) : chaque type a sa durée `buildMonths` (`CoasterData.siteBuildMonths`), affichée mais sans effet. À intégrer avec le mode exploitant (chantier, coût de construction, inauguration différée).
+21. **Durées et coûts des 60 types = estimations** (`estimate: true`) : à affiner en jouant et avec de meilleures sources.
 
 ## 11. Annexes
 
@@ -1280,3 +1286,26 @@ Branche `dev/etapes-4-5` (depuis `main`). Demande d'Arnaud : « Fais toute l'ét
 - Équilibrage à faire en jouant : salaires, fréquence des candidats, peaufinage, bonus de série.
 - Les sauvegardes n'ont pas de migration de version (`SAVE_VERSION` = 1) : une sauvegarde d'une ancienne version pourrait se charger avec des champs vides.
 - La partie chargée ne restaure pas l'historique du journal (messages) ni la vitesse affichée avant la première lecture.
+
+### Session du 12 décembre 2026 : types d'attractions, recherche par équipes, RH (D55 à D57)
+
+Branche `dev/attractions-recherche-rh` (depuis `dev/etapes-4-5`, elle-même pas encore validée). Demande d'Arnaud du 10/12 (tous les types d'attractions, onglet Attractions dans Recherche, chercheurs salariés ou centres externes, contrats 25/75, durées de conception réalistes, tableau des salariés, glisser-déposer, partie RH).
+
+**Fait.**
+- Données : 60 types (`coasters.json`), 12 technologies et 6 brevets ajoutés, `rideTypeId` sur les 108 attractions historiques.
+- `ResearchManager` (nouveau), `TechnologyManager` et `PatentManager` simplifiés (plus d'état de recherche propre), `StaffManager` étendu (métiers, moral, formation, augmentation, démission).
+- Calculs adaptés aux types non coasters (taille, vitesse minimale, durée de conception par type) ; redevance de brevet au lancement d'un projet.
+- UI : Recherche en trois sous-onglets (Technologies / Attractions / Brevets) et fenêtre de choix de l'équipe ; onglet **Équipe** ; `StaffBoard` avec glisser-déposer dans l'Atelier (Planning, Production, accueil de l'Atelier). Fichiers partiels `TestGameplayUI.Research.cs` et `TestGameplayUI.Staff.cs`.
+- Sauvegarde : `research` ajouté à `GameSaveData`, `SAVE_VERSION` = 2.
+- Compilation : 0 erreur, 0 avertissement. **Pas encore testé dans Unity.**
+
+**À vérifier dans Unity.**
+1. Recherche > Attractions : familles, cases colorées, fiche d'un type, « Rechercher » ouvre le choix de l'équipe ; lancer chez un centre externe ; retards annoncés dans le journal.
+2. Équipe > Recrutement : embaucher un chercheur ; Recherche : le laboratoire interne devient disponible, sa durée baisse avec le nombre de chercheurs.
+3. Contrats > Offres : des types variés apparaissent (pas seulement des coasters en bois), dont des types non maîtrisés.
+4. Atelier > Production : glisser une pastille du tableau vers un axe (souris et doigt), la lâcher sur le tableau la libère ; toucher une pastille disponible l'envoie sur l'axe qui manque de monde.
+5. Équipe : filtres, tri en touchant les en-têtes, fiche (augmentation, formation, licenciement en deux appuis).
+6. Une sauvegarde faite avec la version précédente se charge sans erreur (moral remis à 70).
+
+**Dette.** Voir § 10, points 20 et 21. Équilibrage du moral, des centres et des coûts de recherche à faire en jouant. Hauteur de la page Planning à vérifier sur écran réel (graphiques + tableau des salariés).
+

@@ -56,6 +56,7 @@ namespace CoasterInc.Core
         [SerializeField] private CompetitorManager competitorManager;
         [SerializeField] private CoasterManager    coasterManager;
         [SerializeField] private StaffManager      staffManager;
+        [SerializeField] private ResearchManager   researchManager;
 
         // Accesseurs publics statiques
         public static FinanceManager    Finance      => Instance.financeManager;
@@ -67,6 +68,7 @@ namespace CoasterInc.Core
         public static CompetitorManager Competitors  => Instance.competitorManager;
         public static CoasterManager    Coasters     => Instance.coasterManager;
         public static StaffManager      Staff        => Instance.staffManager;
+        public static ResearchManager   Research     => Instance.researchManager;
 
         // ===================================================================
         // ÉTAT DU JEU
@@ -254,6 +256,7 @@ namespace CoasterInc.Core
             Ensure(ref patentManager);
             Ensure(ref competitorManager);
             Ensure(ref staffManager);
+            Ensure(ref researchManager);
             Ensure(ref coasterManager);
         }
 
@@ -275,6 +278,7 @@ namespace CoasterInc.Core
             // Événements importants : le temps s'arrête pour laisser le joueur réagir
             coasterManager.OnProjectReady         += AutoPauseOnEvent;
             technologyManager.OnResearchCompleted += AutoPauseOnEvent;
+            technologyManager.OnRideUnlocked      += AutoPauseOnEvent;
             patentManager.OnPatentGranted         += AutoPauseOnEvent;
             patentManager.OnPatentLost            += AutoPauseOnEvent;
 
@@ -296,7 +300,11 @@ namespace CoasterInc.Core
             if (financeManager != null)
                 financeManager.OnBankruptcy -= HandleBankruptcy;
             if (coasterManager != null)    coasterManager.OnProjectReady         -= AutoPauseOnEvent;
-            if (technologyManager != null) technologyManager.OnResearchCompleted -= AutoPauseOnEvent;
+            if (technologyManager != null)
+            {
+                technologyManager.OnResearchCompleted -= AutoPauseOnEvent;
+                technologyManager.OnRideUnlocked      -= AutoPauseOnEvent;
+            }
             if (patentManager != null)
             {
                 patentManager.OnPatentGranted -= AutoPauseOnEvent;
@@ -323,6 +331,7 @@ namespace CoasterInc.Core
             reputationManager.Initialize();
             patentManager.Initialize();
             technologyManager.Initialize();
+            researchManager.Initialize();
             staffManager.Initialize();
             coasterManager.Initialize();
             contractSystem.Initialize();
@@ -341,7 +350,7 @@ namespace CoasterInc.Core
         /// <summary>
         /// Tick mensuel distribué dans cet ordre :
         /// 1. Production (les coasters terminés sont livrés AVANT le contrôle des délais)
-        /// 2. Recherche, puis brevets (bureau externe, redevances perçues en janvier)
+        /// 2. Recherche (laboratoire et centres externes), salariés (progression, moral), brevets (course perdue, redevances en janvier)
         /// 3. Contrats (expiration, délais, nouvelles offres)
         /// 4. Finances (frais fixes, prêts, agios, faillite)
         /// 5. Réputation (modificateurs temporaires)
@@ -351,8 +360,8 @@ namespace CoasterInc.Core
             if (!isInitialized || isGameOver) return;
 
             coasterManager.OnMonthTick(year, month);
+            researchManager.OnMonthTick(year, month);
             staffManager.OnMonthTick(year, month);
-            technologyManager.OnMonthTick(year, month);
             patentManager.OnMonthTick(year, month);
             competitorManager.OnMonthTick(year, month);
             contractSystem.OnMonthTick(year, month);
@@ -447,6 +456,7 @@ namespace CoasterInc.Core
             if (data.reputation != null)   reputationManager.LoadFromSaveData(data.reputation);
             if (data.technologies != null) technologyManager.LoadFromSaveData(data.technologies);
             if (data.patents != null)      patentManager.LoadFromSaveData(data.patents);
+            researchManager.LoadFromSaveData(data.research);
             if (data.contracts != null)    contractSystem.LoadFromSaveData(data.contracts);
             if (data.competitors != null)  competitorManager.LoadFromSaveData(data.competitors);
             staffManager.LoadFromSaveData(data.staff);
@@ -489,6 +499,7 @@ namespace CoasterInc.Core
                 patents = patentManager.GetSaveData(),
                 competitors = competitorManager.GetSaveData(),
                 staff = staffManager.GetSaveData(),
+                research = researchManager.GetSaveData(),
                 coasters = coasterManager.GetSaveData()
             };
             bool ok = SaveManager.Write(saveSlot, data);

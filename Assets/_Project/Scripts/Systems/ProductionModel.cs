@@ -143,6 +143,11 @@ namespace CoasterInc.Systems
                 0.8f + 0.3f * invRatio + 0.2f * speedRatio                                            // sécurité
             };
 
+            // Profil du type d'attraction : un parcours scénique demande surtout de la thématisation (D55)
+            CoasterData type = GameDatabase.GetCoaster(design.coasterId);
+            if (type != null && type.axisWeights != null && type.axisWeights.Length == AXIS_COUNT)
+                for (int a = 0; a < AXIS_COUNT; a++) weights[a] *= type.axisWeights[a];
+
             int count = plan.months * plan.pointsPerMonth + 1;
             for (int a = 0; a < AXIS_COUNT; a++)
             {

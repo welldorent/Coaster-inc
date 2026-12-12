@@ -59,6 +59,72 @@
       "description": "Stocker une énorme énergie et la libérer d'un coup : de 0 à 200 km/h en quelques secondes.",
       "availableFromYear": 1990, "historicalYear": 1993, "historicalNote": "Date approximative. [à vérifier]",
       "researchCost": 35000, "researchMonths": 12
+    },
+    {
+      "id": "fiberglass",
+      "name": "Polyester renforcé de fibre de verre",
+      "field": "Materials",
+      "description": "Un composite moulable, léger et étanche : bûches, bateaux et carrosseries de wagons.",
+      "availableFromYear": 1950,
+      "historicalYear": 1953,
+      "historicalNote": "Coques de bateaux en polyester armé au début des années 1950. [à vérifier]",
+      "researchCost": 9000,
+      "researchMonths": 7
+    },
+    {
+      "id": "industrial_robot",
+      "name": "Robot industriel articulé",
+      "field": "Mechanics",
+      "description": "Un bras mécanique programmable à six axes, capable de porter de lourdes charges avec précision.",
+      "availableFromYear": 1956,
+      "historicalYear": 1961,
+      "historicalNote": "Unimate, premier robot industriel installé en 1961.",
+      "researchCost": 26000,
+      "researchMonths": 11
+    },
+    {
+      "id": "audio_animatronics",
+      "name": "Animatronique synchronisée",
+      "field": "Electronics",
+      "description": "Des personnages mécaniques animés en rythme avec le son, commandés par bande magnétique.",
+      "availableFromYear": 1958,
+      "historicalYear": 1963,
+      "historicalNote": "Enchanted Tiki Room (Disneyland, 1963).",
+      "researchCost": 18000,
+      "researchMonths": 9
+    },
+    {
+      "id": "stewart_platform",
+      "name": "Plate-forme à six vérins",
+      "field": "Hydraulics",
+      "description": "Six vérins combinés font bouger une cabine dans toutes les directions : la base des simulateurs.",
+      "availableFromYear": 1960,
+      "historicalYear": 1965,
+      "historicalNote": "Plate-forme décrite par D. Stewart en 1965.",
+      "researchCost": 22000,
+      "researchMonths": 10
+    },
+    {
+      "id": "large_format_film",
+      "name": "Projection grand format",
+      "field": "Electronics",
+      "description": "Des images géantes et nettes, jusqu'à envelopper le spectateur dans un dôme.",
+      "availableFromYear": 1966,
+      "historicalYear": 1970,
+      "historicalNote": "Premier film IMAX projeté en 1970.",
+      "researchCost": 20000,
+      "researchMonths": 9
+    },
+    {
+      "id": "local_positioning",
+      "name": "Positionnement local par balises",
+      "field": "Computing",
+      "description": "Des véhicules qui se repèrent seuls dans un bâtiment, sans rail ni câble.",
+      "availableFromYear": 1990,
+      "historicalYear": 1995,
+      "historicalNote": "Systèmes de guidage des parcours sans rail de la fin des années 1990. [à vérifier]",
+      "researchCost": 40000,
+      "researchMonths": 12
     }
   ]
 }

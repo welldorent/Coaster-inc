@@ -27,7 +27,8 @@ namespace CoasterInc
         Wing,            // Passagers sur les côtés
         Hybrid,          // Bois + acier
         Bobsled,         // Type luge
-        WildMouse        // Virages serrés, petits wagons
+        WildMouse,       // Virages serrés, petits wagons
+        Other            // Attraction qui n'est pas un coaster (manège, roue, parcours scénique...) : options de coaster exclues
     }
 
     /// <summary>
@@ -44,7 +45,11 @@ namespace CoasterInc
         Train,           // Conception des trains
         Capacity,        // Optimisation capacité
         Safety,          // Sécurité et certification
-        Marketing        // Compétences de vente/marketing
+        Marketing,       // Compétences de vente/marketing
+        Structure,       // Charpentes, tours et grandes roues
+        Water,           // Canaux, bassins, bateaux
+        Show,            // Effets, animatronique, projection
+        Control          // Vérins, plates-formes, robots, guidage
     }
 
     /// <summary>

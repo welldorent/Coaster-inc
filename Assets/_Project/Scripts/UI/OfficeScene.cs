@@ -347,9 +347,8 @@ namespace CoasterInc.UI
         private void SyncViews()
         {
             var projects = GameManager.Coasters.Projects;
-            TechnologyManager tm = GameManager.Technologies;
-
-            string signature = tm.IsResearching ? tm.CurrentResearch.id : "-";
+            ResearchProject research = MainResearch();
+            string signature = research != null ? research.kind + research.targetId : "-";
             foreach (CoasterProject p in projects) signature += "|" + p.id;
             if (signature == viewSignature) return;
             viewSignature = signature;
@@ -423,11 +422,26 @@ namespace CoasterInc.UI
                 v.progressFill.anchorMax = new Vector2(p.Progress, 1f);
             }
 
-            TechnologyManager tm = GameManager.Technologies;
+            ResearchProject r = MainResearch();
             if (researchLabel != null)
-                researchLabel.text = tm.IsResearching
-                    ? $"Recherche : <b>{tm.CurrentResearch.technologyName}</b> ({tm.ResearchMonthsRemaining} mois)"
+            {
+                int left = r != null ? GameManager.Research.MonthsRemaining(r) : 0;
+                int others = GameManager.Research.Projects.Count - 1;
+                researchLabel.text = r != null
+                    ? $"Recherche : <b>{ResearchManager.TargetName(r.kind, r.targetId)}</b> ({(left >= 0 ? $"{left} mois" : "sans chercheur")})" +
+                      (others > 0 ? $" +{others}" : "")
                     : "Aucune recherche en cours";
+            }
+        }
+
+        /// <summary>Recherche la plus avancée (null si aucune)</summary>
+        private static ResearchProject MainResearch()
+        {
+            ResearchProject best = null;
+            if (GameManager.Research == null) return null;
+            foreach (ResearchProject r in GameManager.Research.Projects)
+                if (best == null || r.Progress > best.Progress) best = r;
+            return best;
         }
 
         private static CoasterProject FindProject(int id)
@@ -460,14 +474,14 @@ namespace CoasterInc.UI
 
         private void UpdateResearch(float dt)
         {
-            TechnologyManager tm = GameManager.Technologies;
-            bool researching = tm.IsResearching;
+            ResearchProject r = MainResearch();
+            bool researching = r != null;
 
             float glow = researching ? 0.75f + 0.25f * Mathf.Sin(animTime * 5f) : 0f;
             bulbImage.color = researching ? Color.Lerp(BulbOff, UIFactory.Gold, glow) : BulbOff;
 
             RectTransform fill = researchFill.rectTransform;
-            fill.anchorMax = new Vector2(researching ? Mathf.Clamp01(tm.ResearchProgress) : 0f, 1f);
+            fill.anchorMax = new Vector2(researching ? r.Progress : 0f, 1f);
 
             // Bulles de recherche seulement quand un mois vient d'être joué
             bool monthRunning = GameManager.Instance.IsTimeRunning || clock - lastTickClock < MonthSeconds;
@@ -488,7 +502,7 @@ namespace CoasterInc.UI
 
         private void UpdatePerson()
         {
-            bool working = GameManager.Coasters.Projects.Count > 0 || GameManager.Technologies.IsResearching;
+            bool working = GameManager.Coasters.Projects.Count > 0 || (GameManager.Research != null && GameManager.Research.Projects.Count > 0);
             if (working)
             {
                 head.anchoredPosition = new Vector2(0f, 62f + Mathf.Sin(animTime * 7f) * 3f);
