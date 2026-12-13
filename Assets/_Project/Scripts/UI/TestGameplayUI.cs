@@ -40,8 +40,15 @@ namespace CoasterInc.UI
         private const float SCENE_MIN_HEIGHT = 420f;
         private const float SCENE_MAX_HEIGHT = 560f;
         private const float WIDE_ASPECT = 0.8f;          // largeur / hauteur au-delà de laquelle l'écran est « large »
-        private const float WIDE_SCENE_SHARE = 0.55f;
-        private const float TAB_BAR_HEIGHT = 150f;
+        private const float WIDE_SCENE_SHARE = 0.32f;    // le tableau de bord, à droite, passe sur deux colonnes si besoin
+        private const float TAB_BAR_HEIGHT = 150f;           // portrait (téléphone) : gros onglets pour le pouce
+        private const float TAB_BAR_HEIGHT_LANDSCAPE = 92f;  // paysage (PC, souris) : onglets compacts, plus de place pour le contenu
+        private const int TAB_BAR_PADDING = 16;
+        private const int TAB_BAR_PADDING_LANDSCAPE = 10;
+        private float TabBarHeight => UIFactory.IsLandscape ? TAB_BAR_HEIGHT_LANDSCAPE : TAB_BAR_HEIGHT;
+        private RectTransform tabBar;
+        private CanvasScaler scaler;
+        private Vector2Int lastScreenSize;
         // Boutons compacts (sous-onglets, réglages) : pas de boutons géants
         private const float SUB_TAB_HEIGHT = 60f;
         private const float SMALL_BUTTON_HEIGHT = 60f;
@@ -50,11 +57,16 @@ namespace CoasterInc.UI
         private const float MONTH_BAR_HEIGHT = 6f;
         private const float OPTION_HEIGHT = 70f;          // bouton d'option de l'Atelier (deux lignes)
         private const float STEP_BUTTON_WIDTH = 80f;      // boutons -10 / -1 / +1 / +10
-        private const float CHART_HEIGHT = 330f;          // graphique d'un axe (écran Production), au plus
+        private const float CHART_HEIGHT = 420f;          // graphique d'un axe (écran Production), au plus
         private const float MIN_CHART_HEIGHT = 170f;      // en dessous, le graphique devient illisible
         private const float CHART_SPACING = 8f;
         private const float PREVIEW_CHART_HEIGHT = 190f;  // aperçu d'un axe (page Planning, trois côte à côte), au plus
         private const float MIN_PREVIEW_CHART_HEIGHT = 120f;
+        private const float MIN_ENGRAVING_HEIGHT = 110f;
+        private const float COLUMN_GAP = 24f;
+        private const float FIT_MARGIN = 6f;              // marge de sécurité quand un élément est réduit pour tenir
+        private const float MIN_TREE_HEIGHT = 300f;       // arbre des technologies : hauteur minimale visée             // écart entre deux colonnes (écran large)
+        private const float COLUMN_BREAK_PENALTY = 60f;   // coût d'une coupure de colonne ailleurs qu'avant un titre    // gravure de la Gazette réduite au plus à cette hauteur
         private const float CONTENT_SPACING = 20f;        // espacement vertical des écrans (UIFactory.CreateScrollView)
         private const float WORKSHOP_SPACING = 12f;       // Atelier : plus serré
         private RectTransform planningCharts;             // aperçus de la page Planning (hauteur ajustée à l'écran)
@@ -150,6 +162,7 @@ namespace CoasterInc.UI
         private void Update()
         {
             if (Screen.safeArea != lastSafeArea) ApplySafeArea();
+            if (Screen.width != lastScreenSize.x || Screen.height != lastScreenSize.y) ApplyScreenProfile();
             if (safeRoot != null && safeRoot.rect.size != lastLayoutSize) MarkDirty();
             if (monthFill != null && GM.IsInitialized) monthFill.anchorMax = new Vector2(GM.MonthFraction, 1f);
         }
@@ -515,6 +528,7 @@ namespace CoasterInc.UI
         {
             canvas = UIFactory.CreateCanvas("PrototypeCanvas", 10);
             canvas.transform.SetParent(transform, false);
+            scaler = canvas.GetComponent<CanvasScaler>();
 
             RectTransform bg = UIFactory.CreatePanel(canvas.transform, "Background", UIFactory.Background, raycast: true);
             UIFactory.Stretch(bg);
@@ -525,6 +539,7 @@ namespace CoasterInc.UI
 
             BuildTopBar();
             BuildTabBar();
+            ApplyScreenProfile();
 
             // Mise en scène du bureau, sous la barre du haut
             RectTransform sceneRect = sceneArea = UIFactory.CreateRect(safeRoot, "SceneArea");
@@ -537,7 +552,7 @@ namespace CoasterInc.UI
             scene.Build(sceneRect);
 
             middle = UIFactory.CreateRect(safeRoot, "Middle");
-            UIFactory.Stretch(middle, 0, 0, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
+            UIFactory.Stretch(middle, 0, 0, TOP_BAR_HEIGHT, TabBarHeight);
             content = UIFactory.CreateScrollView(middle, out scroll);
             UIFactory.Stretch((RectTransform)scroll.transform);
 
@@ -659,13 +674,13 @@ namespace CoasterInc.UI
 
         private void BuildTabBar()
         {
-            RectTransform bar = UIFactory.CreatePanel(safeRoot, "TabBar", UIFactory.Surface);
+            RectTransform bar = tabBar = UIFactory.CreatePanel(safeRoot, "TabBar", UIFactory.Surface);
             bar.anchorMin = Vector2.zero;
             bar.anchorMax = new Vector2(1, 0);
             bar.pivot = new Vector2(0.5f, 0);
-            bar.sizeDelta = new Vector2(0, TAB_BAR_HEIGHT);
+            bar.sizeDelta = new Vector2(0, TabBarHeight);
             bar.anchoredPosition = Vector2.zero;
-            UIFactory.AddHorizontal(bar.gameObject, 10f, new RectOffset(16, 16, 16, 16));
+            UIFactory.AddHorizontal(bar.gameObject, 10f, new RectOffset(TAB_BAR_PADDING, TAB_BAR_PADDING, TAB_BAR_PADDING, TAB_BAR_PADDING));
 
             string[] labels = { "Bureau", "Contrats", "Atelier", "Recherche", "Équipe", "Journal" };
             for (int i = 0; i < labels.Length; i++)
@@ -675,6 +690,26 @@ namespace CoasterInc.UI
                 tabImages[i] = b.GetComponent<Image>();
                 tabLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
             }
+        }
+
+        /// <summary>
+        /// Adapte l'interface à l'écran : échelle (portrait téléphone ou paysage PC) et hauteur de la barre d'onglets.
+        /// Appelé à la construction et à chaque changement de taille (fenêtre PC redimensionnée, rotation).
+        /// </summary>
+        private void ApplyScreenProfile()
+        {
+            lastScreenSize = new Vector2Int(Screen.width, Screen.height);
+            if (scaler != null) UIFactory.ApplyScreenProfile(scaler);
+            if (tabBar != null)
+            {
+                float height = TabBarHeight;
+                int pad = UIFactory.IsLandscape ? TAB_BAR_PADDING_LANDSCAPE : TAB_BAR_PADDING;
+                tabBar.sizeDelta = new Vector2(0f, height);
+                tabBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(pad, pad, pad, pad);
+                for (int i = 0; i < tabBar.childCount; i++)
+                    UIFactory.SetHeight((RectTransform)tabBar.GetChild(i), height - 2 * pad);
+            }
+            MarkDirty();
         }
 
         /// <summary>Désactive les Canvas posés à la main dans la scène (ancienne UI de test)</summary>
@@ -724,7 +759,7 @@ namespace CoasterInc.UI
             content.GetComponent<VerticalLayoutGroup>().spacing = currentTab == Tab.Workshop ? WORKSHOP_SPACING : CONTENT_SPACING;
             switch (currentTab)
             {
-                case Tab.Office:    BuildOfficeTab();    break;
+                case Tab.Office:    BuildOfficeTab(); ReflowColumns(1); break;
                 case Tab.Contracts: BuildContractsTab(); break;
                 case Tab.Workshop:  BuildWorkshopTab();  break;
                 case Tab.Research:  BuildResearchTab();  break;
@@ -750,7 +785,7 @@ namespace CoasterInc.UI
 
             if (!office)
             {
-                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
+                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT, TabBarHeight);
                 return;
             }
 
@@ -760,20 +795,20 @@ namespace CoasterInc.UI
                 sceneArea.anchorMin = Vector2.zero;
                 sceneArea.anchorMax = new Vector2(0f, 1f);
                 sceneArea.pivot = new Vector2(0f, 1f);
-                sceneArea.offsetMin = new Vector2(0f, TAB_BAR_HEIGHT);
+                sceneArea.offsetMin = new Vector2(0f, TabBarHeight);
                 sceneArea.offsetMax = new Vector2(width, -TOP_BAR_HEIGHT);
-                UIFactory.Stretch(middle, width, 0f, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
+                UIFactory.Stretch(middle, width, 0f, TOP_BAR_HEIGHT, TabBarHeight);
             }
             else
             {
-                float available = r.height - TOP_BAR_HEIGHT - TAB_BAR_HEIGHT;
+                float available = r.height - TOP_BAR_HEIGHT - TabBarHeight;
                 float height = Mathf.Round(Mathf.Clamp(available * SCENE_SHARE, SCENE_MIN_HEIGHT, SCENE_MAX_HEIGHT));
                 sceneArea.anchorMin = new Vector2(0f, 1f);
                 sceneArea.anchorMax = Vector2.one;
                 sceneArea.pivot = new Vector2(0.5f, 1f);
                 sceneArea.sizeDelta = new Vector2(0f, height);
                 sceneArea.anchoredPosition = new Vector2(0f, -TOP_BAR_HEIGHT);
-                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT + height, TAB_BAR_HEIGHT);
+                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT + height, TabBarHeight);
             }
         }
 
@@ -982,6 +1017,7 @@ namespace CoasterInc.UI
         private void SmallSection(string title)
         {
             UIFactory.CreateSpacer(content, 2f);
+            content.GetChild(content.childCount - 1).name = UIFactory.SECTION_BREAK;
             UIFactory.CreateText(content, title, 30f, UIFactory.Accent, bold: true);
         }
 
@@ -1369,6 +1405,78 @@ namespace CoasterInc.UI
             float height = Mathf.Max(MIN_PREVIEW_CHART_HEIGHT, PREVIEW_CHART_HEIGHT - overflow);
             UIFactory.SetHeight(planningCharts, height);
             foreach (AxisChart chart in planningCharts.GetComponentsInChildren<AxisChart>()) chart.Resize(height);
+        }
+
+        /// <summary>
+        /// Écran large (PC) : si la page dépasse de l'écran, répartit ses éléments (après les keep premiers, laissés
+        /// en pleine largeur) sur deux colonnes de hauteurs voisines, en coupant de préférence avant un titre de section.
+        /// Exploite la largeur au lieu de faire défiler.
+        /// </summary>
+        private void ReflowColumns(int keep)
+        {
+            if (!UIFactory.IsLandscape || middle == null || middle.rect.height < 100f) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            if (LayoutUtility.GetPreferredHeight(content) <= middle.rect.height) return;
+
+            float spacing = content.GetComponent<VerticalLayoutGroup>().spacing;
+            var items = new List<RectTransform>();
+            for (int i = keep; i < content.childCount; i++)
+            {
+                var rt = (RectTransform)content.GetChild(i);
+                if (rt.gameObject.activeSelf) items.Add(rt);
+            }
+            if (items.Count < 2) return;
+
+            float total = 0f;
+            var heights = new float[items.Count];
+            for (int i = 0; i < items.Count; i++) { heights[i] = LayoutUtility.GetPreferredHeight(items[i]); total += heights[i] + spacing; }
+            int best = -1;
+            float bestCost = float.MaxValue, left = 0f;
+            for (int b = 1; b < items.Count; b++)
+            {
+                left += heights[b - 1] + spacing;
+                float cost = Mathf.Max(left, total - left);
+                if (items[b].name != UIFactory.SECTION_BREAK) cost += COLUMN_BREAK_PENALTY;
+                if (items[b - 1].name == UIFactory.SECTION_BREAK) cost += COLUMN_BREAK_PENALTY * 4f;   // espaceur orphelin
+                if (cost < bestCost) { bestCost = cost; best = b; }
+            }
+
+            RectTransform row = UIFactory.CreateRect(content, "Columns");
+            HorizontalLayoutGroup h = UIFactory.AddHorizontal(row.gameObject, COLUMN_GAP);
+            h.childForceExpandHeight = false;
+            h.childAlignment = TextAnchor.UpperLeft;
+            RectTransform colA = UIFactory.CreateRect(row, "ColumnA"), colB = UIFactory.CreateRect(row, "ColumnB");
+            foreach (RectTransform col in new[] { colA, colB })
+            {
+                UIFactory.AddVertical(col.gameObject, spacing, new RectOffset(), fitHeight: false);
+                var le = col.gameObject.AddComponent<LayoutElement>();
+                le.flexibleWidth = 1f;
+                le.preferredWidth = 100f;
+            }
+            for (int i = 0; i < items.Count; i++) items[i].SetParent(i < best ? colA : colB, false);
+            row.SetSiblingIndex(keep);
+        }
+
+        /// <summary>
+        /// Gazette : si la page dépasse de l'écran (petit téléphone, fenêtre PC basse), réduit la gravure de la Une,
+        /// seul élément dont la hauteur n'est pas indispensable, pour éviter tout défilement
+        /// </summary>
+        private void FitEngravings()
+        {
+            if (middle == null || middle.rect.height < 100f) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float overflow = LayoutUtility.GetPreferredHeight(content) - middle.rect.height;
+            if (overflow <= 0f) return;
+            overflow += FIT_MARGIN;
+            foreach (Engraving e in content.GetComponentsInChildren<Engraving>())
+            {
+                var rt = (RectTransform)e.transform;
+                float h = LayoutUtility.GetPreferredHeight(rt);
+                float shrunk = Mathf.Max(MIN_ENGRAVING_HEIGHT, h - overflow);
+                UIFactory.SetHeight(rt, shrunk);
+                overflow -= h - shrunk;
+                if (overflow <= 0f) break;
+            }
         }
 
         /// <summary>Page Tracé : une ligne compacte par réglage chiffré</summary>
@@ -1826,8 +1934,12 @@ namespace CoasterInc.UI
             SubTab(tabs, "La Gazette", !showCompany, UIFactory.Ink, () => { showCompany = false; MarkDirty(); });
             SubTab(tabs, "Mon entreprise", showCompany, UIFactory.TabColors[(int)Tab.Journal], () => { showCompany = true; MarkDirty(); });
 
-            if (showCompany) BuildCompanyView();
-            else GazettePage.Build(content, GM.CompanyName);
+            if (showCompany) { BuildCompanyView(); ReflowColumns(1); }
+            else
+            {
+                GazettePage.Build(content, GM.CompanyName);
+                FitEngravings();
+            }
         }
 
         /// <summary>Statistiques de l'entreprise, registre des événements et réglages</summary>
@@ -2023,7 +2135,7 @@ namespace CoasterInc.UI
             t.anchorMax = new Vector2(0.96f, 0f);
             t.pivot = new Vector2(0.5f, 0f);
             t.sizeDelta = new Vector2(0f, 110f);
-            t.anchoredPosition = new Vector2(0f, TAB_BAR_HEIGHT + 20f);
+            t.anchoredPosition = new Vector2(0f, TabBarHeight + 20f);
             TextMeshProUGUI label = UIFactory.CreateText(t, message, 30f, UIFactory.ContrastText(color), TextAlignmentOptions.Center, true);
             UIFactory.Stretch(label.rectTransform, 24f, 24f, 8f, 8f);
             label.enableAutoSizing = true;
@@ -2076,6 +2188,7 @@ namespace CoasterInc.UI
         private void Section(string title)
         {
             UIFactory.CreateSpacer(content, 8f);
+            content.GetChild(content.childCount - 1).name = UIFactory.SECTION_BREAK;
             UIFactory.CreateText(content, title, UIFactory.FONT_TITLE - 6f, UIFactory.Accent, bold: true);
         }
 

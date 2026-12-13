@@ -23,6 +23,12 @@ namespace CoasterInc.UI
         private const float MAX_NODE_WIDTH = 0.19f;     // en fraction de la largeur
         private const float NODE_FILL = 0.88f;          // part de la case occupée par le nœud
         private const float ICON_SIZE = 38f;
+        // Arbre compact (écran trop bas, PC en paysage) : logo à gauche du nom, niveaux resserrés
+        private const float COMPACT_THRESHOLD = 90f;    // en dessous de cette hauteur de nœud, disposition compacte
+        private const float MIN_NODE_HEIGHT = 52f;
+        private const float MIN_LINK_SPACE = 20f;
+        private const float COMPACT_ICON_SIZE = 32f;
+        private float nodeHeight = NODE_HEIGHT, linkSpace = LINK_SPACE;
         private const float BADGE_SIZE = 24f;
         private const float LINE_THICKNESS = 4f;
         private const float ARROW_SIZE = 9f;
@@ -48,10 +54,12 @@ namespace CoasterInc.UI
         // ===================================================================
 
         /// <summary>Construit l'arbre dans parent (élément d'une disposition verticale)</summary>
-        public static ResearchTree Create(Transform parent, string selectedId, Action<TechnologyData> onSelect)
+        /// <param name="maxHeight">hauteur disponible (0 = libre) : au-delà, l'arbre se resserre pour tenir sans défilement</param>
+        public static ResearchTree Create(Transform parent, string selectedId, Action<TechnologyData> onSelect, float maxHeight = 0f)
         {
             RectTransform root = UIFactory.CreateRect(parent, "ResearchTree");
             var tree = root.gameObject.AddComponent<ResearchTree>();
+            tree.maxHeight = maxHeight;
             tree.Build(root, selectedId, onSelect);
             return tree;
         }
@@ -59,6 +67,8 @@ namespace CoasterInc.UI
         private void Build(RectTransform root, string selectedId, Action<TechnologyData> onSelect)
         {
             List<List<Node>> tiers = ComputeTiers();
+            FitToHeight(tiers.Count);
+            bool compact = nodeHeight < COMPACT_THRESHOLD;
 
             lines = UIFactory.CreateRect(root, "Lines");
             UIFactory.Stretch(lines);
@@ -72,18 +82,32 @@ namespace CoasterInc.UI
                 {
                     Node n = row[i];
                     n.x = (i + 0.5f) * slot;
-                    n.rect = BuildNode(root, n.tech, n.tech.id == selectedId, onSelect);
+                    n.rect = BuildNode(root, n.tech, n.tech.id == selectedId, onSelect, compact);
                     n.rect.anchorMin = new Vector2(n.x - width / 2f, 1f);
                     n.rect.anchorMax = new Vector2(n.x + width / 2f, 1f);
                     n.rect.pivot = new Vector2(0.5f, 1f);
-                    n.rect.sizeDelta = new Vector2(0f, NODE_HEIGHT);
+                    n.rect.sizeDelta = new Vector2(0f, nodeHeight);
                     n.rect.anchoredPosition = new Vector2(0f, -y);
                 }
-                y += NODE_HEIGHT + LINK_SPACE;
+                y += nodeHeight + linkSpace;
             }
 
             var le = root.gameObject.AddComponent<LayoutElement>();
-            le.preferredHeight = le.minHeight = y - LINK_SPACE + TOP_MARGIN;
+            le.preferredHeight = le.minHeight = y - linkSpace + TOP_MARGIN;
+        }
+
+        private float maxHeight;
+
+        /// <summary>Réduit d'abord l'espace des liens, puis la hauteur des nœuds, pour que l'arbre tienne dans maxHeight</summary>
+        private void FitToHeight(int tierCount)
+        {
+            if (maxHeight <= 0f || tierCount == 0) return;
+            float natural = tierCount * (NODE_HEIGHT + LINK_SPACE) - LINK_SPACE + 2f * TOP_MARGIN;
+            if (natural <= maxHeight) return;
+            float usable = maxHeight - 2f * TOP_MARGIN;
+            float ratio = usable / (natural - 2f * TOP_MARGIN);
+            linkSpace = Mathf.Max(MIN_LINK_SPACE, LINK_SPACE * ratio);
+            nodeHeight = Mathf.Clamp((usable + linkSpace) / tierCount - linkSpace, MIN_NODE_HEIGHT, NODE_HEIGHT);
         }
 
         /// <summary>
@@ -212,7 +236,7 @@ namespace CoasterInc.UI
         // NŒUDS
         // ===================================================================
 
-        private static RectTransform BuildNode(Transform parent, TechnologyData t, bool selected, Action<TechnologyData> onSelect)
+        private static RectTransform BuildNode(Transform parent, TechnologyData t, bool selected, Action<TechnologyData> onSelect, bool compact)
         {
             NodeState s = GetState(t);
             Color bg = StateColor(s);
@@ -239,9 +263,18 @@ namespace CoasterInc.UI
             // Logo de catégorie (grisé si verrouillée)
             bool locked = s == NodeState.Locked;
             Color iconBg = locked ? UIFactory.TextMuted : CategoryColor(t.category);
-            RectTransform icon = UIIcons.Create(rt, UIIcons.ForCategory(t.category), ICON_SIZE, iconBg, Color.white);
-            icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 1f);
-            icon.anchoredPosition = new Vector2(0f, -6f - ICON_SIZE / 2f);
+            float iconSize = compact ? COMPACT_ICON_SIZE : ICON_SIZE;
+            RectTransform icon = UIIcons.Create(rt, UIIcons.ForCategory(t.category), iconSize, iconBg, Color.white);
+            if (compact)
+            {
+                icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
+                icon.anchoredPosition = new Vector2(8f + iconSize / 2f, 0f);
+            }
+            else
+            {
+                icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 1f);
+                icon.anchoredPosition = new Vector2(0f, -6f - iconSize / 2f);
+            }
             if (s == NodeState.Mastered || s == NodeState.Researching)
             {
                 var ring = icon.gameObject.AddComponent<Outline>();
@@ -266,8 +299,9 @@ namespace CoasterInc.UI
             TextMeshProUGUI name = UIFactory.CreateText(rt, t.technologyName, 17f, text, TextAlignmentOptions.Center, true);
             name.rectTransform.anchorMin = new Vector2(0f, 0f);
             name.rectTransform.anchorMax = new Vector2(1f, 1f);
-            name.rectTransform.offsetMin = new Vector2(4f, 20f);
-            name.rectTransform.offsetMax = new Vector2(-4f, -(ICON_SIZE + 8f));
+            name.rectTransform.offsetMin = compact ? new Vector2(iconSize + 14f, 17f) : new Vector2(4f, 20f);
+            name.rectTransform.offsetMax = compact ? new Vector2(-(BADGE_SIZE + 4f), -2f) : new Vector2(-4f, -(ICON_SIZE + 8f));
+            if (compact) name.alignment = TextAlignmentOptions.MidlineLeft;
             name.enableAutoSizing = true;
             name.fontSizeMin = 12f;
             name.fontSizeMax = 17f;
@@ -280,6 +314,11 @@ namespace CoasterInc.UI
             status.rectTransform.pivot = new Vector2(0.5f, 0f);
             status.rectTransform.sizeDelta = new Vector2(-8f, 18f);
             status.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+            if (compact)
+            {
+                status.alignment = TextAlignmentOptions.Left;
+                status.rectTransform.offsetMin = new Vector2(iconSize + 14f, status.rectTransform.offsetMin.y);
+            }
             status.enableAutoSizing = true;
             status.fontSizeMin = 11f;
             status.fontSizeMax = 14f;
@@ -335,7 +374,7 @@ namespace CoasterInc.UI
                 foreach (Node child in nodes.Values)
                 {
                     Vector2 top = Top(child.rect);
-                    float corridor = top.y + LINK_SPACE / 2f;
+                    float corridor = top.y + linkSpace / 2f;
                     foreach (TechnologyData p in child.tech.prerequisites)
                     {
                         if (!nodes.TryGetValue(p.id, out Node parent)) continue;

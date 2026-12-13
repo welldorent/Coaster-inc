@@ -23,6 +23,45 @@ namespace CoasterInc.UI
         private const float RIDE_TILE_HEIGHT = 96f;
         private const float PATENT_TILE_HEIGHT = 104f;
         private const float TEAM_ROW_HEIGHT = 92f;
+        private const float MIN_TILE_WIDTH = 330f;      // largeur minimale d'une case des grilles (attractions, brevets)
+        private const int MIN_GRID_COLUMNS = 3;
+        private const int MAX_GRID_COLUMNS = 8;
+        private const float GRID_GAP = 8f;
+        private const float RIDE_FOOTNOTE_HEIGHT = 56f;  // texte d'explication sous la grille des attractions
+
+        /// <summary>
+        /// Grille de cases de largeurs égales. Colonnes selon la largeur de l'écran (3 sur téléphone, 6 sur PC), et
+        /// davantage si les lignes ne tiennent pas dans la hauteur restante (aucun défilement).
+        /// </summary>
+        private void BuildGrid<T>(List<T> items, float tileHeight, System.Action<Transform, T> tile, float reserveBelow)
+        {
+            if (items.Count == 0) return;
+            float spacing = content.GetComponent<VerticalLayoutGroup>().spacing;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float room = middle.rect.height - LayoutUtility.GetPreferredHeight(content) - spacing - reserveBelow;
+            int rowsFit = Mathf.Max(1, Mathf.FloorToInt((room + spacing) / (tileHeight + spacing)));
+            float width = middle.rect.width - 48f;
+            int columns = Mathf.Clamp(Mathf.FloorToInt(width / MIN_TILE_WIDTH), MIN_GRID_COLUMNS, MAX_GRID_COLUMNS);
+            columns = Mathf.Clamp(Mathf.CeilToInt(items.Count / (float)rowsFit), columns, MAX_GRID_COLUMNS);
+
+            RectTransform row = null;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (i % columns == 0) row = UIFactory.CreateRow(content, tileHeight, GRID_GAP);
+                tile(row, items[i]);
+            }
+            for (int i = items.Count % columns; i > 0 && i < columns; i++) UIFactory.CreateRect(row, "Vide");
+            // Largeurs égales : la largeur préférée (texte) ne doit pas compter
+            for (int k = content.childCount - Mathf.CeilToInt(items.Count / (float)columns); k < content.childCount; k++)
+                foreach (Transform cell in content.GetChild(k))
+                {
+                    var le = cell.GetComponent<LayoutElement>();
+                    if (le == null) le = cell.gameObject.AddComponent<LayoutElement>();
+                    le.minWidth = 0f;
+                    le.preferredWidth = 1f;
+                    le.flexibleWidth = 1f;
+                }
+        }
 
         // ===================================================================
         // ONGLET
@@ -133,7 +172,10 @@ namespace CoasterInc.UI
             LegendChip(legend, "Disponible", UIFactory.Primary);
             LegendChip(legend, "Verrouillée", UIFactory.Disabled);
             LegendChip(legend, "B = brevet", UIFactory.Gold);
-            ResearchTree.Create(content, selectedTechId, ShowTechSheet);
+            // L'arbre se resserre pour tenir dans la place restante (PC en paysage, petit écran)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float room = middle.rect.height - LayoutUtility.GetPreferredHeight(content) - content.GetComponent<VerticalLayoutGroup>().spacing;
+            ResearchTree.Create(content, selectedTechId, ShowTechSheet, Mathf.Max(MIN_TREE_HEIGHT, room));
         }
 
         private static void LegendChip(Transform row, string label, Color color)
@@ -195,15 +237,7 @@ namespace CoasterInc.UI
 
             List<CoasterData> rides = GameDatabase.GetRidesOfFamily(rideFamily);
             rides.Sort((a, b) => a.yearInvented != b.yearInvented ? a.yearInvented.CompareTo(b.yearInvented) : string.CompareOrdinal(a.id, b.id));
-            const int COLUMNS = 3;
-            RectTransform row = null;
-            for (int i = 0; i < rides.Count; i++)
-            {
-                if (i % COLUMNS == 0) row = UIFactory.CreateRow(content, RIDE_TILE_HEIGHT, 8f);
-                RideTile(row, rides[i]);
-            }
-            if (row != null)
-                for (int i = rides.Count % COLUMNS; i > 0 && i < COLUMNS; i++) UIFactory.CreateRect(row, "Vide");
+            BuildGrid(rides, RIDE_TILE_HEIGHT, RideTile, RIDE_FOOTNOTE_HEIGHT);
 
             UIFactory.CreateText(content,
                 "Un type se débloque quand ses technologies sont maîtrisées et ses brevets découverts (par vous ou la concurrence). " +
@@ -325,15 +359,7 @@ namespace CoasterInc.UI
                 return sa != sb ? sa.CompareTo(sb) : a.historicalYear.CompareTo(b.historicalYear);
             });
 
-            const int COLUMNS = 3;
-            RectTransform row = null;
-            for (int i = 0; i < list.Count; i++)
-            {
-                if (i % COLUMNS == 0) row = UIFactory.CreateRow(content, PATENT_TILE_HEIGHT, 8f);
-                PatentTile(row, list[i]);
-            }
-            if (row != null)
-                for (int i = list.Count % COLUMNS; i > 0 && i < COLUMNS; i++) UIFactory.CreateRect(row, "Vide");
+            BuildGrid(list, PATENT_TILE_HEIGHT, PatentTile, 0f);
         }
 
         private void PatentTile(Transform row, PatentData p)

@@ -20,6 +20,15 @@ namespace CoasterInc.UI
         // ===================================================================
 
         public static readonly Vector2 REFERENCE_RESOLUTION = new Vector2(1080f, 1920f);
+        /// <summary>
+        /// Référence en paysage (PC, fenêtre de l'éditeur, tablette tournée) : l'interface garde au moins
+        /// 1 200 unités de haut, la largeur s'étend selon l'écran (2 133 en 16:9). Les tailles de police et de
+        /// boutons restent les mêmes qu'en portrait ; un écran 1920 x 1080 affiche donc l'interface à 90 %.
+        /// </summary>
+        public static readonly Vector2 LANDSCAPE_REFERENCE_RESOLUTION = new Vector2(1920f, 1200f);
+
+        /// <summary>Vrai si l'écran est plus large que haut (PC, éditeur) : mise en page paysage</summary>
+        public static bool IsLandscape => Screen.width > Screen.height;
 
         // Thème clair et coloré (esprit « tycoon »)
         public static readonly Color Background = new Color32(0xFF, 0xF4, 0xE0, 0xFF);   // crème
@@ -77,13 +86,23 @@ namespace CoasterInc.UI
             canvas.sortingOrder = sortingOrder;
 
             var scaler = go.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = REFERENCE_RESOLUTION;
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            ApplyScreenProfile(scaler);
 
             go.AddComponent<GraphicRaycaster>();
             return canvas;
+        }
+
+        /// <summary>
+        /// Échelle de l'interface selon l'orientation de l'écran. Mode « Expand » : la zone de travail fait toujours
+        /// au moins la résolution de référence dans les deux sens (jamais moins de 1 920 de haut en portrait, ni de
+        /// 1 200 en paysage), pour que les écrans sans défilement tiennent sur tous les formats (téléphones 16:9 à
+        /// 21:9, tablettes, moniteurs 16:9, 16:10, 21:9). À rappeler quand la taille de l'écran change.
+        /// </summary>
+        public static void ApplyScreenProfile(CanvasScaler scaler)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            scaler.referenceResolution = IsLandscape ? LANDSCAPE_REFERENCE_RESOLUTION : REFERENCE_RESOLUTION;
         }
 
         /// <summary>Garantit la présence d'un EventSystem compatible Input System</summary>
@@ -384,6 +403,9 @@ namespace CoasterInc.UI
         }
 
         /// <summary>Petit espace vertical dans une disposition</summary>
+        /// <summary>Nom des espaceurs qui précèdent un titre de section : point de coupure préféré entre deux colonnes</summary>
+        public const string SECTION_BREAK = "SectionBreak";
+
         public static void CreateSpacer(Transform parent, float height)
         {
             SetHeight(CreateRect(parent, "Spacer"), height);

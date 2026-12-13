@@ -3,7 +3,7 @@
 ## Le projet
 Jeu Unity de simulation d'entreprise : le joueur dirige une société de conception de montagnes russes.
 Chronologie historique de 1950 à 2030, avec conception de coasters puis gestion de parcs.
-Cible : mobile (Android d'abord, **portrait**), PC plus tard. Objectif : passer de l'architecture actuelle à un jeu complet jouable.
+Cibles : **Android (portrait)** et **PC (paysage, fenêtre redimensionnable)** ; l'interface s'adapte à l'orientation (D59). Objectif : passer de l'architecture actuelle à un jeu complet jouable.
 Principe du cahier des charges : « une base de données avec une belle interface » (UI épurée, référence Console Tycoon).
 
 ## Documentation de référence
@@ -15,6 +15,8 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 
 ## Point de reprise (dernière session : 13 décembre 2026)
 - **Session du 13/12**, branche **`dev/atelier-points`** (poussée, **non fusionnée**, à faire valider par Arnaud) : Atelier sans défilement (barre de résumé en haut, équipe au-dessus du plan, hauteurs adaptées à l'écran) et **compétences en points** (D58, 100 points = 1 sur la courbe). Vérifié dans Unity via MCP en paysage.
+
+- Même session : **surbrillance verte / jaune / rouge** des graphiques de l'Atelier selon les compétences, et **interface PC + Android** (D59) : tout tient sans défilement sur 8 formats testés (téléphones, tablette, PC 16:9, 16:10, 21:9).
 
 ### Prochaines actions, dans l'ordre (décidé avec Arnaud le 12/12)
 1. ~~Atelier sans défilement~~ : fait le 13/12 (D58), à valider par Arnaud (portrait, téléphone).
@@ -112,6 +114,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - Polices (OFL) et texture de papier (CC0) dans `Assets/_Project/Resources/Fonts` et `Textures` ; crédits et licences : `docs/CREDITS.md`. Les polices TextMeshPro sont créées à l'exécution (`NewsFonts`), sans manipulation dans l'éditeur.
 - Données historiques : faits tirés de Wikipédia (CC BY-SA) et de rapports annuels, sources dans chaque fiche (voir `docs/CREDITS.md`).
 - **Interface : boutons compacts** (environ 60 px, police 24), jamais de boutons géants (demande d'Arnaud du 07/12/2026).
+- **Deux orientations** (D59) : portrait (téléphone) et paysage (PC). Tester un écran dans les deux ; en paysage la hauteur utile n'est que d'environ 960 unités : exploiter la largeur (`ReflowColumns`, colonnes, double page) plutôt que la hauteur. `UIFactory.IsLandscape` pour adapter une mise en page.
 - **Aucun défilement** : chaque écran tient en entier ; trop d'informations = sous-onglets (Atelier : Conception [Tracé / Éléments / Planning / Bilan] et Production ; Contrats : Mes contrats / Offres). Demande d'Arnaud du 08/12/2026 (D47).
 
 ## Pièges connus
