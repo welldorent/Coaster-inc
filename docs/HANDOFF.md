@@ -1327,5 +1327,7 @@ Branche `dev/atelier-points` (depuis `main`). Demande d'Arnaud : tableau des sal
 - `ProductionSummary` réécrit en barre ; `TestGameplayUI.BuildProductionView` : hauteurs calculées sur la place restante ; `StaffBoard` compact (sans chercheurs, libellés courts) ; `BlueprintView.EXTRA_HEIGHT` ; `AxisChart.Resize` ; page Planning à aperçus côte à côte ; affichage des points (tableau RH, fiche, barres).
 - Vérifié dans Unity via MCP (Game view paysage 1725 x 1287) : Production, Tracé, Éléments, Planning et Bilan tiennent (contenu au plus égal à la zone visible) ; courbes qui montent selon les points ; captures d'écran contrôlées. 0 erreur dans la Console.
 
+**Ajout (même session).** Surbrillance globale de chaque graphique de l'Atelier selon les compétences cumulées sur l'axe, comparées au besoin du moment : **vert** = adaptées (dans la tolérance), **jaune** = trop élevées, **rouge** = trop faibles ; aucune couleur si l'axe n'a rien à faire ou s'il est terminé (bande dorée). Contour et fond teinté, fondu progressif (`AxisChart.UpdateGlow`). Les segments de courbe utilisent les mêmes couleurs. Vérifié dans Unity (les trois états).
+
 **À vérifier par Arnaud.** Rendu en portrait (1080 x 1920) et sur téléphone ; lisibilité des aperçus réduits de la page Planning ; équilibrage (avec des débutants à environ 100 points, il faut plus de monde qu'avant pour suivre les pointillés).
 

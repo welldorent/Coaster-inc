@@ -1535,8 +1535,8 @@ namespace CoasterInc.UI
             // Légende des graphiques (une ligne)
             string Dot(Color c, string label) => $"<color={UIFactory.Hex(c)}><b>|||</b></color> {label}";
             TextMeshProUGUI legend = UIFactory.CreateText(content,
-                $"<color=#7A7F91>- - -</color> objectif  {Dot(UIFactory.Success, "aligné")}  {Dot(UIFactory.Warning, "trop de monde")}  " +
-                $"{Dot(UIFactory.Danger, "pas assez")}  {Dot(UIFactory.Gold, "peaufinage")}  · glissez une pastille sur un axe, touchez-la pour la retirer",
+                $"<color=#7A7F91>- - -</color> objectif  {Dot(AxisChart.GoodColor, "adapté")}  {Dot(AxisChart.OverColor, "trop de compétences")}  " +
+                $"{Dot(AxisChart.UnderColor, "pas assez")}  {Dot(UIFactory.Gold, "peaufinage")}  · glissez une pastille sur un axe, touchez-la pour la retirer",
                 18f, UIFactory.TextMuted);
             legend.textWrappingMode = TextWrappingModes.NoWrap;
             legend.overflowMode = TextOverflowModes.Ellipsis;

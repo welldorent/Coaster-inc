@@ -43,6 +43,16 @@ namespace CoasterInc.UI
         private RectTransform card;
         private bool wasDone, drawnOnce;
         private static readonly Color GoldGlow = new Color(1f, 0.72f, 0.01f, 0.18f);
+
+        /// <summary>Surbrillance de tout le graphique : compétences adaptées (vert), trop élevées (jaune), trop faibles (rouge)</summary>
+        public static readonly Color GoodColor = new Color32(0x2A, 0xB5, 0x6A, 0xFF);
+        public static readonly Color OverColor = new Color32(0xF2, 0xC1, 0x00, 0xFF);
+        public static readonly Color UnderColor = new Color32(0xE6, 0x39, 0x46, 0xFF);
+        private const float GLOW_TINT = 0.16f;          // part de la couleur dans le fond de la carte
+        private const float GLOW_SPEED = 6f;            // vitesse du fondu entre deux états
+        private Outline glow;
+        private Image cardImage;
+        private Color glowColor = new Color(0f, 0f, 0f, 0f);
         private Button minus, plus;
         private readonly List<TextMeshProUGUI> monthLabels = new List<TextMeshProUGUI>();
         private readonly List<TextMeshProUGUI> staffTicks = new List<TextMeshProUGUI>();
@@ -149,6 +159,7 @@ namespace CoasterInc.UI
             if (plot == null) return;
             Vector2 size = plot.rect.size;
             if (size.x < 10f || size.y < 10f) return;
+            if (project != null) UpdateGlow();
 
             if (project != null) RedrawProject(size);
             else RedrawPreview(size);
@@ -329,7 +340,36 @@ namespace CoasterInc.UI
         {
             float gap = staff - target;
             if (Mathf.Abs(gap) <= GameConstants.GUIDELINE_TOLERANCE) return color;
-            return gap > 0f ? UIFactory.Warning : UIFactory.Danger;
+            return gap > 0f ? OverColor : UnderColor;
+        }
+
+        /// <summary>
+        /// Surbrillance globale de la carte selon les compétences cumulées sur l'axe, comparées au besoin actuel :
+        /// vert = adaptées (dans la tolérance), jaune = trop élevées, rouge = trop faibles ; rien si l'axe n'a rien à faire
+        /// ou s'il est terminé (bande dorée). Fondu progressif entre deux états.
+        /// </summary>
+        private void UpdateGlow()
+        {
+            if (cardImage == null)
+            {
+                cardImage = card.GetComponent<Image>();
+                glow = card.gameObject.AddComponent<Outline>();
+                glow.effectDistance = new Vector2(5f, -5f);
+                glow.useGraphicAlpha = false;
+            }
+            AxisState s = project.axes[(int)axis];
+            Color wanted = new Color(0f, 0f, 0f, 0f);
+            if (s.progress < project.monthsTotal)
+            {
+                float target = ProductionModel.Target(s.guideline, project.pointsPerMonth, s.progress);
+                float gap = s.force - target;
+                bool idle = target < GameConstants.GUIDELINE_IDLE && s.force <= 0.001f;
+                if (!idle)
+                    wanted = Mathf.Abs(gap) <= GameConstants.GUIDELINE_TOLERANCE ? GoodColor : gap > 0f ? OverColor : UnderColor;
+            }
+            glowColor = Color.Lerp(glowColor, wanted, Mathf.Clamp01(UnityEngine.Time.unscaledDeltaTime * GLOW_SPEED));
+            glow.effectColor = new Color(glowColor.r, glowColor.g, glowColor.b, glowColor.a * 0.9f);
+            cardImage.color = Color.Lerp(UIFactory.Surface, new Color(glowColor.r, glowColor.g, glowColor.b, 1f), GLOW_TINT * glowColor.a);
         }
 
         // ------------------------------------------------------------------
