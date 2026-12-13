@@ -359,7 +359,7 @@ namespace CoasterInc.UI
             if (projects.Count == 0)
             {
                 TextMeshProUGUI idle = UIFactory.CreateText(panelContent,
-                    "Aucun chantier en cours.\n<size=20>Acceptez un contrat, puis concevez le coaster dans l'Atelier.</size>",
+                    "Aucune conception en cours.\n<size=20>Acceptez un contrat, puis planifiez l'attraction dans l'Atelier.</size>",
                     24f, UIFactory.TextMuted, TextAlignmentOptions.Center);
                 UIFactory.SetHeight(idle.rectTransform, 120f);
             }

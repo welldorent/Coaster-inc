@@ -456,17 +456,17 @@ namespace CoasterInc.UI
         private void HandleProjectStarted(CoasterProject p)
         {
             string payer = p.contractId >= 0 ? "payés par le client" : "à votre charge";
-            Log($"Construction lancée : {p.name} ({p.monthsTotal} mois, {UIFactory.Money(p.totalCost)} {payer}).");
+            Log($"Conception lancée : {p.name} ({p.monthsTotal} mois, {UIFactory.Money(p.totalCost)} {payer}).");
             if (!firstProjectTip)
             {
                 firstProjectTip = true;
-                Toast("Production lancée ! Affectez des salariés à chaque axe avec + et - pour suivre les pointillés.", UIFactory.Sensation);
+                Toast("Conception lancée ! Affectez des salariés à chaque axe avec + et - pour suivre les pointillés.", UIFactory.Sensation);
             }
         }
 
         private void HandleProjectReady(CoasterProject p)
         {
-            Log($"<color={UIFactory.Hex(UIFactory.Success)}>Construction terminée : {p.name}. Livrez-le quand vous voulez : en attendant, l'équipe peaufine (bugs corrigés, petit gain de qualité).</color>");
+            Log($"<color={UIFactory.Hex(UIFactory.Success)}>Conception terminée : {p.name}. Livrez-le quand vous voulez : en attendant, l'équipe peaufine (bugs corrigés, petit gain de qualité).</color>");
             Toast($"{p.name} est prêt : touchez « Livrer » quand vous le souhaitez.", UIFactory.Success);
             AudioManager.Play(Sfx.Success);
             MarkDirty();
@@ -500,7 +500,7 @@ namespace CoasterInc.UI
             Log($"Coaster terminé : {p.name}, note du public {p.PublicScore:0.0}/10.");
             deliveries.Enqueue(p);
         }
-        private void HandleProjectCancelled(CoasterProject p) => Log($"<color={UIFactory.Hex(UIFactory.Warning)}>Construction arrêtée : {p.name}.</color>");
+        private void HandleProjectCancelled(CoasterProject p) => Log($"<color={UIFactory.Hex(UIFactory.Warning)}>Conception arrêtée : {p.name}.</color>");
 
         private void HandleGameOver(string message)
         {
@@ -867,7 +867,7 @@ namespace CoasterInc.UI
             stats.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
             UIFactory.CreateStatTile(stats, "Contrats", $"{cs.ActiveContracts.Count}/{GameConstants.MAX_ACTIVE_CONTRACTS}", compact: true);
             UIFactory.CreateStatTile(stats, "Offres", $"{cs.AvailableContracts.Count}", cs.AvailableContracts.Count > 0 ? UIFactory.Sensation : UIFactory.TextMain, compact: true);
-            UIFactory.CreateStatTile(stats, "Chantiers", $"{cm.Projects.Count}/{GameConstants.MAX_CONCURRENT_PROJECTS}", compact: true);
+            UIFactory.CreateStatTile(stats, "Conceptions", $"{cm.Projects.Count}/{GameConstants.MAX_CONCURRENT_PROJECTS}", compact: true);
             UIFactory.CreateStatTile(stats, "Livrés", $"{cm.BuiltCoasters.Count}", UIFactory.Success, compact: true);
             UIFactory.CreateStatTile(stats, "Brevets", $"{activePatents}", UIFactory.Accent, compact: true);
 
@@ -961,7 +961,7 @@ namespace CoasterInc.UI
             // --- Chantiers : une carte, une ligne par projet ---
             if (cm.Projects.Count > 0)
             {
-                SmallSection("Chantiers");
+                SmallSection("En conception");
                 RectTransform card = CompactCard();
                 bool first = true;
                 foreach (CoasterProject p in cm.Projects)
@@ -1095,7 +1095,7 @@ namespace CoasterInc.UI
                     CoasterProject project = cm.GetProjectForContract(c.id);
                     if (project != null && project.IsReady)
                     {
-                        UIFactory.CreateText(card, $"Construction terminée · {project.PhaseLabel.ToLowerInvariant()} · {project.defects} bug(s) restant(s)",
+                        UIFactory.CreateText(card, $"Conception terminée · {project.PhaseLabel.ToLowerInvariant()} · {project.defects} bug(s) restant(s)",
                                              22f, UIFactory.Success, bold: true);
                         RectTransform readyRow = UIFactory.CreateRow(card, SMALL_BUTTON_HEIGHT, 10f);
                         readyRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
@@ -1108,7 +1108,7 @@ namespace CoasterInc.UI
                     }
                     if (project != null)
                     {
-                        UIFactory.CreateText(card, $"En construction : {project.PhaseLabel}",
+                        UIFactory.CreateText(card, $"En conception : {project.PhaseLabel}",
                                              22f, UIFactory.Success, bold: true);
                         UIFactory.CreateProgressBar(card, project.Progress, UIFactory.Success, 12f);
                         UIFactory.CreateText(card, PenaltyText(c), 20f, UIFactory.TextMuted);
@@ -1279,8 +1279,8 @@ namespace CoasterInc.UI
             planningCharts = null;
 
             RectTransform modes = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 8f);
-            SubTab(modes, "Conception", workshopView == WorkshopView.Design, tabColor, () => { workshopView = WorkshopView.Design; MarkDirty(); });
-            SubTab(modes, $"Production ({cm.Projects.Count})", workshopView == WorkshopView.Production, tabColor, () => { workshopView = WorkshopView.Production; MarkDirty(); });
+            SubTab(modes, "Planification", workshopView == WorkshopView.Design, tabColor, () => { workshopView = WorkshopView.Design; MarkDirty(); });
+            SubTab(modes, $"Conception ({cm.Projects.Count})", workshopView == WorkshopView.Production, tabColor, () => { workshopView = WorkshopView.Production; MarkDirty(); });
             if (workshopView == WorkshopView.Production)
             {
                 BuildProductionView();
@@ -1377,7 +1377,7 @@ namespace CoasterInc.UI
                            : tooExpensive ? $"Trop cher : le client plafonne la construction à {UIFactory.Money(contract.costCap)}."
                            : !stats.meetsRequirements ? "Le plan ne respecte pas les exigences du client (voir Bilan)."
                            : tooLate ? "Livraison à plus d'un an de retard : le client résilierait."
-                           : !cm.CanStartNewProject ? $"Atelier complet : {GameConstants.MAX_CONCURRENT_PROJECTS} constructions au maximum en même temps."
+                           : !cm.CanStartNewProject ? $"Atelier complet : {GameConstants.MAX_CONCURRENT_PROJECTS} conceptions au maximum en même temps."
                            : late > 0 ? $"Livraison en retard de {late} mois : {ContractSystem.LatePenaltyRate(late):P0} des honoraires retenus."
                            : "Plan conforme : prêt à lancer.";
             TextMeshProUGUI status = UIFactory.CreateText(content, blocker, 22f, canLaunch ? (late > 0 ? UIFactory.Warning : UIFactory.Success) : UIFactory.Danger);
@@ -1391,7 +1391,7 @@ namespace CoasterInc.UI
                 draft = DraftFromRequirements(type, contract);
                 MarkDirty();
             }, UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
-            UIFactory.CreateButton(actions, "Lancer la construction", () => LaunchProject(contract), UIFactory.Success, SMALL_BUTTON_HEIGHT, canLaunch, SMALL_BUTTON_FONT);
+            UIFactory.CreateButton(actions, "Lancer la conception", () => LaunchProject(contract), UIFactory.Success, SMALL_BUTTON_HEIGHT, canLaunch, SMALL_BUTTON_FONT);
             FitPlanningCharts();
         }
 
@@ -1586,7 +1586,7 @@ namespace CoasterInc.UI
             CoasterManager cm = GameManager.Coasters;
             if (cm.Projects.Count == 0)
             {
-                Muted("Aucun projet en production. Concevez un coaster (sous-onglet Conception) puis lancez sa construction.");
+                Muted("Aucune conception en cours. Planifiez une attraction (sous-onglet Planification) puis lancez sa conception.");
                 return;
             }
 
@@ -1731,7 +1731,7 @@ namespace CoasterInc.UI
             }
             else
             {
-                Log($"<color={UIFactory.Hex(UIFactory.Danger)}>Construction impossible : {reason}</color>");
+                Log($"<color={UIFactory.Hex(UIFactory.Danger)}>Conception impossible : {reason}</color>");
             }
         }
 
