@@ -9,7 +9,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.7 - Tous les types d'attractions, recherche par équipes, ressources humaines |
+| **Version** | 1.8 - Compétences en points, Atelier sans défilement |
 | **Date** | 08/12/2026 |
 | **Plateforme** | Mobile (Android/iOS) puis PC |
 | **Moteur** | Unity (C#) |
@@ -30,6 +30,7 @@
 | 1.5 | 08/12/2026 | § 2.1.1 : production à trois axes, courbes de charge, plan par paliers |
 | 1.6 | 10/12/2026 | § 2.1.1 : peaufinage après l'objectif d'un axe, série parfaite, qualité en étoiles ; salariés (recrutement, salaires, progression) ; § 4 : sauvegarde automatique et manuelle |
 | 1.7 | 12/12/2026 | § 2.1.5 : 60 types d'attractions à rechercher (technologies + brevets), contrats 25 % types maîtrisés / 75 % types existants, durées de conception par type ; recherche par le laboratoire interne ou des centres externes ; ressources humaines (métiers, moral, formation, augmentation) |
+| 1.8 | 13/12/2026 | § 2.1.5 : compétences en points (100 points sur un axe = charge 1), débutant à environ 100 points ; Atelier : résumé en barre, équipe au-dessus du plan |
 
 ---
 
@@ -217,6 +218,8 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 **Recherche par équipes.** Toute recherche (technologie, type d'attraction, brevet) demande un travail en « chercheurs-mois ». Deux façons de la mener, en parallèle :
 - le **laboratoire interne** : les chercheurs salariés y travaillent ensemble sur un seul projet ; il ne paie que le matériel (50 % du coût de base) ; durée = travail / puissance des chercheurs ;
 - un **centre de recherche externe** (un projet chacun) : quatre centres, ouverts selon l'époque, qui diffèrent par le nombre de chercheurs, la marge (20 % à 110 %) et le risque de retard (3 % à 25 % par mois).
+
+**Compétences en points (v1.8).** Chaque concepteur a des points d'ingénierie, de thématisation et d'automatisation (0 à 150 par axe) ; un débutant en a environ 100 au total, répartis selon sa spécialité ; la réputation attire de meilleurs profils. Sur la courbe d'un axe, un salarié apporte ses points / 100 (100 points = 1, 130 points = 1,3). Le fondateur a 100 points partout. Le salaire suit le total des points.
 
 **Ressources humaines (onglet Équipe).** Deux métiers : concepteurs (trois compétences, ingénierie, thématisation, automatisation) et chercheurs (une compétence, recherche). Spécialité = compétence la plus haute ; **généraliste** quand l'écart avec la deuxième est inférieur à 25 % de la plus haute.
 - **Moral** (0 à 100) : tend vers une cible qui dépend du salaire comparé au marché et de l'inactivité ; un salarié mécontent travaille moins bien (productivité 75 % à 110 %) et peut démissionner sous 25.

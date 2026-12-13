@@ -323,7 +323,7 @@ namespace CoasterInc.Systems
             foreach (int id in s.staffIds)
             {
                 StaffMember m = GetStaff(id);
-                if (m != null) force += m.skills[axis] * StaffManager.Productivity(m);
+                if (m != null) force += m.skills[axis] / GameConstants.SKILL_POINTS_PER_STAFF * StaffManager.Productivity(m);
             }
             if (Mathf.Approximately(force, s.force) && s.trace.Count > 0) return;
             s.force = force;

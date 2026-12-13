@@ -23,17 +23,31 @@ namespace CoasterInc.UI
     public class StaffBoard : MonoBehaviour
     {
         private const float ROW_HEIGHT = 46f;
+        private const float COMPACT_ROW_HEIGHT = 40f;
+        private const float HEAD_HEIGHT = 26f;
         private const float AVATAR_SIZE = 40f;
+        private const float COMPACT_AVATAR_SIZE = 34f;
         private const int MAX_SHOWN = 9;
+        private const int COMPACT_MAX_SHOWN = 5;
         private const float LABEL_WIDTH = 190f;
+        private const float COMPACT_LABEL_WIDTH = 150f;
 
-        private static readonly StaffSpecialty[] ROWS =
+        private static readonly StaffSpecialty[] ALL_ROWS =
             { StaffSpecialty.Engineering, StaffSpecialty.Theming, StaffSpecialty.Automation, StaffSpecialty.Generalist, StaffSpecialty.Researcher };
+        /// <summary>Version compacte (Atelier) : sans les chercheurs, qui ne travaillent pas sur les axes</summary>
+        private static readonly StaffSpecialty[] DESIGN_ROWS =
+            { StaffSpecialty.Engineering, StaffSpecialty.Theming, StaffSpecialty.Automation, StaffSpecialty.Generalist };
 
         private int projectId;
-        private readonly RectTransform[,] cells = new RectTransform[ROWS.Length, 2];
-        private readonly TextMeshProUGUI[] rowLabels = new TextMeshProUGUI[ROWS.Length];
+        private StaffSpecialty[] rows;
+        private RectTransform[,] cells;
+        private TextMeshProUGUI[] rowLabels;
+        private float avatarSize;
+        private int maxShown;
         private string signature = "";
+
+        /// <summary>Hauteur fixée du tableau (version compacte), 0 sinon</summary>
+        public float Height { get; private set; }
 
         /// <summary>Crée le tableau. projectId : projet affiché (glisser-déposer actif), -1 = simple consultation</summary>
         public static StaffBoard Create(Transform parent, int projectId, bool compact)
@@ -45,26 +59,35 @@ namespace CoasterInc.UI
 
             StaffBoard board = card.gameObject.AddComponent<StaffBoard>();
             board.projectId = projectId;
+            board.rows = compact ? DESIGN_ROWS : ALL_ROWS;
+            board.cells = new RectTransform[board.rows.Length, 2];
+            board.rowLabels = new TextMeshProUGUI[board.rows.Length];
+            board.avatarSize = compact ? COMPACT_AVATAR_SIZE : AVATAR_SIZE;
+            board.maxShown = compact ? COMPACT_MAX_SHOWN : MAX_SHOWN;
+            float labelWidth = compact ? COMPACT_LABEL_WIDTH : LABEL_WIDTH;
+            float rowHeight = compact ? COMPACT_ROW_HEIGHT : ROW_HEIGHT;
 
-            RectTransform head = UIFactory.CreateRow(card, 26f, 8f);
+            RectTransform head = UIFactory.CreateRow(card, HEAD_HEIGHT, 8f);
             head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            string hint = projectId >= 0 ? "glissez une pastille sur un axe" : "";
-            TextMeshProUGUI h0 = UIFactory.CreateText(head, hint, 16f, UIFactory.TextMuted, TextAlignmentOptions.MidlineLeft);
+            string hint = compact ? "Équipe" : projectId >= 0 ? "glissez une pastille sur un axe" : "";
+            TextMeshProUGUI h0 = UIFactory.CreateText(head, hint, compact ? 19f : 16f, compact ? UIFactory.Accent : UIFactory.TextMuted,
+                                                      TextAlignmentOptions.MidlineLeft, compact);
             h0.textWrappingMode = TextWrappingModes.NoWrap;
-            UIFactory.SetWidth(h0.rectTransform, LABEL_WIDTH);
+            UIFactory.SetWidth(h0.rectTransform, labelWidth);
             TextMeshProUGUI h1 = UIFactory.CreateText(head, "Disponibles", 19f, UIFactory.Success, TextAlignmentOptions.MidlineLeft, true);
             UIFactory.SetWidth(h1.rectTransform, 100f, 1f);
             TextMeshProUGUI h2 = UIFactory.CreateText(head, "Occupés", 19f, UIFactory.Warning, TextAlignmentOptions.MidlineLeft, true);
             UIFactory.SetWidth(h2.rectTransform, 100f, 1f);
 
-            for (int r = 0; r < ROWS.Length; r++)
+            for (int r = 0; r < board.rows.Length; r++)
             {
-                RectTransform row = UIFactory.CreateRow(card, ROW_HEIGHT, 8f);
+                RectTransform row = UIFactory.CreateRow(card, rowHeight, 8f);
                 row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-                Color c = StaffWidgets.SpecialtyColor(ROWS[r]);
-                board.rowLabels[r] = UIFactory.CreateText(row, StaffWidgets.SpecialtyName(ROWS[r]), 19f, c, TextAlignmentOptions.MidlineLeft, true);
+                Color c = StaffWidgets.SpecialtyColor(board.rows[r]);
+                board.rowLabels[r] = UIFactory.CreateText(row, StaffWidgets.SpecialtyName(board.rows[r]), compact ? 16f : 19f, c, TextAlignmentOptions.MidlineLeft, true);
+                board.rowLabels[r].overflowMode = TextOverflowModes.Ellipsis;
                 board.rowLabels[r].textWrappingMode = TextWrappingModes.NoWrap;
-                UIFactory.SetWidth(board.rowLabels[r].rectTransform, LABEL_WIDTH);
+                UIFactory.SetWidth(board.rowLabels[r].rectTransform, labelWidth);
                 for (int col = 0; col < 2; col++)
                 {
                     RectTransform cell = UIFactory.CreatePanel(row, "Cell", col == 0 ? new Color(0.16f, 0.62f, 0.56f, 0.08f) : new Color(0.9f, 0.44f, 0.32f, 0.08f));
@@ -87,7 +110,11 @@ namespace CoasterInc.UI
                 target.projectId = projectId;
                 target.axis = -1;
             }
-            if (compact) UIFactory.SetHeight(card, 26f + ROWS.Length * (ROW_HEIGHT + 2f) + 20f);
+            if (compact)
+            {
+                board.Height = layout.padding.vertical + HEAD_HEIGHT + board.rows.Length * (rowHeight + layout.spacing) + 4f;
+                UIFactory.SetHeight(card, board.Height);
+            }
             board.Fill();
             return board;
         }
@@ -112,8 +139,8 @@ namespace CoasterInc.UI
         private void Fill()
         {
             signature = ComputeSignature();
-            var counts = new int[ROWS.Length, 2];
-            for (int r = 0; r < ROWS.Length; r++)
+            var counts = new int[rows.Length, 2];
+            for (int r = 0; r < rows.Length; r++)
                 for (int c = 0; c < 2; c++)
                 {
                     RectTransform cell = cells[r, c];
@@ -127,25 +154,26 @@ namespace CoasterInc.UI
 
             foreach (StaffMember m in GameManager.Staff.Staff)
             {
-                int r = System.Array.IndexOf(ROWS, StaffManager.Specialty(m));
+                int r = System.Array.IndexOf(rows, StaffManager.Specialty(m));
+                if (r < 0) continue;
                 int c = StaffWidgets.IsBusy(m) ? 1 : 0;
                 counts[r, c]++;
-                if (counts[r, c] > MAX_SHOWN) continue;
+                if (counts[r, c] > maxShown) continue;
                 bool draggable = projectId >= 0 && !m.IsResearcher && !m.InTraining;
                 StaffMember member = m;
                 System.Action click = projectId >= 0 && m.IsFree ? () => SendToNeediestAxis(member) : (System.Action)null;
-                StaffWidgets.DraggableAvatar(cells[r, c], m, AVATAR_SIZE, click, draggable);
+                StaffWidgets.DraggableAvatar(cells[r, c], m, avatarSize, click, draggable);
             }
 
-            for (int r = 0; r < ROWS.Length; r++)
+            for (int r = 0; r < rows.Length; r++)
             {
                 int total = counts[r, 0] + counts[r, 1];
-                rowLabels[r].text = $"{StaffWidgets.SpecialtyName(ROWS[r])} <size=16>({total})</size>";
+                rowLabels[r].text = $"{StaffWidgets.SpecialtyName(rows[r])} <size=80%>({total})</size>";
                 for (int c = 0; c < 2; c++)
                 {
-                    if (counts[r, c] > MAX_SHOWN)
+                    if (counts[r, c] > maxShown)
                     {
-                        TextMeshProUGUI more = UIFactory.CreateText(cells[r, c], $"+{counts[r, c] - MAX_SHOWN}", 18f, UIFactory.TextMain, TextAlignmentOptions.Center, true);
+                        TextMeshProUGUI more = UIFactory.CreateText(cells[r, c], $"+{counts[r, c] - maxShown}", 18f, UIFactory.TextMain, TextAlignmentOptions.Center, true);
                         more.textWrappingMode = TextWrappingModes.NoWrap;
                         UIFactory.SetWidth(more.rectTransform, 44f);
                     }

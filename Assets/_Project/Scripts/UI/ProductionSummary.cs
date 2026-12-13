@@ -8,55 +8,83 @@ using CoasterInc.Systems;
 namespace CoasterInc.UI
 {
     // =======================================================================
-    // RÉSUMÉ EN DIRECT D'UN PROJET (étoiles de qualité, série parfaite, bugs, livraison)
+    // BARRE DE RÉSUMÉ D'UN PROJET (qualité en étoiles, avancement, bugs, livraison)
     // =======================================================================
 
     /// <summary>
-    /// Résumé ludique d'un projet, mis à jour à chaque image : étoiles de qualité estimée (sur 5),
-    /// série parfaite en cours (tous les axes alignés, sans bug), chiffres clés, et bouton Livrer quand c'est prêt.
+    /// Barre compacte en haut de l'écran Production, mise à jour à chaque image : qualité estimée
+    /// (étoiles sur 5 et pourcentage), avancement (barre et mois), bugs, et bouton Livrer quand c'est prêt.
     /// </summary>
     public class ProductionSummary : MonoBehaviour
     {
+        public const float BAR_HEIGHT = 64f;
         private static readonly Color StarOff = new Color32(0xDD, 0xD7, 0xCE, 0xFF);
-        private const float STAR_RADIUS = 17f;
+        private const float STAR_RADIUS = 13f;
+        private const float STARS_WIDTH = STAR_RADIUS * 2.2f * 5f;
 
         private CoasterProject project;
-        private TextMeshProUGUI starsLabel, streakText, text;
+        private TextMeshProUGUI qualityText, progressText, bugsText;
+        private RectTransform progressFill;
         private CurveGraphic stars;
-        private RectTransform starsBox;
+        private RectTransform starsBox, bugsBox;
         private GameObject deliverButton;
         private float lastStars = -1f;
-        private int lastStreakStep;
+        private int lastBugs = -1;
 
         public static ProductionSummary Create(Transform parent, CoasterProject project, Action onDeliver)
         {
-            RectTransform box = UIFactory.CreateCard(parent);
-            var layout = box.GetComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(14, 14, 10, 10);
-            layout.spacing = 6f;
-            ProductionSummary s = box.gameObject.AddComponent<ProductionSummary>();
+            RectTransform bar = UIFactory.CreateCard(parent);
+            UIFactory.SetHeight(bar, BAR_HEIGHT);
+            DestroyImmediate(bar.GetComponent<VerticalLayoutGroup>());
+            var h = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(16, 10, 6, 6);
+            h.spacing = 18f;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = false;
+            h.childForceExpandHeight = true;
+
+            ProductionSummary s = bar.gameObject.AddComponent<ProductionSummary>();
             s.project = project;
 
-            // Étoiles de qualité estimée
-            s.starsLabel = UIFactory.CreateText(box, "Qualité estimée", 18f, UIFactory.TextMuted);
-            s.starsBox = UIFactory.CreateRect(box, "Stars");
-            UIFactory.SetHeight(s.starsBox, STAR_RADIUS * 2f + 6f);
+            // Qualité : étoiles + pourcentage
+            s.starsBox = UIFactory.CreateRect(bar, "Stars");
+            UIFactory.SetWidth(s.starsBox, STARS_WIDTH + 4f);
             s.stars = CurveGraphic.Create(s.starsBox);
+            s.qualityText = Label(bar, 150f, 0f);
 
-            // Série parfaite
-            s.streakText = UIFactory.CreateText(box, "", 20f, UIFactory.TextMain, bold: true);
-            s.streakText.textWrappingMode = TextWrappingModes.NoWrap;
+            // Avancement : texte + barre fine
+            RectTransform progress = UIFactory.CreateRect(bar, "Progress");
+            UIFactory.AddVertical(progress.gameObject, 2f, new RectOffset(0, 0, 4, 6), fitHeight: false);
+            progress.GetComponent<VerticalLayoutGroup>().childForceExpandHeight = false;
+            UIFactory.SetWidth(progress, 220f, 1f);
+            s.progressText = UIFactory.CreateText(progress, "", 20f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft);
+            s.progressText.textWrappingMode = TextWrappingModes.NoWrap;
+            s.progressText.overflowMode = TextOverflowModes.Ellipsis;
+            s.progressFill = UIFactory.CreateProgressBarImage(progress, 0f, UIFactory.Success, 10f);
 
-            s.text = UIFactory.CreateText(box, "", 18f, UIFactory.TextMain);
-            Button b = UIFactory.CreateButton(box, "Livrer", () => onDeliver?.Invoke(), UIFactory.Success, 60f, fontSize: 24f);
+            // Bugs
+            s.bugsText = Label(bar, 120f, 0f);
+            s.bugsBox = s.bugsText.rectTransform;
+
+            Button b = UIFactory.CreateButton(bar, "Livrer", () => onDeliver?.Invoke(), UIFactory.Success, BAR_HEIGHT - 12f, fontSize: 24f);
+            UIFactory.SetWidth((RectTransform)b.transform, 140f);
             s.deliverButton = b.gameObject;
+            s.deliverButton.SetActive(project.IsReady);
             return s;
+        }
+
+        private static TextMeshProUGUI Label(Transform parent, float width, float flex)
+        {
+            TextMeshProUGUI t = UIFactory.CreateText(parent, "", 20f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.SetWidth(t.rectTransform, width, flex);
+            return t;
         }
 
         private void Update()
         {
-            if (project == null || text == null) return;
-            CoasterManager cm = GameManager.Coasters;
+            if (project == null || qualityText == null) return;
 
             // Étoiles (redessinées seulement si la note change)
             float value = project.Stars;
@@ -68,32 +96,19 @@ namespace CoasterInc.UI
                 stars.Stars(new Vector2(2f, starsBox.rect.height * 0.5f), STAR_RADIUS, value, UIFactory.Gold, StarOff);
                 stars.Commit();
             }
-            starsLabel.text = $"Qualité estimée : <b>{project.EstimatedQuality * 100f:F0} %</b>";
+            qualityText.text = $"Qualité <b>{project.EstimatedQuality * 100f:F0} %</b>";
 
-            // Série parfaite : une petite fête à chaque mois complet
-            if (project.IsReady)
-                streakText.text = project.bestStreak >= GameConstants.PERFECT_STREAK_SHOW
-                    ? $"<color=#E09F00>Meilleure série : {project.bestStreak:0.0} mois</color>" : "";
-            else if (project.streak >= GameConstants.PERFECT_STREAK_SHOW)
-                streakText.text = $"<color=#E09F00>Série parfaite : {project.streak:0.0} mois !</color>";
-            else
-                streakText.text = project.bestStreak >= GameConstants.PERFECT_STREAK_SHOW
-                    ? $"<color=#7A7F91>Record de série : {project.bestStreak:0.0} mois</color>" : "<color=#7A7F91>Série parfaite : alignez tout, sans bug</color>";
-            int step = Mathf.FloorToInt(project.streak);
-            if (step > lastStreakStep && step >= 1)
+            progressText.text = project.IsReady
+                ? $"<color=#2A9D8F><b>Prêt à livrer !</b></color> <size=80%>{project.monthsElapsed}/{project.monthsTotal} mois</size>"
+                : $"Avancement <b>{project.Progress * 100f:F0} %</b> <size=80%><color=#7A7F91>{project.monthsElapsed}/{project.monthsTotal} mois</color></size>";
+            progressFill.anchorMax = new Vector2(Mathf.Clamp01(project.Progress), 1f);
+
+            if (project.defects != lastBugs)
             {
-                UIEffects.Pulse(streakText.rectTransform, 0.2f);
-                AudioManager.Play(Sfx.Coin);
+                if (lastBugs >= 0 && project.defects > lastBugs) UIEffects.Pulse(bugsBox, 0.2f);
+                lastBugs = project.defects;
             }
-            lastStreakStep = step;
-
-            string polish = project.Polish > 0.0005f ? $" · peaufinage <color=#E09F00>+{project.Polish * 100f:0.0} %</color>" : "";
-            text.text =
-                $"Salariés libres : <b>{cm.FreeStaff}</b> / {cm.TotalStaff}\n" +
-                $"Avancement <b>{project.Progress * 100f:F0} %</b> · {project.monthsElapsed}/{project.monthsTotal} mois\n" +
-                $"Alignement <b>{project.Alignment * 100f:F0} %</b>{polish}\n" +
-                $"<color=#E63946>Bugs : <b>{project.defects}</b></color>" + (project.defectsFixed > 0 ? $" · {project.defectsFixed} corrigé(s)" : "") +
-                (project.IsReady ? "\n<color=#2A9D8F><b>Prêt à livrer !</b></color>" : "");
+            bugsText.text = project.defects > 0 ? $"<color=#E63946>Bugs <b>{project.defects}</b></color>" : "<color=#2A9D8F>Bugs <b>0</b></color>";
             deliverButton.SetActive(project.IsReady);
         }
     }

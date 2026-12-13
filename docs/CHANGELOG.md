@@ -5,6 +5,15 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.8] - 2026-12-13
+
+Demande d'Arnaud : Atelier utilisable sans défilement, compétences quantifiées en points.
+
+### Modifié
+- **Section 2.1.5** : compétences en points (0 à 150 par axe), 100 points sur un axe = charge 1 sur la courbe ; débutant à environ 100 points répartis ; salaire selon le total des points
+- Atelier > Production : qualité (étoiles), avancement et bugs en barre en haut ; équipe au-dessus du plan ; graphiques adaptés à la hauteur de l'écran
+- Atelier > Planning : aperçus des trois axes côte à côte
+
 ## [1.7] - 2026-12-12
 
 Demandes d'Arnaud du 10/12 : tous les types d'attractions, recherche par équipes, ressources humaines.

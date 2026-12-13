@@ -73,7 +73,7 @@ namespace CoasterInc.UI
             c.previewGuideline = plan.guidelines[(int)axis];
             c.previewMonths = plan.months;
             c.previewPointsPerMonth = plan.pointsPerMonth;
-            c.status.text = $"besoin maximal <b>{ProductionModel.PeakStaff(c.previewGuideline):0.0}</b> salarié(s)";
+            c.status.text = $"besoin max <b>{ProductionModel.PeakStaff(c.previewGuideline):0.0}</b> (x100 pts)";
             return c;
         }
 
@@ -126,6 +126,14 @@ namespace CoasterInc.UI
             c.plot.gameObject.AddComponent<RectMask2D>();
             c.graphic = CurveGraphic.Create(c.plot);
             return c;
+        }
+
+        /// <summary>Change la hauteur du graphique (carte et zone de tracé), par exemple pour tenir sur l'écran</summary>
+        public void Resize(float height)
+        {
+            float headerHeight = minus != null ? 60f : 34f;
+            UIFactory.SetHeight(card, height);
+            UIFactory.SetHeight(plot, Mathf.Max(40f, height - headerHeight - 26f));
         }
 
         private void ChangeStaff(int delta)

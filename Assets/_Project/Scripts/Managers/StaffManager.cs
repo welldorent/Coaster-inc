@@ -45,8 +45,6 @@ namespace CoasterInc.Systems
         /// <summary>Part des candidats polyvalents (sans spécialité marquée)</summary>
         private const float GENERALIST_SHARE = 0.3f;
 
-        /// <summary>Bonus de compétence des candidats au niveau de réputation maximal</summary>
-        private const float REPUTATION_SKILL_BONUS = 0.25f;
 
         private static readonly string[] FIRST_NAMES =
         {
@@ -169,7 +167,7 @@ namespace CoasterInc.Systems
             {
                 float p = 0f;
                 foreach (StaffMember m in staff)
-                    if (m.IsResearcher && !m.InTraining) p += m.research * Productivity(m);
+                    if (m.IsResearcher && !m.InTraining) p += m.research / GameConstants.SKILL_POINTS_PER_STAFF * Productivity(m);
                 return p;
             }
         }
@@ -351,7 +349,7 @@ namespace CoasterInc.Systems
                     m.research = Mathf.Min(GameConstants.STAFF_SKILL_MAX,
                         before + Mathf.Max(0f, GameConstants.RESEARCH_XP_PER_MONTH * (1f - before / GameConstants.STAFF_SKILL_MAX)));
                     m.monthsWorked++;
-                    if (Mathf.Floor(m.research * 10f) > Mathf.Floor(before * 10f)) OnSkillUp?.Invoke(m, StaffMember.AXIS_RESEARCH);
+                    if (Mathf.Floor(m.research / 10f) > Mathf.Floor(before / 10f)) OnSkillUp?.Invoke(m, StaffMember.AXIS_RESEARCH);
                     changed = true;
                     continue;
                 }
@@ -361,7 +359,7 @@ namespace CoasterInc.Systems
                 float gain = GameConstants.STAFF_XP_PER_MONTH * (1f - b / GameConstants.STAFF_SKILL_MAX);
                 m.skills[m.axis] = Mathf.Min(GameConstants.STAFF_SKILL_MAX, b + Mathf.Max(0f, gain));
                 m.monthsWorked++;
-                if (Mathf.Floor(m.skills[m.axis] * 10f) > Mathf.Floor(b * 10f)) OnSkillUp?.Invoke(m, m.axis);
+                if (Mathf.Floor(m.skills[m.axis] / 10f) > Mathf.Floor(b / 10f)) OnSkillUp?.Invoke(m, m.axis);
                 changed = true;
             }
 
@@ -439,26 +437,37 @@ namespace CoasterInc.Systems
 
         private StaffMember CreateCandidate(int year, float reputation)
         {
-            float bonus = reputation * REPUTATION_SKILL_BONUS;
+            // Points (D58) : un débutant a environ 100 points au total ; la réputation attire de meilleurs profils
+            float bonus = reputation * UnityEngine.Random.value * GameConstants.CANDIDATE_REPUTATION_POINTS;
             var skills = new float[ProductionModel.AXIS_COUNT];
             bool researcher = UnityEngine.Random.value < GameConstants.CANDIDATE_RESEARCHER_SHARE;
             float research = 0f;
             if (researcher)
             {
-                research = Round1(UnityEngine.Random.Range(GameConstants.CANDIDATE_SPECIALTY_MIN, GameConstants.CANDIDATE_SPECIALTY_MAX) + bonus);
-                for (int a = 0; a < skills.Length; a++) skills[a] = Round1(UnityEngine.Random.Range(0.2f, 0.5f));
-            }
-            else if (UnityEngine.Random.value < GENERALIST_SHARE)
-            {
-                for (int a = 0; a < skills.Length; a++) skills[a] = Round1(UnityEngine.Random.Range(0.75f, 1.15f) + bonus);
+                research = RoundPoints(UnityEngine.Random.Range(GameConstants.CANDIDATE_RESEARCH_MIN, GameConstants.CANDIDATE_RESEARCH_MAX) + bonus * 0.5f);
+                for (int a = 0; a < skills.Length; a++) skills[a] = RoundPoints(UnityEngine.Random.Range(5f, 25f));
             }
             else
             {
-                int specialty = UnityEngine.Random.Range(0, skills.Length);
-                for (int a = 0; a < skills.Length; a++)
-                    skills[a] = Round1(a == specialty
-                        ? UnityEngine.Random.Range(GameConstants.CANDIDATE_SPECIALTY_MIN, GameConstants.CANDIDATE_SPECIALTY_MAX) + bonus
-                        : UnityEngine.Random.Range(GameConstants.CANDIDATE_OTHER_MIN, GameConstants.CANDIDATE_OTHER_MAX) + bonus * 0.5f);
+                float total = UnityEngine.Random.Range(GameConstants.CANDIDATE_TOTAL_MIN, GameConstants.CANDIDATE_TOTAL_MAX) + bonus;
+                var shares = new float[skills.Length];
+                if (UnityEngine.Random.value < GENERALIST_SHARE)
+                    for (int a = 0; a < shares.Length; a++) shares[a] = UnityEngine.Random.Range(0.85f, 1.15f);
+                else
+                {
+                    int specialty = UnityEngine.Random.Range(0, skills.Length);
+                    float main = UnityEngine.Random.Range(GameConstants.CANDIDATE_SPECIALTY_SHARE_MIN, GameConstants.CANDIDATE_SPECIALTY_SHARE_MAX);
+                    float split = UnityEngine.Random.Range(0.3f, 0.7f);
+                    int other = 0;
+                    for (int a = 0; a < shares.Length; a++)
+                    {
+                        if (a == specialty) shares[a] = main;
+                        else shares[a] = (1f - main) * (other++ == 0 ? split : 1f - split);
+                    }
+                }
+                float sum = 0f;
+                foreach (float x in shares) sum += x;
+                for (int a = 0; a < skills.Length; a++) skills[a] = RoundPoints(total * shares[a] / sum);
             }
 
             string first = FIRST_NAMES[UnityEngine.Random.Range(0, FIRST_NAMES.Length)];
@@ -478,19 +487,38 @@ namespace CoasterInc.Systems
             return m;
         }
 
-        /// <summary>Salaire mensuel (€ de l'année) selon la compétence moyenne</summary>
+        /// <summary>Total des points d'un concepteur (trois axes)</summary>
+        public static float TotalPoints(StaffMember m)
+        {
+            float total = 0f;
+            foreach (float s in m.skills) total += s;
+            return total;
+        }
+
+        /// <summary>Moyenne des trois compétences (points)</summary>
+        public static float AveragePoints(StaffMember m) => TotalPoints(m) / Mathf.Max(1, m.skills.Length);
+
+        /// <summary>Salaire mensuel (€ de l'année) selon le total des points (D58)</summary>
         public static float SalaryFor(StaffMember m, int year)
         {
-            float avg = 0f;
-            foreach (float s in m.skills) avg += s;
-            avg /= Mathf.Max(1, m.skills.Length);
-            if (m.IsResearcher) avg = m.research;
-            float salary = GameConstants.STAFF_SALARY_BASE * Mathf.Pow(Mathf.Max(0.1f, avg), GameConstants.STAFF_SALARY_EXPONENT)
+            float points = m.IsResearcher ? m.research * GameConstants.RESEARCHER_SALARY_FACTOR : TotalPoints(m);
+            float salary = GameConstants.STAFF_SALARY_BASE
+                           * Mathf.Pow(Mathf.Max(0.1f, points / GameConstants.SKILL_POINTS_PER_STAFF), GameConstants.STAFF_SALARY_EXPONENT)
                            * CalculationSystem.Inflation(year);
             return Mathf.Round(salary / 10f) * 10f;
         }
 
-        private static float Round1(float v) => Mathf.Round(Mathf.Clamp(v, 0.1f, GameConstants.STAFF_SKILL_MAX) * 10f) / 10f;
+        private static float RoundPoints(float v) => Mathf.Round(Mathf.Clamp(v, 1f, GameConstants.STAFF_SKILL_MAX));
+
+        /// <summary>Sauvegarde antérieure à D58 : compétences en facteur (1 = moyen) converties en points</summary>
+        private static void MigrateToPoints(StaffMember m)
+        {
+            float max = m.research;
+            foreach (float s in m.skills) max = Mathf.Max(max, s);
+            if (max <= 0f || max > 5f) return;
+            for (int a = 0; a < m.skills.Length; a++) m.skills[a] = Mathf.Round(m.skills[a] * GameConstants.SKILL_POINTS_PER_STAFF);
+            m.research = Mathf.Round(m.research * GameConstants.SKILL_POINTS_PER_STAFF);
+        }
 
         // ===================================================================
         // SÉRIALISATION
@@ -512,7 +540,11 @@ namespace CoasterInc.Systems
             nextId = data.nextId;
             monthsSinceRefresh = data.monthsSinceRefresh;
             foreach (StaffMember m in staff)
+            {
                 if (m.morale <= 0f) m.morale = m.isFounder ? 100f : GameConstants.MORALE_START;   // sauvegarde antérieure au moral
+                MigrateToPoints(m);
+            }
+            foreach (StaffMember m in candidates) MigrateToPoints(m);
             OnStaffChanged?.Invoke();
         }
 
@@ -523,8 +555,8 @@ namespace CoasterInc.Systems
     }
 
     /// <summary>
-    /// Salarié du bureau d'études (ou candidat). Une compétence par axe de travail (1 = moyen) ;
-    /// la charge d'un axe = somme des compétences des salariés qui y travaillent.
+    /// Salarié du bureau d'études (ou candidat). Une compétence par axe de travail, en points (D58 : 100 points = charge 1) ;
+    /// la charge d'un axe = somme des points des salariés qui y travaillent / 100.
     /// Un salarié travaille sur un seul axe à la fois et peut en changer à tout moment.
     /// </summary>
     [Serializable]

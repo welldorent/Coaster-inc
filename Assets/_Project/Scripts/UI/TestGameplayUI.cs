@@ -50,9 +50,14 @@ namespace CoasterInc.UI
         private const float MONTH_BAR_HEIGHT = 6f;
         private const float OPTION_HEIGHT = 70f;          // bouton d'option de l'Atelier (deux lignes)
         private const float STEP_BUTTON_WIDTH = 80f;      // boutons -10 / -1 / +1 / +10
-        private const float CHART_HEIGHT = 310f;          // graphique d'un axe (écran Production)
-        private const float PREVIEW_CHART_HEIGHT = 180f;  // aperçu d'un axe (page Planning)
-        private const float BLUEPRINT_HEIGHT = 420f;      // plan de l'attraction
+        private const float CHART_HEIGHT = 330f;          // graphique d'un axe (écran Production), au plus
+        private const float MIN_CHART_HEIGHT = 170f;      // en dessous, le graphique devient illisible
+        private const float CHART_SPACING = 8f;
+        private const float PREVIEW_CHART_HEIGHT = 190f;  // aperçu d'un axe (page Planning, trois côte à côte), au plus
+        private const float MIN_PREVIEW_CHART_HEIGHT = 120f;
+        private const float CONTENT_SPACING = 20f;        // espacement vertical des écrans (UIFactory.CreateScrollView)
+        private const float WORKSHOP_SPACING = 12f;       // Atelier : plus serré
+        private RectTransform planningCharts;             // aperçus de la page Planning (hauteur ajustée à l'écran)
         private const float SPEED_BUTTON_WIDTH = 64f;     // boutons x1 / x2 / x3
         private static readonly Color PauseButton = new Color32(0xE7, 0x6F, 0x51, 0xFF);
 
@@ -355,8 +360,8 @@ namespace CoasterInc.UI
             bool research = axis == StaffMember.AXIS_RESEARCH;
             string axisName = research ? "Recherche" : ProductionModel.AxisName(ProductionModel.Axes[axis]);
             float value = research ? m.research : m.skills[axis];
-            Log($"<color={UIFactory.Hex(UIFactory.Success)}>{m.name} progresse en {axisName.ToLowerInvariant()} : {value:0.0}</color>");
-            Toast($"{m.name} progresse : {axisName} {value:0.0}", UIFactory.Success);
+            Log($"<color={UIFactory.Hex(UIFactory.Success)}>{m.name} progresse en {axisName.ToLowerInvariant()} : {value:0} points</color>");
+            Toast($"{m.name} progresse : {axisName} {value:0} pts", UIFactory.Success);
         }
 
         /// <summary>Ouvre la présentation du jeu (le temps est arrêté pendant la lecture)</summary>
@@ -715,6 +720,8 @@ namespace CoasterInc.UI
             bool sameTab = currentTab == lastBuiltTab;
 
             ClearContent();
+            // Atelier : espacement resserré pour que les pages tiennent sans défilement
+            content.GetComponent<VerticalLayoutGroup>().spacing = currentTab == Tab.Workshop ? WORKSHOP_SPACING : CONTENT_SPACING;
             switch (currentTab)
             {
                 case Tab.Office:    BuildOfficeTab();    break;
@@ -1233,6 +1240,7 @@ namespace CoasterInc.UI
             Contract contract = GetWorkshopContract();
             CoasterManager cm = GameManager.Coasters;
             Color tabColor = UIFactory.TabColors[(int)Tab.Workshop];
+            planningCharts = null;
 
             RectTransform modes = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 8f);
             SubTab(modes, "Conception", workshopView == WorkshopView.Design, tabColor, () => { workshopView = WorkshopView.Design; MarkDirty(); });
@@ -1348,6 +1356,19 @@ namespace CoasterInc.UI
                 MarkDirty();
             }, UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
             UIFactory.CreateButton(actions, "Lancer la construction", () => LaunchProject(contract), UIFactory.Success, SMALL_BUTTON_HEIGHT, canLaunch, SMALL_BUTTON_FONT);
+            FitPlanningCharts();
+        }
+
+        /// <summary>Page Planning : réduit les aperçus de courbes pour que la page tienne sans défilement</summary>
+        private void FitPlanningCharts()
+        {
+            if (planningCharts == null || middle == null || middle.rect.height < 100f) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float overflow = LayoutUtility.GetPreferredHeight(content) - middle.rect.height;
+            if (overflow <= 0f) return;
+            float height = Mathf.Max(MIN_PREVIEW_CHART_HEIGHT, PREVIEW_CHART_HEIGHT - overflow);
+            UIFactory.SetHeight(planningCharts, height);
+            foreach (AxisChart chart in planningCharts.GetComponentsInChildren<AxisChart>()) chart.Resize(height);
         }
 
         /// <summary>Page Tracé : une ligne compacte par réglage chiffré</summary>
@@ -1423,13 +1444,15 @@ namespace CoasterInc.UI
             CoasterManager cm = GameManager.Coasters;
             UIFactory.CreateText(card,
                 $"Planning · difficulté <color={UIFactory.Hex(DifficultyColor(plan.difficulty))}><b>{plan.difficulty}/{GameConstants.MAX_TECH_DIFFICULTY}</b> " +
-                $"({ProductionModel.DifficultyName(plan.difficulty)})</color> · <b>{plan.months} mois</b> théoriques", 24f, UIFactory.TextMain);
-            UIFactory.CreateText(card,
-                $"Salariés requis sur les {Mathf.Min(GameConstants.PLANNING_WINDOW_MONTHS, plan.months)} premiers mois (pointillés) · " +
-                $"équipe : {cm.FreeStaff} libre(s) sur {cm.TotalStaff}", 20f, UIFactory.TextMuted);
+                $"({ProductionModel.DifficultyName(plan.difficulty)})</color> · <b>{plan.months} mois</b> théoriques " +
+                $"<size=80%><color={UIFactory.Hex(UIFactory.TextMuted)}>· charge requise en pointillés (1 = 100 points) · " +
+                $"{cm.FreeStaff} libre(s) sur {cm.TotalStaff}</color></size>", 22f, UIFactory.TextMain);
+            // Les trois axes côte à côte, puis l'équipe : la page tient sans défilement
+            RectTransform charts = UIFactory.CreateRow(card, PREVIEW_CHART_HEIGHT, 10f);
+            planningCharts = charts;
+            charts.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
             foreach (ProductionAxis axis in ProductionModel.Axes)
-                AxisChart.CreatePreview(card, plan, axis, PREVIEW_CHART_HEIGHT);
-            UIFactory.CreateText(card, "Votre équipe", 22f, UIFactory.Accent, bold: true);
+                AxisChart.CreatePreview(charts, plan, axis, PREVIEW_CHART_HEIGHT);
             StaffBoard.Create(card, -1, compact: true);
         }
 
@@ -1475,37 +1498,49 @@ namespace CoasterInc.UI
                 }
             }
 
-            TextMeshProUGUI title = UIFactory.CreateText(content, $"<b>{p.name}</b>", 26f, UIFactory.TextMain);
+            // Barre de résumé (qualité en étoiles, avancement, bugs, Livrer), puis le titre du projet
+            int projectId = p.id;
+            ProductionSummary.Create(content, p, () => Deliver(projectId));
+            TextMeshProUGUI title = UIFactory.CreateText(content, $"<b>{p.name}</b>", 24f, UIFactory.TextMain);
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.overflowMode = TextOverflowModes.Ellipsis;
 
-            RectTransform row = UIFactory.CreateRow(content, 3 * CHART_HEIGHT + 2 * 10f, 12f);
+            // Hauteur restante : tout doit tenir sans défilement (graphiques et plan s'adaptent)
+            const float LEGEND_HEIGHT = 30f;
+            float spacing = content.GetComponent<VerticalLayoutGroup>().spacing;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float used = LayoutUtility.GetPreferredHeight(content);
+            float area = (middle != null && middle.rect.height > 100f ? middle.rect.height : 1600f) - used - 2f * spacing - LEGEND_HEIGHT;
+            area = Mathf.Max(3f * MIN_CHART_HEIGHT + 2f * CHART_SPACING, area);
+            float chartHeight = Mathf.Min(CHART_HEIGHT, (area - 2f * CHART_SPACING) / 3f);
+            float columnHeight = 3f * chartHeight + 2f * CHART_SPACING;
+
+            RectTransform row = UIFactory.CreateRow(content, columnHeight, 12f);
             row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
 
             RectTransform left = UIFactory.CreateRect(row, "Charts");
-            UIFactory.AddVertical(left.gameObject, 10f, new RectOffset(), fitHeight: false);
-            UIFactory.SetWidth(left, 0f, 1.45f);
+            UIFactory.AddVertical(left.gameObject, CHART_SPACING, new RectOffset(), fitHeight: false);
+            UIFactory.SetWidth(left, 0f, 1.3f);
             foreach (ProductionAxis axis in ProductionModel.Axes)
-                AxisChart.Create(left, p, axis, CHART_HEIGHT);
+                AxisChart.Create(left, p, axis, chartHeight);
 
+            // À droite : tableau des salariés (on y attrape les pastilles) au-dessus du plan de l'attraction
             RectTransform right = UIFactory.CreateRect(row, "Plan");
-            UIFactory.AddVertical(right.gameObject, 10f, new RectOffset(), fitHeight: false);
+            UIFactory.AddVertical(right.gameObject, CHART_SPACING, new RectOffset(), fitHeight: false);
             UIFactory.SetWidth(right, 0f, 1f);
-            BlueprintView.Create(right, p, BLUEPRINT_HEIGHT);
-            int projectId = p.id;
-            ProductionSummary.Create(right, p, () => Deliver(projectId));
+            StaffBoard board = StaffBoard.Create(right, p.id, compact: true);
+            float boardHeight = board.Height;
+            BlueprintView.Create(right, p, Mathf.Max(100f, columnHeight - boardHeight - CHART_SPACING - BlueprintView.EXTRA_HEIGHT));
 
-            // Tableau des salariés : on y attrape les pastilles pour les glisser sur un axe
-            StaffBoard.Create(content, p.id, compact: true);
-
-            // Légende des graphiques
+            // Légende des graphiques (une ligne)
             string Dot(Color c, string label) => $"<color={UIFactory.Hex(c)}><b>|||</b></color> {label}";
-            UIFactory.CreateText(content,
-                $"<color=#7A7F91>- - -</color> objectif   {Dot(UIFactory.Success, "aligné")}   {Dot(UIFactory.Warning, "trop de monde (bugs)")}   " +
-                $"{Dot(UIFactory.Danger, "pas assez (lent, bugs)")}   {Dot(UIFactory.Gold, "peaufinage")}\n" +
-                "Glissez une pastille sur un axe (ou touchez-la : elle part là où il manque du monde). Touchez une pastille d'un axe pour la retirer. " +
-                "Objectif atteint : ceux qui restent peaufinent.",
-                19f, UIFactory.TextMuted);
+            TextMeshProUGUI legend = UIFactory.CreateText(content,
+                $"<color=#7A7F91>- - -</color> objectif  {Dot(UIFactory.Success, "aligné")}  {Dot(UIFactory.Warning, "trop de monde")}  " +
+                $"{Dot(UIFactory.Danger, "pas assez")}  {Dot(UIFactory.Gold, "peaufinage")}  · glissez une pastille sur un axe, touchez-la pour la retirer",
+                18f, UIFactory.TextMuted);
+            legend.textWrappingMode = TextWrappingModes.NoWrap;
+            legend.overflowMode = TextOverflowModes.Ellipsis;
+            UIFactory.SetHeight(legend.rectTransform, LEGEND_HEIGHT);
         }
 
         /// <summary>Page Bilan : détail chiffré du plan et alertes</summary>
