@@ -13,7 +13,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - `Pour unity\` : notes d'architecture cible de février 2026 (structure de dossiers prévue), non à jour.
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
-## Point de reprise (dernière session : 12 décembre 2026)
+## Point de reprise (dernière session : 13 décembre 2026)
 - **Session du 13/12**, branche **`dev/atelier-points`** (poussée, **non fusionnée**, à faire valider par Arnaud) : Atelier sans défilement (barre de résumé en haut, équipe au-dessus du plan, hauteurs adaptées à l'écran) et **compétences en points** (D58, 100 points = 1 sur la courbe). Vérifié dans Unity via MCP en paysage.
 
 ### Prochaines actions, dans l'ordre (décidé avec Arnaud le 12/12)
