@@ -22,6 +22,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 
 ### Prochaines actions, dans l'ordre (décidé avec Arnaud le 12/12)
 1. ~~Atelier sans défilement~~ : fait le 13/12 (D58), à valider par Arnaud (portrait, téléphone).
+1 bis. **À valider par Arnaud au retour** : toute la branche `dev/atelier-points` (D58 à D61 : Atelier sans défilement, surbrillance, PC + Android paysage, Planification / Conception, clientèles et attentes cachées). Pas encore testé par lui : inauguration réelle avec l’accueil de la clientèle, page Contrats > Clientèles, libellés des niveaux de décors et d’automatisation. Après validation : fusionner dans `main`.
 2. **Licence d'un brevet** auprès d'un concurrent (droit d'usage : prix, durée, refus possible). Règle d'Arnaud : un contrat n'est acceptable que si toutes les technologies et tous les brevets sont recherchés **ou** si la licence est obtenue. Remplacera la redevance automatique (`PatentManager.PayRideRoyalty`).
 3. Équilibrage en jouant (salaires, moral, centres de recherche, coûts et durées des 60 types).
 4. Phase de construction sur site (`buildMonths`), puis étape 6 (vraie UI) et 7 (build Android).
