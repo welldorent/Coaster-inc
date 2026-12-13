@@ -24,8 +24,14 @@ namespace CoasterInc.Systems
         [Tooltip("Nombre d'inversions")]
         public int inversions = 0;
 
-        [Tooltip("Technologies optionnelles cochées (éléments, thème…)")]
+        [Tooltip("Technologies optionnelles cochées (éléments…)")]
         public List<string> optionTechIds = new List<string>();
+
+        [Tooltip("Décors (thématisation) : 0 aucun, 1 simples, 2 thème complet, 3 spectacle")]
+        public int decorLevel = 1;
+
+        [Tooltip("Automatisation (sécurité) : 0 manuelle, 1 assistée, 2 automatique, 3 supervisée")]
+        public int automationLevel = 1;
 
         /// <summary>Copie indépendante du plan</summary>
         public CoasterDesign Clone() => new CoasterDesign
@@ -34,7 +40,9 @@ namespace CoasterInc.Systems
             trackLength  = trackLength,
             maxSpeed     = maxSpeed,
             inversions   = inversions,
-            optionTechIds = new List<string>(optionTechIds)
+            optionTechIds = new List<string>(optionTechIds),
+            decorLevel   = decorLevel,
+            automationLevel = automationLevel
         };
     }
 
@@ -53,6 +61,8 @@ namespace CoasterInc.Systems
         public float minLength;
         public float maxLength;
         public int   inversionCap;
+        public int   decorCap;              // niveau de décors maximal (technologies)
+        public int   automationCap;         // niveau d'automatisation maximal (technologies)
 
         // Résultats
         public float cost;                  // € de l'année courante
@@ -81,6 +91,28 @@ namespace CoasterInc.Systems
 
         /// <summary>Surcoût max lié à la vitesse (part du coût de base, au maximum du type)</summary>
         private const float SPEED_COST_FACTOR = 0.5f;
+        // Décors et automatisation (D61) : technologies qui débloquent les niveaux supérieurs
+        public const string THEMING_TECH = "theming";
+        private const int THEMING_DECOR_LEVEL = 2;
+        private static readonly string[] SHOW_TECHS = { "show_control", "animatronics", "projection" };
+        private const string AUTOMATIC_TECH = "block_system";
+        private const string SUPERVISED_TECH = "cad_design";
+
+        /// <summary>Décors : simples d'office, thème complet avec la thématisation, spectacle avec une technologie de spectacle</summary>
+        public static int MaxDecorLevel(ICollection<string> unlocked)
+        {
+            if (unlocked == null) return 1;
+            foreach (string id in SHOW_TECHS) if (unlocked.Contains(id) && unlocked.Contains(THEMING_TECH)) return 3;
+            return unlocked.Contains(THEMING_TECH) ? 2 : 1;
+        }
+
+        /// <summary>Automatisation : assistée d'office, automatique avec le cantonnement, supervisée avec la CAO</summary>
+        public static int MaxAutomationLevel(ICollection<string> unlocked)
+        {
+            if (unlocked == null) return 1;
+            if (unlocked.Contains(SUPERVISED_TECH) && unlocked.Contains(AUTOMATIC_TECH)) return 3;
+            return unlocked.Contains(AUTOMATIC_TECH) ? 2 : 1;
+        }
 
         /// <summary>Longueur de référence pour l'allongement des délais (m)</summary>
         private const float BUILD_LENGTH_REFERENCE = 1500f;
@@ -175,8 +207,19 @@ namespace CoasterInc.Systems
             if (TechnologyManager.Instance != null && !TechnologyManager.Instance.IsRideUnlocked(type.id))
                 stats.errors.Add($"Type non maîtrisé : recherchez « {type.coasterName} » (Recherche > Attractions).");
 
-            // --- Technologies appliquées : passives débloquées + options cochées ---
-            List<TechnologyData> applied = GetAppliedTechnologies(type, design.optionTechIds, unlockedTechIds, stats);
+            // --- Décors et automatisation (D61) : niveaux permis par les technologies ---
+            stats.decorCap = MaxDecorLevel(unlockedTechIds);
+            stats.automationCap = MaxAutomationLevel(unlockedTechIds);
+            if (design.decorLevel < 0 || design.decorLevel > stats.decorCap)
+                stats.errors.Add($"Décors « {AudienceSystem.DecorLevelName(design.decorLevel)} » non disponibles : niveau {stats.decorCap} maximum.");
+            if (design.automationLevel < 0 || design.automationLevel > stats.automationCap)
+                stats.errors.Add($"Automatisation « {AudienceSystem.AutomationLevelName(design.automationLevel)} » non disponible : niveau {stats.automationCap} maximum.");
+
+            // --- Technologies appliquées : passives débloquées + options cochées (+ thématisation dès le thème complet) ---
+            var options = new List<string>(design.optionTechIds);
+            if (design.decorLevel >= THEMING_DECOR_LEVEL && unlockedTechIds.Contains(THEMING_TECH) && !options.Contains(THEMING_TECH))
+                options.Add(THEMING_TECH);
+            List<TechnologyData> applied = GetAppliedTechnologies(type, options, unlockedTechIds, stats);
             foreach (var t in applied) stats.appliedTechIds.Add(t.id);
 
             // --- Limites ---
@@ -225,6 +268,8 @@ namespace CoasterInc.Systems
                        + design.trackLength * type.costPerMeter
                        + design.inversions * type.costPerInversion
                        + type.baseProductionCost * SPEED_COST_FACTOR * speedRatio * speedRatio
+                       + type.baseProductionCost * type.costMultiplier * (design.decorLevel * GameConstants.DECOR_COST_PER_LEVEL
+                                                                        + design.automationLevel * GameConstants.AUTOMATION_COST_PER_LEVEL)
                        + implementationCost;
             stats.cost = Mathf.Round(cost * Inflation(year) / 100f) * 100f;
 

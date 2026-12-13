@@ -5,6 +5,19 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.9] - 2026-12-13
+
+Demande d'Arnaud : attentes cachées des clients, distinctes des exigences minimales visibles.
+
+### Ajouté
+- **Section 2.1.6** : clientèle cible de chaque contrat (une à 100 %, ou deux à 80 / 20 %) parmi Familles, Jeunes, Passionnés, Novices ; attentes cachées par clientèle x type d'attraction (vitesse, taille, inversions, décors, automatisation)
+- Qualité du plan = 30 % technique + 70 % adéquation ; découverte des attentes à 95/100 de qualité, pour ce couple seulement ; page Contrats > Clientèles
+- Planification par compétence : niveaux de décors et d'automatisation débloqués par les technologies ; plus ils sont élevés, plus l'axe demande de compétences
+
+### Modifié
+- Atelier : « Planification » (anciennement Conception) et « Conception » (anciennement Production) ; bouton « Lancer la conception »
+- La thématisation n'est plus une case à cocher : elle s'applique dès le niveau de décors « Thème complet »
+
 ## [1.8] - 2026-12-13
 
 Demande d'Arnaud : Atelier utilisable sans défilement, compétences quantifiées en points.

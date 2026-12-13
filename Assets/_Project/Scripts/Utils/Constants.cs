@@ -359,6 +359,24 @@ namespace CoasterInc
         /// <summary>Qualité à partir de laquelle une livraison est « exceptionnelle »</summary>
         public const float QUALITY_EXCEPTIONAL_THRESHOLD = 0.9f;
 
+        // --- Clientèles et attentes cachées (D61) ---
+        /// <summary>Part de la clientèle principale quand le contrat en a deux</summary>
+        public const float AUDIENCE_PRIMARY_SHARE = 0.8f;
+        /// <summary>Probabilité qu'un contrat ait une clientèle secondaire</summary>
+        public const float AUDIENCE_SECONDARY_CHANCE = 0.5f;
+        /// <summary>Qualité finale qui dévoile les attentes d'une clientèle pour ce type d'attraction</summary>
+        public const float AUDIENCE_DISCOVERY_QUALITY = 0.95f;
+        /// <summary>Écart toléré entre le plan et une attente (0 à 1) sans perte d'adéquation</summary>
+        public const float AUDIENCE_TOLERANCE = 0.1f;
+        /// <summary>Perte d'adéquation par point d'écart moyen au-delà de la tolérance</summary>
+        public const float AUDIENCE_FIT_SENSITIVITY = 2.2f;
+        /// <summary>Qualité du plan = part technique (plaisir) + part adéquation à la clientèle</summary>
+        public const float QUALITY_TECH_WEIGHT = 0.3f;
+        public const float QUALITY_FIT_WEIGHT = 0.7f;
+        /// <summary>Surcoût par niveau de décors et d'automatisation (part du coût de base du type)</summary>
+        public const float DECOR_COST_PER_LEVEL = 0.12f;
+        public const float AUTOMATION_COST_PER_LEVEL = 0.08f;
+
         /// <summary>Nombre de projets de construction menés en parallèle</summary>
         public const int MAX_CONCURRENT_PROJECTS = 2;
 

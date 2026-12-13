@@ -88,7 +88,7 @@ namespace CoasterInc.UI
             int inversions = Mathf.Clamp(project.design.inversions, 0, 6);
             for (int k = 0; k < inversions; k++) loops.Add(0.25f + 0.6f * (k + 0.5f) / inversions);
 
-            bool themed = project.design.optionTechIds.Contains("theming");
+            bool themed = project.design.decorLevel >= 2 || project.design.optionTechIds.Contains(CalculationSystem.THEMING_TECH);
             int count = themed ? 26 : 14;
             for (int k = 0; k < count; k++)
             {

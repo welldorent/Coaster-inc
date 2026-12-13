@@ -31,6 +31,7 @@
 | 1.6 | 10/12/2026 | § 2.1.1 : peaufinage après l'objectif d'un axe, série parfaite, qualité en étoiles ; salariés (recrutement, salaires, progression) ; § 4 : sauvegarde automatique et manuelle |
 | 1.7 | 12/12/2026 | § 2.1.5 : 60 types d'attractions à rechercher (technologies + brevets), contrats 25 % types maîtrisés / 75 % types existants, durées de conception par type ; recherche par le laboratoire interne ou des centres externes ; ressources humaines (métiers, moral, formation, augmentation) |
 | 1.8 | 13/12/2026 | § 2.1.5 : compétences en points (100 points sur un axe = charge 1), débutant à environ 100 points ; Atelier : résumé en barre, équipe au-dessus du plan |
+| 1.9 | 13/12/2026 | § 2.1.6 : clientèles cibles des contrats et attentes cachées par clientèle x type, découvertes à 95/100 ; Planification par compétence (décors, automatisation) ; Atelier : Planification puis Conception |
 
 ---
 
@@ -228,6 +229,19 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 - Dans l'Atelier, un tableau spécialité x occupation (disponibles / occupés) montre toute l'équipe ; on **glisse une pastille** de salarié sur un axe pour l'y affecter.
 
 ## 2.2 Phase 2 : Gestionnaire de Parcs d'Attractions
+
+
+### 2.1.6 Clientèles et attentes cachées (v1.9, 13/12/2026)
+
+**Exigences visibles et attentes cachées.** Chaque contrat affiche ses exigences minimales (type, vitesse, longueur, inversions) et sa **clientèle cible** : une clientèle (100 %) ou deux (principale 80 %, secondaire 20 %) parmi **Familles**, **Jeunes**, **Passionnés** et **Novices**. Le contrat ne dit pas ce que ces clientèles attendent.
+
+**Attentes.** Pour chaque couple clientèle x type d'attraction, il existe des attentes sur cinq paramètres de la Planification : vitesse, taille, inversions (ingénierie), décors (thématisation), automatisation (sécurité & automatisation). Profils de base : les familles aiment les décors et la douceur ; les jeunes, la vitesse et les frissons ; les passionnés, les sensations et les grands parcours ; les novices, la douceur et une exploitation rassurante. Chaque type d'attraction nuance ces profils (un parcours scénique est attendu plus décoré). Le public n'attend pas plus que ce que permettent les technologies de l'époque.
+
+**Planification par compétence (paramètres concrets).** La page Planification de l'Atelier a cinq sous-pages : **Ingénierie** (longueur, vitesse, inversions, éléments), **Thématisation** (décors : aucun, simples, thème complet [Thématisation], spectacle [technologie de spectacle]), **Automatisation** (manuelle, assistée, automatique [cantonnement], supervisée [CAO]), Planning et Bilan. Plus un réglage est ambitieux, plus il coûte et plus il faut de compétences cumulées sur l'axe correspondant dans les graphiques de conception.
+
+**Qualité.** Qualité du plan = 30 % qualité technique (plaisir) + 70 % adéquation aux attentes. Pendant la Planification, seule la qualité technique est affichée ; l'adéquation se révèle dans la qualité estimée une fois la conception lancée, et l'inauguration indique l'« accueil de la clientèle ».
+
+**Découverte.** Une livraison d'une qualité de **95/100 ou plus** dévoile les attentes des clientèles de ce contrat **pour ce type d'attraction uniquement**. Elles sont consultables dans **Contrats > Clientèles** (une puce par clientèle, une case par type découvert) et rappelées dans les pages de la Planification.
 
 ### 2.2.1 Création de Parcs
 

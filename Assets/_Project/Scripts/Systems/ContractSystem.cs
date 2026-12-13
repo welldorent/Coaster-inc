@@ -189,6 +189,7 @@ namespace CoasterInc.Systems
             ContractType type = GENERATED_TYPES[UnityEngine.Random.Range(0, reputation < 35f ? 2 : GENERATED_TYPES.Length)];
 
             ContractRequirements requirements = GenerateRequirements(difficulty, coaster, year);
+            AudienceSystem.Pick(coaster, difficulty, out Audience primaryAudience, out Audience secondaryAudience);
 
             // Bureau d'études : le client paie la construction (dans la limite de son plafond),
             // le joueur touche des honoraires à la livraison
@@ -222,6 +223,8 @@ namespace CoasterInc.Systems
                 expiryYear      = expiryYear,
                 expiryMonth     = expiryMonth,
                 requirements    = requirements,
+                primaryAudience = primaryAudience,
+                secondaryAudience = secondaryAudience,
                 reputationReward = GameConstants.REPUTATION_GAIN_CONTRACT * REPUTATION_MULTIPLIER[d],
                 creationYear    = year,
                 creationMonth   = month
@@ -369,6 +372,12 @@ namespace CoasterInc.Systems
             GameManager.Reputation?.OnContractCompleted(contract.reputationReward * reputationShare, isExceptional);
             if (late <= 0 && delivery.qualityScore >= GameConstants.QUALITY_BONUS_THRESHOLD)
                 StaffManager.Instance?.BoostTeamMorale(GameConstants.MORALE_SUCCESS_BONUS);
+
+            // Qualité exceptionnelle : les attentes de ses clientèles pour ce type sont dévoilées (D61)
+            if (delivery.qualityScore >= GameConstants.AUDIENCE_DISCOVERY_QUALITY)
+                foreach (Audience a in new[] { contract.primaryAudience, contract.secondaryAudience })
+                    if (a != Audience.None && DiscoverAudience(a, contract.RideTypeId))
+                        OnAudienceDiscovered?.Invoke(a, contract.RideTypeId);
 
             OnContractCompleted?.Invoke(contract);
 
@@ -560,7 +569,8 @@ namespace CoasterInc.Systems
             availableContracts = new List<Contract>(availableContracts),
             activeContracts    = new List<Contract>(activeContracts),
             completedContracts = new List<Contract>(completedContracts),
-            nextContractId     = nextContractId
+            nextContractId     = nextContractId,
+            knownAudiences     = new List<string>(knownAudiences)
         };
 
         public void LoadFromSaveData(ContractSaveData data)
@@ -569,7 +579,38 @@ namespace CoasterInc.Systems
             activeContracts    = new List<Contract>(data.activeContracts);
             completedContracts = new List<Contract>(data.completedContracts);
             nextContractId     = data.nextContractId;
+            knownAudiences     = new HashSet<string>(data.knownAudiences ?? new List<string>());
+
+            // Anciennes sauvegardes : contrats sans clientèle
+            foreach (List<Contract> list in new[] { availableContracts, activeContracts })
+                foreach (Contract c in list)
+                    if (c.primaryAudience == Audience.None)
+                        AudienceSystem.Pick(GameDatabase.GetCoaster(c.RideTypeId), c.difficulty, out c.primaryAudience, out c.secondaryAudience);
         }
+
+        // ===================================================================
+        // CLIENTÈLES (D61)
+        // ===================================================================
+
+        private HashSet<string> knownAudiences = new HashSet<string>();
+
+        /// <summary>Une clientèle a été dévoilée pour un type d'attraction (qualité de 95 % ou plus)</summary>
+        public event Action<Audience, string> OnAudienceDiscovered;
+
+        /// <summary>Le joueur connaît-il les attentes de cette clientèle pour ce type d'attraction ?</summary>
+        public bool IsAudienceKnown(Audience a, string rideTypeId) => knownAudiences.Contains(AudienceSystem.Key(a, rideTypeId));
+
+        /// <summary>Nombre de combinaisons découvertes pour une clientèle</summary>
+        public int KnownCount(Audience a)
+        {
+            int n = 0;
+            string prefix = $"{(int)a}|";
+            foreach (string k in knownAudiences) if (k.StartsWith(prefix)) n++;
+            return n;
+        }
+
+        /// <summary>Dévoile une combinaison ; vrai si elle était encore inconnue</summary>
+        public bool DiscoverAudience(Audience a, string rideTypeId) => knownAudiences.Add(AudienceSystem.Key(a, rideTypeId));
 
         // ===================================================================
         // DEBUG
@@ -640,6 +681,10 @@ namespace CoasterInc.Systems
 
         [Header("Exigences")]
         public ContractRequirements requirements;
+
+        [Header("Clientèle cible (D61)")]
+        public Audience primaryAudience;
+        public Audience secondaryAudience;
 
         [Header("Récompenses")]
         public float reputationReward;
@@ -723,5 +768,6 @@ namespace CoasterInc.Systems
         public List<Contract> activeContracts    = new List<Contract>();
         public List<Contract> completedContracts = new List<Contract>();
         public int nextContractId = 1;
+        public List<string> knownAudiences = new List<string>();   // « clientèle|type » dévoilés (D61)
     }
 }
