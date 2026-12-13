@@ -11,7 +11,7 @@
 |---------|--------|
 | **Version** | 1.8 - Compétences en points, Atelier sans défilement |
 | **Date** | 08/12/2026 |
-| **Plateforme** | Android (portrait) et PC (paysage) ; iOS envisageable |
+| **Plateforme** | PC et Android, en paysage ; iOS envisageable |
 | **Moteur** | Unity (C#) |
 | **Genre** | Simulation / Gestion / Tycoon |
 | **Public cible** | Joueurs amateurs de jeux de gestion et de stratégie |

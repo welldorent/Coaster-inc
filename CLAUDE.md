@@ -3,7 +3,7 @@
 ## Le projet
 Jeu Unity de simulation d'entreprise : le joueur dirige une société de conception de montagnes russes.
 Chronologie historique de 1950 à 2030, avec conception de coasters puis gestion de parcs.
-Cibles : **Android (portrait)** et **PC (paysage, fenêtre redimensionnable)** ; l'interface s'adapte à l'orientation (D59). Objectif : passer de l'architecture actuelle à un jeu complet jouable.
+Cibles : **PC et Android, tous deux en paysage** (D60 ; Android verrouillé en paysage, fenêtre PC redimensionnable). La mise en page portrait existe encore en secours (D59). **Lisibilité sur téléphone à vérifier** (HANDOFF D60). Objectif : passer de l'architecture actuelle à un jeu complet jouable.
 Principe du cahier des charges : « une base de données avec une belle interface » (UI épurée, référence Console Tycoon).
 
 ## Documentation de référence
@@ -114,7 +114,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - Polices (OFL) et texture de papier (CC0) dans `Assets/_Project/Resources/Fonts` et `Textures` ; crédits et licences : `docs/CREDITS.md`. Les polices TextMeshPro sont créées à l'exécution (`NewsFonts`), sans manipulation dans l'éditeur.
 - Données historiques : faits tirés de Wikipédia (CC BY-SA) et de rapports annuels, sources dans chaque fiche (voir `docs/CREDITS.md`).
 - **Interface : boutons compacts** (environ 60 px, police 24), jamais de boutons géants (demande d'Arnaud du 07/12/2026).
-- **Deux orientations** (D59) : portrait (téléphone) et paysage (PC). Tester un écran dans les deux ; en paysage la hauteur utile n'est que d'environ 960 unités : exploiter la largeur (`ReflowColumns`, colonnes, double page) plutôt que la hauteur. `UIFactory.IsLandscape` pour adapter une mise en page.
+- **Paysage d'abord** (D59-D60) : tester chaque écran avec les tailles nommées de la fenêtre Game (PC 1920x1080, Telephone 2400x1080, Telephone 1600x720…) ; en paysage la hauteur utile n'est que d'environ 960 unités : exploiter la largeur (`ReflowColumns`, colonnes, double page) plutôt que la hauteur. `UIFactory.IsLandscape` pour adapter une mise en page.
 - **Aucun défilement** : chaque écran tient en entier ; trop d'informations = sous-onglets (Atelier : Conception [Tracé / Éléments / Planning / Bilan] et Production ; Contrats : Mes contrats / Offres). Demande d'Arnaud du 08/12/2026 (D47).
 
 ## Pièges connus
