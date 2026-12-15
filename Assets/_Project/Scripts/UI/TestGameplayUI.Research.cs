@@ -296,7 +296,10 @@ namespace CoasterInc.UI
             UIFactory.CreateText(card, c.description, 23f, UIFactory.TextMuted);
             UIFactory.CreateText(card,
                 $"Conception : <b>{c.designMonthsMin} à {c.designMonthsMax} mois</b> · construction sur site : {c.siteBuildMonths} mois (à venir) · " +
-                $"{c.sizeLabel.ToLowerInvariant()} {c.minTrackLength:F0} à {c.maxTrackLength:F0} {c.SizeUnit} · jusqu'à {c.maxSpeed:F0} km/h", 21f, UIFactory.TextMain);
+                $"{c.sizeLabel.ToLowerInvariant()} {c.minTrackLength:F0} à {c.maxTrackLength:F0} {c.SizeUnit}" +
+                (c.limitTrackLength > c.maxTrackLength ? $" ({c.limitTrackLength:F0} avec les progrès techniques)" : "") +
+                (c.HasHeight ? $" · hauteur {c.minHeight:F0} à {c.maxHeight:F0} m ({c.limitHeight:F0} avec les progrès techniques)" : "") +
+                $" · jusqu'à {c.maxSpeed:F0} km/h", 21f, UIFactory.TextMain);
 
             if (state == RideState.Mastered)
                 UIFactory.CreateText(card, "Maîtrisée : votre bureau d'études sait la concevoir.", 24f, UIFactory.Success, bold: true);

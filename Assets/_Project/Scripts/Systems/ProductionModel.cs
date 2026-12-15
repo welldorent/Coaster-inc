@@ -115,6 +115,7 @@ namespace CoasterInc.Systems
                 h = h * 31 + Mathf.RoundToInt(design.trackLength);
                 h = h * 31 + Mathf.RoundToInt(design.maxSpeed);
                 h = h * 31 + design.inversions;
+                h = h * 31 + Mathf.RoundToInt(design.height);
                 foreach (string id in design.optionTechIds) h = h * 31 + id.GetHashCode();
                 h = h * 31 + design.decorLevel;
                 h = h * 31 + design.automationLevel;
@@ -140,11 +141,12 @@ namespace CoasterInc.Systems
             float speedRatio = stats.speedCap > 0f ? Mathf.Clamp01(design.maxSpeed / stats.speedCap) : 0f;
             float invRatio = stats.inversionCap > 0 ? Mathf.Clamp01((float)design.inversions / stats.inversionCap) : 0f;
             float lengthRatio = stats.maxLength > stats.minLength ? Mathf.InverseLerp(stats.minLength, stats.maxLength, design.trackLength) : 0.5f;
+            float heightRatio = stats.maxHeight > stats.minHeight ? Mathf.InverseLerp(stats.minHeight, stats.maxHeight, design.height) : 0f;
             // Charge de chaque compétence selon les réglages de la Planification (D61) : plus un réglage est
             // ambitieux, plus il faut de compétences cumulées sur l'axe correspondant
             float[] weights =
             {
-                0.7f + 0.35f * speedRatio + 0.25f * lengthRatio + 0.3f * invRatio + OPTION_WEIGHT * design.optionTechIds.Count, // ingénierie
+                0.7f + 0.35f * speedRatio + 0.25f * lengthRatio + 0.15f * heightRatio + 0.3f * invRatio + OPTION_WEIGHT * design.optionTechIds.Count, // ingénierie
                 DECOR_BASE_WEIGHT + DECOR_WEIGHT_PER_LEVEL * design.decorLevel,                                                // thématisation
                 AUTOMATION_BASE_WEIGHT + AUTOMATION_WEIGHT_PER_LEVEL * design.automationLevel + 0.15f * invRatio              // automatisation
             };

@@ -5,6 +5,17 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.10] - 2026-12-15
+
+Demande d'Arnaud : un même type de montagnes russes doit progresser avec les époques et les technologies.
+
+### Ajouté
+- **Section 2.1.7** : longueur et hauteur maximales qui progressent avec les technologies, limite absolue par type, réglage de la hauteur (montagnes russes)
+- Cinq technologies : traitement du bois amélioré, calcul au vent et fondations profondes, structures en acier à haute résistance, rails en bois préfabriqués, simulation dynamique du tracé
+
+### Modifié
+- Éléments d'inversion compatibles avec les Dive, Flying, Wing et hybrides (ils n'en avaient aucun) ; airtime compatible avec les hybrides
+
 ## [1.9] - 2026-12-13
 
 Demande d'Arnaud : attentes cachées des clients, distinctes des exigences minimales visibles.

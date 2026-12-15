@@ -193,7 +193,7 @@ namespace CoasterInc.Systems
 
             // Bureau d'études : le client paie la construction (dans la limite de son plafond),
             // le joueur touche des honoraires à la livraison
-            float estimatedCost = CalculationSystem.EstimateCost(coaster, requirements.minSpeed, requirements.minTrackLength, requirements.minInversions, year);
+            float estimatedCost = CalculationSystem.EstimateCost(coaster, requirements.minSpeed, requirements.minTrackLength, requirements.minHeight, requirements.minInversions, year);
             float costCap = RoundMoney(estimatedCost * UnityEngine.Random.Range(COST_CAP_MARGIN[d].x, COST_CAP_MARGIN[d].y));
             float fee = RoundMoney(estimatedCost * UnityEngine.Random.Range(FEE_RATE[d].x, FEE_RATE[d].y));
 
@@ -339,6 +339,7 @@ namespace CoasterInc.Systems
                                                            : delivery.coasterType != contract.coasterType) return false;
             if (delivery.maxSpeed    < req.minSpeed)          return false;
             if (delivery.trackLength < req.minTrackLength)    return false;
+            if (delivery.height      < req.minHeight)         return false;
             if (delivery.inversions  < req.minInversions)     return false;
 
             return true;
@@ -488,10 +489,14 @@ namespace CoasterInc.Systems
             speed = Mathf.Clamp(Mathf.Round(speed / speedStep) * speedStep, CalculationSystem.MinSpeed(coaster), Mathf.Max(CalculationSystem.MinSpeed(coaster), eraSpeed));
 
             float lengthT = UnityEngine.Random.Range(LENGTH_RATIO[d].x, LENGTH_RATIO[d].y);
-            float length = Mathf.Lerp(coaster.minTrackLength, coaster.maxTrackLength, lengthT);
-            float range = coaster.maxTrackLength - coaster.minTrackLength;
+            CalculationSystem.SizeCaps(coaster, t => t.unlockedAtStart || t.historicalFirstYear <= year, out float eraLength, out float eraHeight);
+            float length = Mathf.Lerp(coaster.minTrackLength, eraLength, lengthT);
+            float range = eraLength - coaster.minTrackLength;
             float lengthStep = range >= 500f ? 50f : range >= 100f ? 10f : 1f;
-            length = Mathf.Clamp(Mathf.Round(length / lengthStep) * lengthStep, coaster.minTrackLength, coaster.maxTrackLength);
+            length = Mathf.Clamp(Mathf.Round(length / lengthStep) * lengthStep, coaster.minTrackLength, eraLength);
+
+            float height = coaster.HasHeight
+                ? Mathf.Round(Mathf.Lerp(coaster.minHeight, eraHeight, UnityEngine.Random.Range(LENGTH_RATIO[d].x, LENGTH_RATIO[d].y))) : 0f;
 
             int inversions = difficulty switch
             {
@@ -501,7 +506,7 @@ namespace CoasterInc.Systems
                 _                         => UnityEngine.Random.Range(Mathf.Min(3, eraInversions), eraInversions + 1)
             };
 
-            return new ContractRequirements { minSpeed = speed, minTrackLength = length, minInversions = inversions };
+            return new ContractRequirements { minSpeed = speed, minTrackLength = length, minHeight = height, minInversions = inversions };
         }
 
         // ===================================================================
@@ -682,6 +687,9 @@ namespace CoasterInc.Systems
         [Header("Exigences")]
         public ContractRequirements requirements;
 
+        /// <summary>CONTRAT TEST (à supprimer) : toutes les recherches sont considérées comme faites, pour essayer l'interface</summary>
+        [NonSerialized] public bool isTest;
+
         [Header("Clientèle cible (D61)")]
         public Audience primaryAudience;
         public Audience secondaryAudience;
@@ -730,6 +738,9 @@ namespace CoasterInc.Systems
         [Tooltip("Longueur minimale du circuit (mètres)")]
         public float minTrackLength;
 
+        [Tooltip("Hauteur minimale (mètres), montagnes russes seulement (D63)")]
+        public float minHeight;
+
         [Tooltip("Nombre minimum d'inversions")]
         public int minInversions;
     }
@@ -751,6 +762,9 @@ namespace CoasterInc.Systems
 
         [Tooltip("Longueur du circuit livré (mètres)")]
         public float trackLength;
+
+        [Tooltip("Hauteur livrée (mètres)")]
+        public float height;
 
         [Tooltip("Nombre d'inversions du coaster livré")]
         public int inversions;

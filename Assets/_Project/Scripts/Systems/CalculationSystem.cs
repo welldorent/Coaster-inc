@@ -21,6 +21,9 @@ namespace CoasterInc.Systems
         [Tooltip("Vitesse maximale visée (km/h)")]
         public float maxSpeed = 60f;
 
+        [Tooltip("Hauteur (m), montagnes russes seulement (D63)")]
+        public float height = 0f;
+
         [Tooltip("Nombre d'inversions")]
         public int inversions = 0;
 
@@ -39,6 +42,7 @@ namespace CoasterInc.Systems
             coasterId    = coasterId,
             trackLength  = trackLength,
             maxSpeed     = maxSpeed,
+            height       = height,
             inversions   = inversions,
             optionTechIds = new List<string>(optionTechIds),
             decorLevel   = decorLevel,
@@ -60,6 +64,8 @@ namespace CoasterInc.Systems
         public float speedCap;
         public float minLength;
         public float maxLength;
+        public float minHeight;
+        public float maxHeight;             // 0 = pas de réglage de hauteur
         public int   inversionCap;
         public int   decorCap;              // niveau de décors maximal (technologies)
         public int   automationCap;         // niveau d'automatisation maximal (technologies)
@@ -91,6 +97,13 @@ namespace CoasterInc.Systems
 
         /// <summary>Surcoût max lié à la vitesse (part du coût de base, au maximum du type)</summary>
         private const float SPEED_COST_FACTOR = 0.5f;
+
+        /// <summary>Surcoût de la hauteur (part du coût de base, à la hauteur maximale d'origine du type)</summary>
+        private const float HEIGHT_COST_FACTOR = 0.4f;
+
+        /// <summary>Plaisir apporté par mètre de hauteur</summary>
+        private const float PLEASURE_PER_HEIGHT_METER = 0.1f;
+
         // Décors et automatisation (D61) : technologies qui débloquent les niveaux supérieurs
         public const string THEMING_TECH = "theming";
         private const int THEMING_DECOR_LEVEL = 2;
@@ -151,6 +164,32 @@ namespace CoasterInc.Systems
         // ===================================================================
 
         /// <summary>
+        /// Dimensions maximales d'un type selon les technologies connues (D63). Un même type progresse avec les
+        /// époques : de son maximum d'origine (maxTrackLength, maxHeight) à sa limite (limitTrackLength, limitHeight),
+        /// au prorata des technologies de structure apparues après son invention.
+        /// Pour les attractions réglées en hauteur (grandes roues, tours), la taille suit les progrès de hauteur.
+        /// </summary>
+        public static void SizeCaps(CoasterData type, Func<TechnologyData, bool> known, out float maxLength, out float maxHeight)
+        {
+            bool sizeIsHeight = type.sizeLabel == "Hauteur";
+            float heightDone = 0f, heightTotal = 0f, lengthDone = 0f, lengthTotal = 0f;
+            foreach (TechnologyData t in GameDatabase.Technologies)
+            {
+                if (t.heightShare <= 0f && t.lengthShare <= 0f) continue;
+                if (t.historicalFirstYear <= type.yearInvented || !t.IsCompatibleWith(type.coasterType)) continue;
+                float length = sizeIsHeight ? t.heightShare : t.lengthShare;
+                heightTotal += t.heightShare;
+                lengthTotal += length;
+                if (known(t)) { heightDone += t.heightShare; lengthDone += length; }
+            }
+            maxLength = Progress(type.maxTrackLength, type.limitTrackLength, lengthDone, lengthTotal);
+            maxHeight = type.HasHeight ? Progress(type.maxHeight, type.limitHeight, heightDone, heightTotal) : 0f;
+        }
+
+        private static float Progress(float origin, float limit, float done, float total) =>
+            total > 0f ? Mathf.Round(Mathf.Lerp(origin, Mathf.Max(origin, limit), done / total)) : origin;
+
+        /// <summary>
         /// Raison pour laquelle le joueur ne peut pas concevoir ce contrat (null = possible) :
         /// type non maîtrisé (technologies et brevets du type), ou exigences du client hors de portée
         /// avec les technologies maîtrisées (vitesse, inversions, taille).
@@ -180,8 +219,11 @@ namespace CoasterInc.Systems
                 return $"Vitesse exigée hors de portée ({req.minSpeed:F0} km/h, vous savez faire {speedCap:F0}) : recherchez des technologies.";
             if (req.minInversions > inversionCap)
                 return $"{req.minInversions} inversion(s) exigée(s), vous savez en faire {inversionCap} : recherchez des technologies.";
-            if (req.minTrackLength > type.maxTrackLength + 0.01f)
-                return $"{type.sizeLabel} exigée hors limites ({req.minTrackLength:F0} {type.SizeUnit}).";
+            SizeCaps(type, t => tm.IsUnlocked(t.id), out float maxLength, out float maxHeight);
+            if (req.minTrackLength > maxLength + 0.01f)
+                return $"{type.sizeLabel} : {req.minTrackLength:F0} {type.SizeUnit} exigés, vous savez faire {maxLength:F0} : recherchez des technologies.";
+            if (req.minHeight > maxHeight + 0.01f)
+                return $"Hauteur : {req.minHeight:F0} m exigés, vous savez faire {maxHeight:F0} : recherchez des technologies.";
             return null;
         }
 
@@ -204,7 +246,8 @@ namespace CoasterInc.Systems
             }
 
             // --- Type maîtrisé ? (recherche du type, onglet Recherche > Attractions) ---
-            if (TechnologyManager.Instance != null && !TechnologyManager.Instance.IsRideUnlocked(type.id))
+            bool isTest = contract != null && contract.isTest;   // CONTRAT TEST (à supprimer)
+            if (!isTest && TechnologyManager.Instance != null && !TechnologyManager.Instance.IsRideUnlocked(type.id))
                 stats.errors.Add($"Type non maîtrisé : recherchez « {type.coasterName} » (Recherche > Attractions).");
 
             // --- Décors et automatisation (D61) : niveaux permis par les technologies ---
@@ -225,7 +268,8 @@ namespace CoasterInc.Systems
             // --- Limites ---
             stats.speedCap     = type.maxSpeed;
             stats.minLength    = type.minTrackLength;
-            stats.maxLength    = type.maxTrackLength;
+            SizeCaps(type, t => unlockedTechIds.Contains(t.id), out stats.maxLength, out stats.maxHeight);
+            stats.minHeight    = type.minHeight;
             int inversionBonus = 0;
             float capacityBonus = 0f, maintenanceReduction = 0f, pleasureBonus = 0f, productionReduction = 0f;
             float implementationCost = 0f, implementationDays = 0f;
@@ -255,6 +299,8 @@ namespace CoasterInc.Systems
                 stats.errors.Add($"Vitesse trop faible ({minSpeed:F0} km/h minimum).");
             if (design.trackLength < stats.minLength || design.trackLength > stats.maxLength)
                 stats.errors.Add($"{type.sizeLabel} hors limites : {stats.minLength:F0} à {stats.maxLength:F0} {type.SizeUnit}.");
+            if (type.HasHeight && (design.height < stats.minHeight - 0.01f || design.height > stats.maxHeight + 0.01f))
+                stats.errors.Add($"Hauteur hors limites : {stats.minHeight:F0} à {stats.maxHeight:F0} m.");
             if (design.inversions > stats.inversionCap)
                 stats.errors.Add(stats.inversionCap == 0
                     ? "Aucune inversion possible : il faut un élément d'inversion (looping, corkscrew…)."
@@ -268,6 +314,7 @@ namespace CoasterInc.Systems
                        + design.trackLength * type.costPerMeter
                        + design.inversions * type.costPerInversion
                        + type.baseProductionCost * SPEED_COST_FACTOR * speedRatio * speedRatio
+                       + HeightCost(type, design.height)
                        + type.baseProductionCost * type.costMultiplier * (design.decorLevel * GameConstants.DECOR_COST_PER_LEVEL
                                                                         + design.automationLevel * GameConstants.AUTOMATION_COST_PER_LEVEL)
                        + implementationCost;
@@ -302,7 +349,7 @@ namespace CoasterInc.Systems
             // --- Synergies et plaisir ---
             stats.synergy = type.CalculateSynergyBonus(applied);
             float pleasure = type.CalculatePleasureScore(EquivalentSpeed(type, design.maxSpeed), design.inversions, stats.durationSeconds, stats.innovation);
-            pleasure = pleasure * (1f + stats.synergy) + pleasureBonus;
+            pleasure = pleasure * (1f + stats.synergy) + pleasureBonus + (type.HasHeight ? design.height * PLEASURE_PER_HEIGHT_METER : 0f);
             stats.pleasure = Mathf.Clamp(pleasure, 0f, 100f);
 
             if (stats.synergy > 0.01f) stats.warnings.Add($"Synergie : +{stats.synergy * 100f:F0} % de plaisir.");
@@ -321,6 +368,8 @@ namespace CoasterInc.Systems
                 { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : vitesse min. {req.minSpeed:F0} km/h."); }
                 if (design.trackLength < req.minTrackLength)
                 { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : {type.sizeLabel.ToLowerInvariant()} min. {req.minTrackLength:F0} {type.SizeUnit}."); }
+                if (type.HasHeight && design.height < req.minHeight)
+                { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : hauteur min. {req.minHeight:F0} m."); }
                 if (design.inversions < req.minInversions)
                 { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : {req.minInversions} inversion(s) minimum."); }
                 if (contract.costCap > 0f && stats.cost > contract.costCap)
@@ -399,15 +448,19 @@ namespace CoasterInc.Systems
         /// Coût estimé d'un coaster minimal respectant des exigences (sans options), en € de l'année.
         /// Sert à fixer le plafond de construction et les honoraires des contrats.
         /// </summary>
-        public static float EstimateCost(CoasterData type, float speed, float length, int inversions, int year)
+        public static float EstimateCost(CoasterData type, float speed, float length, float height, int inversions, int year)
         {
             float speedRatio = Mathf.Clamp01(speed / Mathf.Max(1f, type.maxSpeed));
             float cost = type.baseProductionCost * type.costMultiplier
                        + length * type.costPerMeter
                        + inversions * type.costPerInversion
-                       + type.baseProductionCost * SPEED_COST_FACTOR * speedRatio * speedRatio;
+                       + type.baseProductionCost * SPEED_COST_FACTOR * speedRatio * speedRatio
+                       + HeightCost(type, height);
             return cost * Inflation(year);
         }
+
+        private static float HeightCost(CoasterData type, float height) =>
+            type.HasHeight ? type.baseProductionCost * HEIGHT_COST_FACTOR * height / type.maxHeight : 0f;
 
         /// <summary>Délai estimé (mois) d'un coaster minimal respectant des exigences</summary>
         public static int EstimateBuildMonths(CoasterData type, float length, int inversions)

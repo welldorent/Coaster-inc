@@ -25,6 +25,12 @@ namespace CoasterInc.Data
         [Range(0, 7)]
         public int inversionsBonus = 0;
 
+        [Tooltip("Part du progrès de hauteur maximale apportée (D63, voir CalculationSystem.SizeCaps)")]
+        public float heightShare = 0f;
+
+        [Tooltip("Part du progrès de longueur maximale apportée (D63)")]
+        public float lengthShare = 0f;
+
         [Tooltip("Nom de la technologie")]
         public string technologyName = "Nouvelle Technologie";
         

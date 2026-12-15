@@ -183,6 +183,8 @@ namespace CoasterInc.Systems
             var v = new float[CRITERIA];
             v[0] = stats.speedCap > minSpeed ? Mathf.Clamp01((design.maxSpeed - minSpeed) / (stats.speedCap - minSpeed)) : 1f;
             v[1] = stats.maxLength > stats.minLength ? Mathf.InverseLerp(stats.minLength, stats.maxLength, design.trackLength) : 0.5f;
+            if (stats.maxHeight > stats.minHeight)   // montagnes russes : la taille réunit longueur et hauteur (D63)
+                v[1] = (v[1] + Mathf.InverseLerp(stats.minHeight, stats.maxHeight, design.height)) * 0.5f;
             v[2] = stats.inversionCap > 0 ? Mathf.Clamp01((float)design.inversions / stats.inversionCap) : 0f;
             // Décors et automatisation : niveau absolu (sur 3), l'époque plafonne les attentes (EraCap)
             v[3] = Mathf.Clamp01((float)design.decorLevel / MAX_DECOR_LEVEL);

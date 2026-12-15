@@ -133,6 +133,8 @@ namespace CoasterInc.Systems
             var unlocked = TechnologyManager.Instance != null
                 ? new HashSet<string>(TechnologyManager.Instance.UnlockedTechIds)
                 : new HashSet<string>();
+            if (contract != null && contract.isTest)   // CONTRAT TEST (à supprimer)
+                foreach (TechnologyData t in GameDatabase.Technologies) unlocked.Add(t.id);
             int year = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
             return CalculationSystem.Evaluate(design, unlocked, year, contract);
         }
@@ -549,6 +551,7 @@ namespace CoasterInc.Systems
                     rideTypeId = p.design.coasterId,
                     maxSpeed = p.design.maxSpeed,
                     trackLength = p.design.trackLength,
+                    height = p.design.height,
                     inversions = p.design.inversions,
                     qualityScore = p.finalQuality
                 });

@@ -32,6 +32,7 @@
 | 1.7 | 12/12/2026 | § 2.1.5 : 60 types d'attractions à rechercher (technologies + brevets), contrats 25 % types maîtrisés / 75 % types existants, durées de conception par type ; recherche par le laboratoire interne ou des centres externes ; ressources humaines (métiers, moral, formation, augmentation) |
 | 1.8 | 13/12/2026 | § 2.1.5 : compétences en points (100 points sur un axe = charge 1), débutant à environ 100 points ; Atelier : résumé en barre, équipe au-dessus du plan |
 | 1.9 | 13/12/2026 | § 2.1.6 : clientèles cibles des contrats et attentes cachées par clientèle x type, découvertes à 95/100 ; Planification par compétence (décors, automatisation) ; Atelier : Planification puis Conception |
+| 1.10 | 15/12/2026 | § 2.1.7 : dimensions maximales (longueur, hauteur) qui progressent avec les technologies ; réglage de la hauteur ; cinq technologies de structure |
 
 ---
 
@@ -242,6 +243,16 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 **Qualité.** Qualité du plan = 30 % qualité technique (plaisir) + 70 % adéquation aux attentes. Pendant la Planification, seule la qualité technique est affichée ; l'adéquation se révèle dans la qualité estimée une fois la conception lancée, et l'inauguration indique l'« accueil de la clientèle ».
 
 **Découverte.** Une livraison d'une qualité de **95/100 ou plus** dévoile les attentes des clientèles de ce contrat **pour ce type d'attraction uniquement**. Elles sont consultables dans **Contrats > Clientèles** (une puce par clientèle, une case par type découvert) et rappelées dans les pages de la Planification.
+
+### 2.1.7 Dimensions et progrès techniques (v1.10, 15/12/2026)
+
+**Principe.** Un même type de montagnes russes n'a pas les mêmes limites en 1950 et en 2020. Chaque type a une longueur et une hauteur maximales **à son invention**, et une **limite absolue** proche des records réels. Chaque technologie de structure maîtrisée, apparue après l'invention du type, rapproche le maximum de cette limite. Les contrats demandent ce que l'époque sait construire : un joueur en retard de recherche ne peut pas accepter les plus ambitieux.
+
+**Exemple : montagnes russes en bois** (toutes les technologies de l'époque) : 25 m en 1950, 40 m en 1970, 50 m en 1990, 62 m en 2005, 65 m en 2025 (record réel : environ 66 m) ; longueur de 1 500 à 2 300 m.
+
+**Technologies.** Nouvelles : traitement du bois amélioré (1964), calcul au vent et fondations profondes (1989), structures en acier à haute résistance (2000), rails en bois préfabriqués (2001), simulation dynamique du tracé (2010). Contribuent aussi : cintrage de l'acier, structures de grande hauteur, CAO, cantonnement automatique, lift à câble.
+
+**Hauteur.** Réglage de la page Ingénierie pour les montagnes russes. Elle augmente le coût, le plaisir (0,1 point par mètre) et la charge d'ingénierie. L'attente « taille » des clientèles est la moyenne de la longueur et de la hauteur. Les grandes roues et les tours, déjà réglées en hauteur, suivent les mêmes progrès.
 
 ### 2.2.1 Création de Parcs
 

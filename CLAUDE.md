@@ -14,7 +14,10 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
 ## Point de reprise (dernière session : 15 décembre 2026)
-- **Session du 15/12**, même branche `dev/atelier-points` : longueur et vitesse à coulisser (wagon sur rail, `ParamSlider`, D62), exigences à côté des réglages, bandeau réduit au temps et à la clientèle visée. **À valider par Arnaud.**
+- **Session du 15/12**, même branche `dev/atelier-points` : longueur et vitesse à coulisser (wagon sur rail, `ParamSlider`, D62), exigences à côté des réglages, bandeau réduit au temps et à la clientèle visée (**validé par Arnaud**).
+- Même session : **hauteur réglable et limites de longueur / hauteur qui progressent avec les technologies** (D63, `CalculationSystem.SizeCaps`, GDD § 2.1.7), cinq technologies de structure. **À valider par Arnaud.**
+- **CONTRAT TEST À SUPPRIMER avant la sortie** (Contrats > Contrat test, `UI/TestGameplayUI.TestContract.cs`, marche à suivre dans HANDOFF § 10) : Planification avec toutes les recherches, pour essayer l'interface.
+- **Suite prévue avec Arnaud** : même travail (réglages ludiques, progrès techniques) pour Thématisation puis Automatisation.
 - **Session du 13/12**, branche **`dev/atelier-points`** (poussée, **non fusionnée**, à faire valider par Arnaud) : Atelier sans défilement (barre de résumé en haut, équipe au-dessus du plan, hauteurs adaptées à l'écran) et **compétences en points** (D58, 100 points = 1 sur la courbe). Vérifié dans Unity via MCP en paysage.
 
 - Même session : **clientèles cibles et attentes cachées** (D61, GDD § 2.1.6) : contrats à une ou deux clientèles (80/20), attentes par clientèle x type découvertes à 95/100 (Contrats > Clientèles), Planification en 5 pages (Ingénierie, Thématisation, Automatisation, Planning, Bilan) avec niveaux de décors et d'automatisation ; Atelier renommé Planification / Conception. Testé dans Unity via MCP, **à valider par Arnaud**.
@@ -23,7 +26,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 
 ### Prochaines actions, dans l'ordre (décidé avec Arnaud le 12/12)
 1. ~~Atelier sans défilement~~ : fait le 13/12 (D58), à valider par Arnaud (portrait, téléphone).
-1 bis. **À valider par Arnaud au retour** : toute la branche `dev/atelier-points` (D58 à D62 : Atelier sans défilement, surbrillance, PC + Android paysage, Planification / Conception, clientèles et attentes cachées). Pas encore testé par lui : inauguration réelle avec l’accueil de la clientèle, page Contrats > Clientèles, libellés des niveaux de décors et d’automatisation. Après validation : fusionner dans `main`.
+1 bis. **À valider par Arnaud au retour** : toute la branche `dev/atelier-points` (D58 à D63 : Atelier sans défilement, surbrillance, PC + Android paysage, Planification / Conception, clientèles et attentes cachées). Pas encore testé par lui : inauguration réelle avec l’accueil de la clientèle, page Contrats > Clientèles, libellés des niveaux de décors et d’automatisation. Après validation : fusionner dans `main`.
 2. **Licence d'un brevet** auprès d'un concurrent (droit d'usage : prix, durée, refus possible). Règle d'Arnaud : un contrat n'est acceptable que si toutes les technologies et tous les brevets sont recherchés **ou** si la licence est obtenue. Remplacera la redevance automatique (`PatentManager.PayRideRoyalty`).
 3. Équilibrage en jouant (salaires, moral, centres de recherche, coûts et durées des 60 types).
 4. Phase de construction sur site (`buildMonths`), puis étape 6 (vraie UI) et 7 (build Android).

@@ -221,8 +221,20 @@ namespace CoasterInc.Data
         
         [Header("=== RESTRICTIONS ===")]
         
-        [Tooltip("Hauteur maximale autorisée (mètres), 0 = illimité")]
+        [Tooltip("Hauteur minimale (m)")]
+        public float minHeight = 0f;
+
+        [Tooltip("Hauteur maximale (m) à l'invention du type, sans technologie postérieure (D63) ; 0 = pas de réglage de hauteur")]
         public float maxHeight = 0f;
+
+        [Tooltip("Hauteur maximale (m) avec toutes les technologies de structure")]
+        public float limitHeight = 0f;
+
+        [Tooltip("Longueur (ou taille) maximale avec toutes les technologies ; maxTrackLength = à l'invention du type")]
+        public float limitTrackLength = 0f;
+
+        /// <summary>La hauteur se règle dans la Planification (montagnes russes, D63)</summary>
+        public bool HasHeight => maxHeight > 0f;
         
         [Tooltip("Surface au sol requise (m²)")]
         public float requiredFootprint = 5000f;
