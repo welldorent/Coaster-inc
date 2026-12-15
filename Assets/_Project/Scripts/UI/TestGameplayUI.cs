@@ -56,7 +56,8 @@ namespace CoasterInc.UI
         private const float TOAST_SECONDS = 3f;
         private const float MONTH_BAR_HEIGHT = 6f;
         private const float OPTION_HEIGHT = 70f;          // bouton d'option de l'Atelier (deux lignes)
-        private const float STEP_BUTTON_WIDTH = 80f;      // boutons -10 / -1 / +1 / +10
+        private const float STEP_BUTTON_WIDTH = 80f;      // boutons -1 / +1
+        private const float SLIDER_LABEL_WIDTH = 400f;    // libellé et exigence, à gauche d'un réglage à coulisser
         private const float CHART_HEIGHT = 420f;          // graphique d'un axe (écran Production), au plus
         private const float MIN_CHART_HEIGHT = 170f;      // en dessous, le graphique devient illisible
         private const float CHART_SPACING = 8f;
@@ -120,6 +121,7 @@ namespace CoasterInc.UI
         private Tab lastBuiltTab = Tab.Office;
         private RectTransform sceneArea, middle;
         private bool dirty;
+        private RectTransform workshopFooter;                // résumé et boutons de la Planification
 
         private int workshopContractId = -1;
         private CoasterDesign draft;
@@ -173,7 +175,7 @@ namespace CoasterInc.UI
             if (deliveries.Count > 0 && popup == null && intro == null && overlay == null && mainMenu == null)
                 ShowInauguration(deliveries.Dequeue());
 
-            if (!dirty) return;
+            if (!dirty || ParamSlider.IsDragging) return;   // ne pas détruire le wagon tenu par le joueur
             dirty = false;
             Refresh();
         }
@@ -1327,9 +1329,9 @@ namespace CoasterInc.UI
             RectTransform info = CompactCard();
             info.GetComponent<Image>().color = UIFactory.SurfaceAlt;
             UIFactory.CreateText(info, contract.title, 26f, UIFactory.TextMain, bold: true);
-            UIFactory.CreateText(info, $"{contract.clientName} · honoraires <b>{UIFactory.Money(contract.fee)}</b> · " +
-                                       $"<color={UIFactory.Hex(DeadlineColor(contract, UIFactory.TextMuted))}>{DeadlineText(contract)}</color>", 22f, UIFactory.TextMuted);
-            UIFactory.CreateText(info, $"Exigences : {RequirementsText(contract)}  ·  Clientèle : <b>{AudienceSystem.AudienceText(contract)}</b>", 22f);
+            string audienceLabel = contract.secondaryAudience == Audience.None ? "Clientèle visée" : "Clientèles visées";
+            UIFactory.CreateText(info, $"Temps : <color={UIFactory.Hex(DeadlineColor(contract, UIFactory.TextMain))}><b>{DeadlineText(contract)}</b></color>  ·  " +
+                                       $"{audienceLabel} : <b>{AudienceSystem.AudienceText(contract)}</b>", 22f);
 
             string lockReason = TypeLockReason(contract.RideTypeId);
             if (type == null || lockReason != null)
@@ -1364,13 +1366,30 @@ namespace CoasterInc.UI
                 default:                    BuildSummaryPage(card, contract, stats);     break;
             }
 
-            // --- Résumé toujours visible ---
+            // --- Résumé et actions toujours visibles (recalculés pendant le glissement d'un réglage) ---
+            workshopFooter = UIFactory.CreateRect(content, "WorkshopFooter");
+            UIFactory.AddVertical(workshopFooter.gameObject, WORKSHOP_SPACING, new RectOffset(), fitHeight: false);
+            BuildWorkshopFooter(type, contract, stats);
+            FitPlanningCharts();
+        }
+
+        /// <summary>Bas de la Planification : qualité, délai, coût, difficulté, raison du blocage et boutons</summary>
+        private void BuildWorkshopFooter(CoasterData type, Contract contract, CoasterStats stats)
+        {
+            CoasterManager cm = GameManager.Coasters;
+            for (int i = workshopFooter.childCount - 1; i >= 0; i--)
+            {
+                GameObject child = workshopFooter.GetChild(i).gameObject;
+                child.SetActive(false);
+                Destroy(child);
+            }
+
             int late = contract.ExpectedMonthsLate(stats.buildMonths);
             bool tooLate = late > GameConstants.CONTRACT_LATE_MAX_MONTHS;
             bool tooExpensive = contract.costCap > 0f && stats.cost > contract.costCap;
             int difficulty = ProductionModel.ComputeDifficulty(draft, stats, contract);
 
-            RectTransform summary = UIFactory.CreateStatRow(content, 76f);
+            RectTransform summary = UIFactory.CreateStatRow(workshopFooter, 76f);
             summary.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
             UIFactory.CreateStatTile(summary, "Qualité technique", $"{stats.quality:P0}", QualityColor(stats.quality), compact: true);
             UIFactory.CreateStatTile(summary, late > 0 ? $"Retard {late} mois" : "Délai",
@@ -1387,19 +1406,18 @@ namespace CoasterInc.UI
                            : !cm.CanStartNewProject ? $"Atelier complet : {GameConstants.MAX_CONCURRENT_PROJECTS} conceptions au maximum en même temps."
                            : late > 0 ? $"Livraison en retard de {late} mois : {ContractSystem.LatePenaltyRate(late):P0} des honoraires retenus."
                            : "Plan conforme : prêt à lancer.";
-            TextMeshProUGUI status = UIFactory.CreateText(content, blocker, 22f, canLaunch ? (late > 0 ? UIFactory.Warning : UIFactory.Success) : UIFactory.Danger);
+            TextMeshProUGUI status = UIFactory.CreateText(workshopFooter, blocker, 22f, canLaunch ? (late > 0 ? UIFactory.Warning : UIFactory.Success) : UIFactory.Danger);
             status.textWrappingMode = TextWrappingModes.NoWrap;
             status.overflowMode = TextOverflowModes.Ellipsis;
 
             // --- Actions ---
-            RectTransform actions = UIFactory.CreateRow(content, SMALL_BUTTON_HEIGHT, 10f);
+            RectTransform actions = UIFactory.CreateRow(workshopFooter, SMALL_BUTTON_HEIGHT, 10f);
             UIFactory.CreateButton(actions, "Revenir aux exigences", () =>
             {
                 draft = DraftFromRequirements(type, contract);
                 MarkDirty();
             }, UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
             UIFactory.CreateButton(actions, "Lancer la conception", () => LaunchProject(contract), UIFactory.Success, SMALL_BUTTON_HEIGHT, canLaunch, SMALL_BUTTON_FONT);
-            FitPlanningCharts();
         }
 
         /// <summary>Page Planning : réduit les aperçus de courbes pour que la page tienne sans défilement</summary>
@@ -1492,15 +1510,16 @@ namespace CoasterInc.UI
             UIFactory.CreateText(card, $"Ingénierie : {type.coasterName} <size=20><color={UIFactory.Hex(UIFactory.TextMuted)}>({CoasterData.FamilyName(type.family)})</color></size>",
                                  26f, UIFactory.TextMain, bold: true);
             float range = stats.maxLength - stats.minLength;
-            float big = range >= 1000f ? 100f : range >= 200f ? 25f : range >= 40f ? 5f : 2f;
-            float small = range >= 1000f ? 25f : range >= 200f ? 10f : 1f;
-            ParamRow(card, type.sizeLabel, $"{draft.trackLength:F0} {type.SizeUnit}", new[] { -big, -small, small, big },
-                     d => draft.trackLength = Mathf.Clamp(draft.trackLength + d, stats.minLength, stats.maxLength));
+            float lengthStep = range >= 1000f ? 25f : range >= 200f ? 10f : 1f;
+            ContractRequirements req = contract.requirements;
+            System.Action live = () => BuildWorkshopFooter(type, contract, GameManager.Coasters.Evaluate(draft, contract));
+            SliderRow(card, type.sizeLabel, type.SizeUnit, draft.trackLength, stats.minLength, stats.maxLength, lengthStep, req.minTrackLength,
+                      v => { draft.trackLength = v; live(); });
             float minSpeed = CalculationSystem.MinSpeed(type);
-            ParamRow(card, "Vitesse max.", $"{draft.maxSpeed:F0} km/h", type.maxSpeed >= 30f ? new[] { -10f, -1f, 1f, 10f } : new[] { -1f, 1f },
-                     d => draft.maxSpeed = Mathf.Clamp(draft.maxSpeed + d, minSpeed, Mathf.Max(minSpeed, stats.speedCap)));
+            SliderRow(card, "Vitesse max.", "km/h", draft.maxSpeed, minSpeed, Mathf.Max(minSpeed, stats.speedCap), 1f, req.minSpeed,
+                      v => { draft.maxSpeed = v; live(); });
             if (type.maxInversions > 0)
-                ParamRow(card, "Inversions", $"{draft.inversions}", new[] { -1f, 1f },
+                ParamRow(card, "Inversions" + RequirementTag(req.minInversions > 0 ? $"{req.minInversions} min." : "aucune"), $"{draft.inversions}", new[] { -1f, 1f },
                          d => draft.inversions = Mathf.Clamp(draft.inversions + (int)d, 0, stats.inversionCap));
             UIFactory.CreateText(card, $"Limites : {stats.speedCap:F0} km/h · {stats.minLength:F0} à {stats.maxLength:F0} {type.SizeUnit}" +
                                        (type.maxInversions > 0 ? $" · {stats.inversionCap} inversion(s)" : "") +
@@ -1743,6 +1762,44 @@ namespace CoasterInc.UI
             {
                 Log($"<color={UIFactory.Hex(UIFactory.Danger)}>Conception impossible : {reason}</color>");
             }
+        }
+
+        private static string RequirementTag(string requirement) =>
+            $" <size=20><color={UIFactory.Hex(UIFactory.TextMuted)}>(exigence : {requirement})</color></size>";
+
+        /// <summary>
+        /// Réglage à coulisser : « libellé (exigence)   valeur   [-] wagon sur son rail [+] ».
+        /// Les boutons - / + avancent d'un cran, pour les réglages précis.
+        /// </summary>
+        private void SliderRow(Transform parent, string label, string unit, float value, float min, float max, float step, float required,
+                               System.Action<float> apply)
+        {
+            RectTransform row = UIFactory.CreateRow(parent, SMALL_BUTTON_HEIGHT, 8f);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+
+            TextMeshProUGUI l = UIFactory.CreateText(row, label + RequirementTag($"{required:0.#} {unit} min."), 24f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft);
+            l.textWrappingMode = TextWrappingModes.NoWrap;
+            l.overflowMode = TextOverflowModes.Ellipsis;
+            UIFactory.SetWidth(l.rectTransform, SLIDER_LABEL_WIDTH);
+            TextMeshProUGUI v = UIFactory.CreateText(row, "", 26f, UIFactory.TextMain, TextAlignmentOptions.MidlineRight, true);
+            v.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.SetWidth(v.rectTransform, 130f);
+            System.Action<float> show = x =>
+            {
+                v.text = $"{x:0.#} {unit}";
+                v.color = x >= required - 0.01f ? UIFactory.Success : UIFactory.Warning;
+            };
+            show(value);
+
+            ParamSlider slider = null;
+            System.Action<int> nudge = dir => { apply(slider.Snap(value + dir * step)); MarkDirty(); };
+            Button minus = UIFactory.CreateButton(row, "-", () => nudge(-1), UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, value > min, SMALL_BUTTON_FONT);
+            UIFactory.SetWidth((RectTransform)minus.transform, SMALL_BUTTON_HEIGHT);
+            slider = ParamSlider.Create(row, value, min, max, step, required, UIFactory.TabColors[(int)Tab.Workshop],
+                                        x => { show(x); apply(x); }, MarkDirty);
+            UIFactory.SetWidth((RectTransform)slider.transform, 200f, 1f);
+            Button plus = UIFactory.CreateButton(row, "+", () => nudge(1), UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, value < max, SMALL_BUTTON_FONT);
+            UIFactory.SetWidth((RectTransform)plus.transform, SMALL_BUTTON_HEIGHT);
         }
 
         /// <summary>
