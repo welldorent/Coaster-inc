@@ -366,6 +366,8 @@ namespace CoasterInc
         public const float AUDIENCE_SECONDARY_CHANCE = 0.5f;
         /// <summary>Qualité finale qui dévoile les attentes d'une clientèle pour ce type d'attraction</summary>
         public const float AUDIENCE_DISCOVERY_QUALITY = 0.95f;
+        /// <summary>Honoraires multipliés quand le contrat vise les chasseurs de records (rares et difficiles, D66)</summary>
+        public const float RECORD_HUNTERS_FEE = 1.5f;
         /// <summary>Écart toléré entre le plan et une attente (0 à 1) sans perte d'adéquation</summary>
         public const float AUDIENCE_TOLERANCE = 0.1f;
         /// <summary>Perte d'adéquation par point d'écart moyen au-delà de la tolérance</summary>

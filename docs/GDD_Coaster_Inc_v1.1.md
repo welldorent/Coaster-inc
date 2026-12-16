@@ -9,7 +9,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.11 - Systèmes de lancement et glossaire |
+| **Version** | 1.12 - Huit clientèles |
 | **Date** | 08/12/2026 |
 | **Plateforme** | PC et Android, en paysage ; iOS envisageable |
 | **Moteur** | Unity (C#) |
@@ -34,6 +34,7 @@
 | 1.9 | 13/12/2026 | § 2.1.6 : clientèles cibles des contrats et attentes cachées par clientèle x type, découvertes à 95/100 ; Planification par compétence (décors, automatisation) ; Atelier : Planification puis Conception |
 | 1.10 | 15/12/2026 | § 2.1.7 : dimensions maximales (longueur, hauteur) qui progressent avec les technologies ; réglage de la hauteur ; cinq technologies de structure |
 | 1.11 | 16/12/2026 | § 2.1.8 : la hauteur limite la vitesse, sauf avec un système de lancement ; § 2.1.9 : glossaire illustré des types d'attractions |
+| 1.12 | 17/12/2026 | § 2.1.6 : huit clientèles, dont quatre nouvelles, qui arrivent avec les époques |
 
 ---
 
@@ -235,9 +236,22 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 
 ### 2.1.6 Clientèles et attentes cachées (v1.9, 13/12/2026)
 
-**Exigences visibles et attentes cachées.** Chaque contrat affiche ses exigences minimales (type, vitesse, longueur, inversions) et sa **clientèle cible** : une clientèle (100 %) ou deux (principale 80 %, secondaire 20 %) parmi **Familles**, **Jeunes**, **Passionnés** et **Novices**. Le contrat ne dit pas ce que ces clientèles attendent.
+**Exigences visibles et attentes cachées.** Chaque contrat affiche ses exigences minimales (type, vitesse, longueur, inversions) et sa **clientèle cible** : une clientèle (100 %) ou deux (principale 80 %, secondaire 20 %) parmi huit (voir « Les huit clientèles »). Le contrat ne dit pas ce que ces clientèles attendent.
 
-**Attentes.** Pour chaque couple clientèle x type d'attraction, il existe des attentes sur cinq paramètres de la Planification : vitesse, taille, inversions (ingénierie), décors (thématisation), automatisation (sécurité & automatisation). Profils de base : les familles aiment les décors et la douceur ; les jeunes, la vitesse et les frissons ; les passionnés, les sensations et les grands parcours ; les novices, la douceur et une exploitation rassurante. Chaque type d'attraction nuance ces profils (un parcours scénique est attendu plus décoré). Le public n'attend pas plus que ce que permettent les technologies de l'époque.
+**Attentes.** Pour chaque couple clientèle x type d'attraction, il existe des attentes sur cinq paramètres de la Planification : vitesse, taille, inversions (ingénierie), décors (thématisation), automatisation (sécurité & automatisation). Profils de base : les familles aiment les décors et la douceur ; les jeunes, la vitesse et les frissons ; les passionnés, les sensations et les grands parcours ; les novices, un peu de vitesse et une exploitation rassurante. Chaque type d'attraction nuance ces profils (un parcours scénique est attendu plus décoré). Le public n'attend pas plus que ce que permettent les technologies de l'époque.
+
+**Les huit clientèles (v1.12).** Elles arrivent avec les époques ; le joueur est prévenu, et celles à venir sont grisées avec leur année dans Contrats > Clientèles.
+
+| Clientèle | Arrivée | Profil de base | Attractions concernées |
+|---|---|---|---|
+| Familles, Jeunes, Novices | 1950 | voir ci-dessus | toutes |
+| Tout-petits | 1950 | très petit, très décoré, rassurant, sans vitesse | 45 km/h au plus |
+| Passionnés | 1970 | sensations, grand parcours | toutes, surtout les rapides |
+| Touristes | 1980 | très grand, décors spectaculaires, presque sans inversions | toutes, surtout roues et tours |
+| Seniors | 1985 | douceur, beaux décors, automatisation élevée | 65 km/h au plus |
+| Chasseurs de records | 1989 | vitesse et taille extrêmes, indifférents aux décors | montagnes russes d'au moins 90 km/h, contrats difficiles ou experts, honoraires x 1,5 |
+
+Le détail chiffré, par clientèle et par type, est dans `docs/CLIENTELES.md`. Un critère indifférent ne compte ni en bien ni en mal dans l'adéquation.
 
 **Planification par compétence (paramètres concrets).** La page Planification de l'Atelier a cinq sous-pages : **Ingénierie** (longueur, vitesse, inversions, éléments), **Thématisation** (décors : aucun, simples, thème complet [Thématisation], spectacle [technologie de spectacle]), **Automatisation** (manuelle, assistée, automatique [cantonnement], supervisée [CAO]), Planning et Bilan. Plus un réglage est ambitieux, plus il coûte et plus il faut de compétences cumulées sur l'axe correspondant dans les graphiques de conception.
 

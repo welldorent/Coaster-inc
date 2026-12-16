@@ -1,11 +1,10 @@
-using System.Text;
 using UnityEngine;
 using CoasterInc.Data;
 
 namespace CoasterInc.Systems
 {
-    /// <summary>Clientèle visée par un contrat (D61)</summary>
-    public enum Audience { None, Family, Youth, Enthusiasts, Novices }
+    /// <summary>Clientèle visée par un contrat (D61, D66). Ajouter à la fin : les valeurs sont dans les sauvegardes.</summary>
+    public enum Audience { None, Family, Youth, Enthusiasts, Novices, Toddlers, Seniors, Tourists, RecordHunters }
 
     /// <summary>Critères sur lesquels une clientèle a des attentes (paramètres concrets de la Planification)</summary>
     public enum AudienceCriterion { Speed, Size, Inversions, Decor, Automation }
@@ -27,7 +26,11 @@ namespace CoasterInc.Systems
         public const int MAX_DECOR_LEVEL = 3;
         public const int MAX_AUTOMATION_LEVEL = 3;
 
-        public static readonly Audience[] All = { Audience.Family, Audience.Youth, Audience.Enthusiasts, Audience.Novices };
+        public static readonly Audience[] All = 
+        {
+            Audience.Family, Audience.Youth, Audience.Enthusiasts, Audience.Novices,
+            Audience.Toddlers, Audience.Seniors, Audience.Tourists, Audience.RecordHunters
+        };
         public static readonly AudienceCriterion[] Criteria =
             { AudienceCriterion.Speed, AudienceCriterion.Size, AudienceCriterion.Inversions, AudienceCriterion.Decor, AudienceCriterion.Automation };
 
@@ -37,8 +40,20 @@ namespace CoasterInc.Systems
             new[] { 0.35f, 0.50f, 0.05f, 0.80f, 0.60f },   // familles : décors, douceur, confort
             new[] { 0.80f, 0.60f, 0.60f, 0.65f, 0.40f },   // jeunes : vitesse, thème, frissons
             new[] { 0.95f, 0.85f, 0.85f, 0.45f, 0.50f },   // passionnés : sensations pures, grand parcours
-            new[] { 0.25f, 0.35f, 0.00f, 0.50f, 0.85f },   // novices : douceur, sécurité rassurante
+            new[] { 0.40f, 0.35f, 0.10f, 0.40f, 0.85f },   // novices : un peu de vitesse, sécurité rassurante
+            new[] { 0.10f, 0.10f, 0.00f, 0.95f, 0.80f },   // tout-petits : tout petit, très décoré, rassurant
+            new[] { 0.15f, 0.50f, 0.00f, 0.85f, 0.90f },   // seniors : douceur, beaux décors, exploitation sans faille
+            new[] { 0.45f, 0.95f, 0.05f, 0.85f, 0.55f },   // touristes : l'emblème que l'on voit de loin
+            new[] { 1.00f, 1.00f, 0.45f, 0.00f, 0.55f },   // chasseurs de records : vitesse et taille (décors : indifférents)
         };
+        // Année où chaque clientèle commence à commander (même ordre que All, D66)
+        private static readonly int[] ARRIVAL = { 1950, 1950, 1970, 1950, 1950, 1985, 1980, 1989 };
+
+        // Attractions concernées par les clientèles spécialisées (km/h du type)
+        private const float TODDLER_MAX_SPEED = 45f;
+        private const float SENIOR_MAX_SPEED = 65f;
+        private const float RECORD_MIN_SPEED = 90f;
+
         private const float TYPE_JITTER = 0.18f;          // nuance propre à chaque couple clientèle x type
         private const float SCENIC_DECOR_BONUS = 0.15f;   // un parcours scénique est attendu plus décoré
         private const float STEP = 0.05f;                 // attentes arrondies (lisibles une fois découvertes)
@@ -53,6 +68,10 @@ namespace CoasterInc.Systems
             Audience.Youth       => "Jeunes",
             Audience.Enthusiasts => "Passionnés",
             Audience.Novices     => "Novices",
+            Audience.Toddlers    => "Tout-petits",
+            Audience.Seniors     => "Seniors",
+            Audience.Tourists    => "Touristes",
+            Audience.RecordHunters => "Chasseurs de records",
             _                    => "Tout public"
         };
 
@@ -63,6 +82,10 @@ namespace CoasterInc.Systems
             Audience.Youth       => "Adolescents et jeunes adultes en bande",
             Audience.Enthusiasts => "Amateurs d'attractions qui comparent tout",
             Audience.Novices     => "Visiteurs peu habitués aux parcs",
+            Audience.Toddlers    => "Enfants en bas âge et leurs parents",
+            Audience.Seniors     => "Visiteurs retraités, seuls ou avec leurs petits-enfants",
+            Audience.Tourists    => "Voyageurs de passage, qui visitent la région",
+            Audience.RecordHunters => "Passionnés qui ne se déplacent que pour les attractions hors normes",
             _                    => ""
         };
 
@@ -132,6 +155,16 @@ namespace CoasterInc.Systems
         // ATTENTES
         // ===================================================================
 
+        /// <summary>Année où cette clientèle apparaît dans les contrats (D66)</summary>
+        public static int ArrivalYear(Audience a) => a == Audience.None ? 0 : ARRIVAL[(int)a - 1];
+
+        /// <summary>Faux si ce critère est indifférent à cette clientèle : il ne compte ni en bien ni en mal</summary>
+        public static bool Cares(Audience a, AudienceCriterion c) => !(a == Audience.RecordHunters && c == AudienceCriterion.Decor);
+
+        /// <summary>Attente d'une clientèle en mots (« élevé », « indifférent »)</summary>
+        public static string LevelText(Audience a, AudienceCriterion c, float[] expectations) =>
+            Cares(a, c) ? Level(expectations[(int)c]) : "indifférent";
+
         /// <summary>Attentes cachées d'une clientèle pour un type d'attraction (0 à 1 par critère)</summary>
         public static float[] Expectations(Audience a, string rideTypeId)
         {
@@ -150,14 +183,26 @@ namespace CoasterInc.Systems
         }
 
         /// <summary>Attentes combinées d'un contrat (principale 80 %, secondaire 20 %)</summary>
-        public static float[] Expectations(Contract c)
+        /// <param name="weights">poids de chaque critère (0 à 1) : moins de 1 si une des clientèles y est indifférente</param>
+        public static float[] Expectations(Contract c, out float[] weights)
         {
             float[] p = Expectations(c.primaryAudience, c.RideTypeId);
-            if (c.secondaryAudience == Audience.None) return p;
+            weights = new float[CRITERIA];
+            if (c.secondaryAudience == Audience.None)
+            {
+                foreach (AudienceCriterion k in Criteria) weights[(int)k] = Cares(c.primaryAudience, k) ? 1f : 0f;
+                return p;
+            }
             float[] s = Expectations(c.secondaryAudience, c.RideTypeId);
             float w = GameConstants.AUDIENCE_PRIMARY_SHARE;
             var e = new float[CRITERIA];
-            for (int i = 0; i < CRITERIA; i++) e[i] = p[i] * w + s[i] * (1f - w);
+            foreach (AudienceCriterion k in Criteria)
+            {
+                int i = (int)k;
+                float wp = Cares(c.primaryAudience, k) ? w : 0f, ws = Cares(c.secondaryAudience, k) ? 1f - w : 0f;
+                weights[i] = wp + ws;
+                e[i] = weights[i] > 0f ? (p[i] * wp + s[i] * ws) / weights[i] : 0f;
+            }
             return e;
         }
 
@@ -211,18 +256,18 @@ namespace CoasterInc.Systems
         public static float Fit(CoasterDesign design, CoasterStats stats, Contract contract)
         {
             if (contract == null || contract.primaryAudience == Audience.None) return 1f;
-            float[] e = Expectations(contract);
+            float[] e = Expectations(contract, out float[] weights);
             float[] v = DesignValues(design, stats);
-            float sum = 0f; int n = 0;
+            float sum = 0f, total = 0f;
             foreach (AudienceCriterion c in Criteria)
             {
                 if (!Applies(c, stats)) continue;
                 int i = (int)c;
                 float expected = Mathf.Min(e[i], EraCap(c, stats));
-                sum += Mathf.Max(0f, Mathf.Abs(v[i] - expected) - GameConstants.AUDIENCE_TOLERANCE);
-                n++;
+                sum += weights[i] * Mathf.Max(0f, Mathf.Abs(v[i] - expected) - GameConstants.AUDIENCE_TOLERANCE);
+                total += weights[i];
             }
-            float meanGap = n > 0 ? sum / n : 0f;
+            float meanGap = total > 0f ? sum / total : 0f;
             return Mathf.Clamp01(1f - meanGap * GameConstants.AUDIENCE_FIT_SENSITIVITY);
         }
 
@@ -234,19 +279,29 @@ namespace CoasterInc.Systems
         // CONTRATS
         // ===================================================================
 
-        /// <summary>Clientèles d'un nouveau contrat, selon le type d'attraction et sa difficulté</summary>
-        public static void Pick(CoasterData type, ContractDifficulty difficulty, out Audience primary, out Audience secondary)
+        /// <summary>Clientèles d'un nouveau contrat, selon le type d'attraction, sa difficulté et l'époque</summary>
+        public static void Pick(CoasterData type, ContractDifficulty difficulty, int year, out Audience primary, out Audience secondary)
         {
-            // Poids : familles, jeunes, passionnés, novices
-            float[] w = { 1f, 1f, 1f, 1f };
+            // Poids : familles, jeunes, passionnés, novices, tout-petits, seniors, touristes, chasseurs de records
+            float[] w = { 1f, 1f, 1f, 1f, 0f, 0f, 0.4f, 0f };
             if (type != null)
             {
                 bool thrill = type.IsCoaster && type.maxSpeed >= 70f;
                 if (thrill) { w[1] += 1f; w[2] += 1.5f; w[3] *= 0.4f; }
                 else { w[0] += 1f; w[3] += 0.8f; w[2] *= 0.5f; }
-                if (type.family == "dark" || type.family == "transport") { w[0] += 1f; w[2] *= 0.5f; }
+                bool scenic = type.family == "dark" || type.family == "transport";
+                if (scenic) { w[0] += 1f; w[2] *= 0.5f; }
+
+                // Clientèles spécialisées (D66) : seulement sur les attractions qui peuvent leur plaire
+                if (type.maxSpeed <= TODDLER_MAX_SPEED) w[4] = type.family == "tower" ? 0.3f : 1.3f;
+                if (type.maxSpeed <= SENIOR_MAX_SPEED) w[5] = scenic || type.family == "tower" ? 1.3f : 0.6f;
+                if (type.family == "tower") w[6] = 2.5f;
+                else if (scenic || type.HasHeight) w[6] = 0.8f;
+                // Rares : réservés aux gros contrats sur des montagnes russes rapides
+                if (type.IsCoaster && type.maxSpeed >= RECORD_MIN_SPEED && difficulty >= ContractDifficulty.Hard) w[7] = 1.5f;
             }
             w[2] *= 1f + 0.4f * (int)difficulty;            // les gros contrats visent plus souvent les passionnés
+            for (int i = 0; i < w.Length; i++) if (year < ArrivalYear(All[i])) w[i] = 0f;
             primary = Draw(w, Audience.None);
             secondary = Random.value < GameConstants.AUDIENCE_SECONDARY_CHANCE ? Draw(w, primary) : Audience.None;
         }
@@ -267,17 +322,5 @@ namespace CoasterInc.Systems
 
         /// <summary>Clé d'une combinaison découverte : clientèle et type d'attraction</summary>
         public static string Key(Audience a, string rideTypeId) => $"{(int)a}|{rideTypeId}";
-
-        /// <summary>Attentes en clair : « Vitesse élevée · Décors moyens… »</summary>
-        public static string Describe(float[] e)
-        {
-            var sb = new StringBuilder();
-            foreach (AudienceCriterion c in Criteria)
-            {
-                if (sb.Length > 0) sb.Append(" · ");
-                sb.Append($"{CriterionName(c)} : {Level(e[(int)c])}");
-            }
-            return sb.ToString();
-        }
     }
 }

@@ -5,6 +5,16 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.12] - 2026-12-17
+
+Demande d'Arnaud : davantage de clientèles cibles.
+
+### Ajouté
+- **Section 2.1.6** : Tout-petits, Seniors, Touristes, Chasseurs de records ; année d'arrivée par clientèle ; critère indifférent
+
+### Modifié
+- Passionnés à partir de 1970 ; Novices un peu plus ouverts à la vitesse et moins exigeants sur les décors (pour les distinguer des Seniors)
+
 ## [1.11] - 2026-12-16
 
 Demande d'Arnaud : vitesse limitée par la hauteur sauf lancement, arbre de recherche plus clair, photos et glossaire.

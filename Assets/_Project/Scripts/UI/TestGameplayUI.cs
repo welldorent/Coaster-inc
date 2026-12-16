@@ -207,6 +207,7 @@ namespace CoasterInc.UI
             cs.OnContractAccepted  += HandleContractAccepted;
             cs.OnContractCompleted += HandleContractCompleted;
             cs.OnAudienceDiscovered += HandleAudienceDiscovered;
+            cs.OnAudienceArrived += HandleAudienceArrived;
             cs.OnContractFailed    += HandleContractFailed;
             cs.OnContractExpired   += HandleContractExpired;
             cs.OnContractsGenerated += HandleContractsGenerated;
@@ -261,6 +262,7 @@ namespace CoasterInc.UI
                 cs.OnContractAccepted  -= HandleContractAccepted;
                 cs.OnContractCompleted -= HandleContractCompleted;
                 cs.OnAudienceDiscovered -= HandleAudienceDiscovered;
+                cs.OnAudienceArrived -= HandleAudienceArrived;
                 cs.OnContractFailed    -= HandleContractFailed;
                 cs.OnContractExpired   -= HandleContractExpired;
                 cs.OnContractsGenerated -= HandleContractsGenerated;

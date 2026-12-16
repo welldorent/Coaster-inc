@@ -52,14 +52,14 @@ namespace CoasterInc.UI
         private static readonly string[] EraNames = { "1950", "Années 50", "Années 60", "Années 70", "Années 80", "Années 90", "Années 2000", "Après 2010" };
 
         private const float LANE_HEADER_WIDTH = 190f;
-        private const float ERA_HEADER_HEIGHT = 32f;
+        private const float ERA_HEADER_HEIGHT = 28f;
         private const float GUTTER = 38f;               // couloir vertical entre deux colonnes (liens)
         private const float ROW_GAP = 18f;              // couloir horizontal entre deux lignes (liens)
         private const float LANE_GAP = 6f;
         private const float MAX_NODE_HEIGHT = 84f;
         private const float MIN_NODE_HEIGHT = 46f;
         private const float ICON_SIZE = 34f;
-        private const float BADGE_SIZE = 22f;
+        private const float BADGE_SIZE = 28f;
         private const float LINE_THICKNESS = 4f;        // acquis ou sélection
         private const float PENDING_THICKNESS = 2.5f;
         private const float ARROW_SIZE = 8f;
@@ -80,6 +80,9 @@ namespace CoasterInc.UI
         private string selectedId;
         private float nodeHeight;
         private float thickness = LINE_THICKNESS;
+
+        /// <summary>Couleurs du badge « B » : brevet exploité encore inconnu, ou déjà découvert</summary>
+        public static readonly Color PatentMissing = UIFactory.Danger, PatentFound = new Color32(0x8C, 0xFF, 0x5A, 0xFF);   // rouge, vert clair fluo
 
         private static readonly Color PendingLink = new Color32(0xDD, 0xD3, 0xC3, 0xFF);
         private static readonly Color LaneTint = new Color32(0xFF, 0xFB, 0xF3, 0xFF);
@@ -343,11 +346,14 @@ namespace CoasterInc.UI
             if (t.requiredPatents.Count > 0)
             {
                 bool discovered = PatentsDiscovered(t);
-                Image badge = UIFactory.CreateCircle(rt, discovered ? UIFactory.Gold : UIFactory.TextMuted, BADGE_SIZE);
+                Image badge = UIFactory.CreateCircle(rt, discovered ? PatentFound : PatentMissing, BADGE_SIZE);
+                var halo = badge.gameObject.AddComponent<Outline>();       // liseré blanc : le badge se détache de la case
+                halo.effectColor = Color.white;
+                halo.effectDistance = new Vector2(2f, -2f);
                 RectTransform br = badge.rectTransform;
                 br.anchorMin = br.anchorMax = new Vector2(1f, 1f);
                 br.anchoredPosition = new Vector2(-4f, -4f);
-                TextMeshProUGUI b = UIFactory.CreateText(br, "B", 14f, discovered ? UIFactory.TextMain : Color.white, TextAlignmentOptions.Center, true);
+                TextMeshProUGUI b = UIFactory.CreateText(br, "B", 18f, discovered ? UIFactory.TextMain : Color.white, TextAlignmentOptions.Center, true);
                 UIFactory.Stretch(b.rectTransform);
                 b.raycastTarget = false;
             }

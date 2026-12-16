@@ -15,6 +15,7 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 
 ## Point de reprise (dernière session : 16 décembre 2026)
 - **Session du 16/12**, même branche `dev/atelier-points`, **à valider par Arnaud** : vitesse limitée par la hauteur sauf **système de lancement** payant (D64, GDD § 2.1.8) ; **arbre de recherche** en frise (décennies x domaines, légende des logos, deux pages) ; **glossaire** illustré des 60 types (D65, menu et fiche d'une attraction), photos par décennie.
+- **17/12** : huit **clientèles** qui arrivent avec les époques (D66), légende et badge B de l'arbre de recherche retouchés, testé dans Unity. **À valider par Arnaud.** Toutes les attentes cachées sont listées dans `docs/CLIENTELES.md` (à régénérer si les profils changent).
 - Glossaire : textes et photos dans `Resources/Data/glossary.json` et `Resources/Photos/` ; toute photo ajoutée doit avoir auteur, licence et adresse, et une ligne dans `docs/CREDITS.md`.
 - **Session du 15/12**, même branche `dev/atelier-points` : longueur et vitesse à coulisser (wagon sur rail, `ParamSlider`, D62), exigences à côté des réglages, bandeau réduit au temps et à la clientèle visée (**validé par Arnaud**).
 - Même session : **hauteur réglable et limites de longueur / hauteur qui progressent avec les technologies** (D63, `CalculationSystem.SizeCaps`, GDD § 2.1.7), cinq technologies de structure. **À valider par Arnaud.**

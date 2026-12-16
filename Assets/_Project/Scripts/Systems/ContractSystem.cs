@@ -137,6 +137,9 @@ namespace CoasterInc.Systems
 
         public void OnMonthTick(int year, int month)
         {
+            if (month == 1)
+                foreach (Audience a in AudienceSystem.All)
+                    if (year == AudienceSystem.ArrivalYear(a) && year > GameConstants.STARTING_YEAR) OnAudienceArrived?.Invoke(a);
             ExpireOldContracts(year, month);
             AdvanceActiveContracts();
             GenerateMonthlyContracts(year, month);
@@ -189,13 +192,14 @@ namespace CoasterInc.Systems
             ContractType type = GENERATED_TYPES[UnityEngine.Random.Range(0, reputation < 35f ? 2 : GENERATED_TYPES.Length)];
 
             ContractRequirements requirements = GenerateRequirements(difficulty, coaster, year);
-            AudienceSystem.Pick(coaster, difficulty, out Audience primaryAudience, out Audience secondaryAudience);
+            AudienceSystem.Pick(coaster, difficulty, year, out Audience primaryAudience, out Audience secondaryAudience);
 
             // Bureau d'études : le client paie la construction (dans la limite de son plafond),
             // le joueur touche des honoraires à la livraison
             float estimatedCost = CalculationSystem.EstimateCost(coaster, requirements.minSpeed, requirements.minTrackLength, requirements.minHeight, requirements.minInversions, year);
             float costCap = RoundMoney(estimatedCost * UnityEngine.Random.Range(COST_CAP_MARGIN[d].x, COST_CAP_MARGIN[d].y));
-            float fee = RoundMoney(estimatedCost * UnityEngine.Random.Range(FEE_RATE[d].x, FEE_RATE[d].y));
+            float feeBonus = primaryAudience == Audience.RecordHunters ? GameConstants.RECORD_HUNTERS_FEE : 1f;
+            float fee = RoundMoney(estimatedCost * feeBonus * UnityEngine.Random.Range(FEE_RATE[d].x, FEE_RATE[d].y));
 
             // Délai : construction estimée + marge
             int buildMonths = CalculationSystem.EstimateBuildMonths(coaster, requirements.minTrackLength, requirements.minInversions);
@@ -590,7 +594,7 @@ namespace CoasterInc.Systems
             foreach (List<Contract> list in new[] { availableContracts, activeContracts })
                 foreach (Contract c in list)
                     if (c.primaryAudience == Audience.None)
-                        AudienceSystem.Pick(GameDatabase.GetCoaster(c.RideTypeId), c.difficulty, out c.primaryAudience, out c.secondaryAudience);
+                        AudienceSystem.Pick(GameDatabase.GetCoaster(c.RideTypeId), c.difficulty, c.creationYear, out c.primaryAudience, out c.secondaryAudience);
         }
 
         // ===================================================================
@@ -601,6 +605,9 @@ namespace CoasterInc.Systems
 
         /// <summary>Une clientèle a été dévoilée pour un type d'attraction (qualité de 95 % ou plus)</summary>
         public event Action<Audience, string> OnAudienceDiscovered;
+
+        /// <summary>Une nouvelle clientèle apparaît dans les contrats (D66)</summary>
+        public event Action<Audience> OnAudienceArrived;
 
         /// <summary>Le joueur connaît-il les attentes de cette clientèle pour ce type d'attraction ?</summary>
         public bool IsAudienceKnown(Audience a, string rideTypeId) => knownAudiences.Contains(AudienceSystem.Key(a, rideTypeId));

@@ -98,7 +98,7 @@ namespace CoasterInc.UI
                     var parts = new List<string>();
                     foreach (AudienceCriterion c in AudienceSystem.Criteria)
                         if (AudienceSystem.Axis(c) == axis && AudienceSystem.Applies(c, stats))
-                            parts.Add($"{AudienceSystem.CriterionName(c).ToLowerInvariant()} : {AudienceSystem.Level(e[(int)c])}");
+                            parts.Add($"{AudienceSystem.CriterionName(c).ToLowerInvariant()} : {AudienceSystem.LevelText(a, c, e)}");
                     text = $"<b>{AudienceSystem.Name(a)}</b>{share} attendent : {string.Join(" · ", parts)}";
                     color = UIFactory.Success;
                 }
@@ -125,8 +125,17 @@ namespace CoasterInc.UI
             foreach (Audience a in AudienceSystem.All)
             {
                 Audience audience = a;
-                SubTab(chips, $"{AudienceSystem.Name(a)} <size=18>({cs.KnownCount(a)})</size>", selectedAudience == a, UIFactory.Accent,
-                       () => { selectedAudience = audience; MarkDirty(); });
+                // Pas encore là : case grisée avec son année d'arrivée (D66)
+                bool here = Year >= AudienceSystem.ArrivalYear(a) || cs.KnownCount(a) > 0;
+                Button b = SubTabButton(chips, $"{AudienceSystem.Name(a)}{(here ? " " : "\n")}<size=18>({(here ? cs.KnownCount(a).ToString() : $"dès {AudienceSystem.ArrivalYear(a)}")})</size>",
+                                        selectedAudience == a, UIFactory.Accent, () => { selectedAudience = audience; MarkDirty(); });
+                b.interactable = here;
+                UIFactory.SetWidth((RectTransform)b.transform, 0f, 1f);
+                TextMeshProUGUI label = b.GetComponentInChildren<TextMeshProUGUI>();
+                if (!here) label.color = UIFactory.TextMuted;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 13f;
+                label.fontSizeMax = 22f;
             }
 
             UIFactory.CreateText(content,
@@ -155,16 +164,31 @@ namespace CoasterInc.UI
             TextMeshProUGUI name = UIFactory.CreateText(tile, type.coasterName, 21f, UIFactory.TextMain, bold: true);
             name.textWrappingMode = TextWrappingModes.NoWrap;
             name.overflowMode = TextOverflowModes.Ellipsis;
-            foreach (ProductionAxis axis in ProductionModel.Axes)
+            name.enableAutoSizing = true;
+            name.fontSizeMin = 15f;
+            name.fontSizeMax = 21f;
+            // Deux attentes par ligne au plus, chacune de la couleur de sa compétence
+            var parts = new List<string>();
+            foreach (AudienceCriterion c in AudienceSystem.Criteria)
+                if (c != AudienceCriterion.Inversions || type.maxInversions > 0)
+                    parts.Add($"<color={UIFactory.Hex(AxisChart.AxisColor(AudienceSystem.Axis(c)))}>{AudienceSystem.CriterionName(c).ToLowerInvariant()} : " +
+                              $"{AudienceSystem.LevelText(selectedAudience, c, e)}</color>");
+            for (int i = 0; i < parts.Count; i += 2)
             {
-                var parts = new List<string>();
-                foreach (AudienceCriterion c in AudienceSystem.Criteria)
-                    if (AudienceSystem.Axis(c) == axis && (c != AudienceCriterion.Inversions || type.maxInversions > 0))
-                        parts.Add($"{AudienceSystem.CriterionName(c).ToLowerInvariant()} : {AudienceSystem.Level(e[(int)c])}");
-                TextMeshProUGUI line = UIFactory.CreateText(tile, string.Join(" · ", parts), 17f, AxisChart.AxisColor(axis));
+                TextMeshProUGUI line = UIFactory.CreateText(tile, i + 1 < parts.Count ? $"{parts[i]} · {parts[i + 1]}" : parts[i], 17f, UIFactory.TextMuted);
+                line.enableAutoSizing = true;
+                line.fontSizeMin = 13f;
+                line.fontSizeMax = 17f;
                 line.textWrappingMode = TextWrappingModes.NoWrap;
                 line.overflowMode = TextOverflowModes.Ellipsis;
             }
+        }
+
+        private void HandleAudienceArrived(Audience a)
+        {
+            string text = $"Nouvelle clientèle : {AudienceSystem.Name(a)} (Contrats > Clientèles)";
+            Log($"<color={UIFactory.Hex(UIFactory.Accent)}>{text}</color>");
+            Toast(text, UIFactory.Accent);
         }
 
         private void HandleAudienceDiscovered(Audience a, string rideTypeId)
