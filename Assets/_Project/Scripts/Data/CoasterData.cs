@@ -233,6 +233,12 @@ namespace CoasterInc.Data
         [Tooltip("Longueur (ou taille) maximale avec toutes les technologies ; maxTrackLength = à l'invention du type")]
         public float limitTrackLength = 0f;
 
+        [Tooltip("Système de lancement d'origine du type (compris dans son prix), vide = lift classique (D64)")]
+        public string launchTechId = "";
+
+        /// <summary>Le type est lancé par nature : son système de lancement est imposé et compris</summary>
+        public bool HasBuiltInLaunch => !string.IsNullOrEmpty(launchTechId);
+
         /// <summary>La hauteur se règle dans la Planification (montagnes russes, D63)</summary>
         public bool HasHeight => maxHeight > 0f;
         

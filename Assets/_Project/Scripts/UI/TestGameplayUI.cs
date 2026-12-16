@@ -57,6 +57,7 @@ namespace CoasterInc.UI
         private const float MONTH_BAR_HEIGHT = 6f;
         private const float OPTION_HEIGHT = 70f;          // bouton d'option de l'Atelier (deux lignes)
         private const float STEP_BUTTON_WIDTH = 80f;      // boutons -1 / +1
+        private const float LAUNCH_HINT_WIDTH = 290f;     // explication de la vitesse, à gauche des systèmes de lancement
         private const float SLIDER_LABEL_WIDTH = 400f;    // libellé et exigence, à gauche d'un réglage à coulisser
         private const float CHART_HEIGHT = 420f;          // graphique d'un axe (écran Production), au plus
         private const float MIN_CHART_HEIGHT = 170f;      // en dessous, le graphique devient illisible
@@ -673,6 +674,7 @@ namespace CoasterInc.UI
                 onNewStory: () => { mainMenu = null; HideOverlay(); GM.StartNewGame(difficulty); },
                 onContinue: onContinue,
                 onOptions: () => OptionsPanel.Show(canvas.transform, MarkDirty),
+                onGlossary: () => GlossaryPanel.Show(canvas.transform, null, inProgress ? Year : 0),
                 continueDetail: detail);
         }
 
@@ -1532,17 +1534,82 @@ namespace CoasterInc.UI
             System.Action live = () => BuildWorkshopFooter(type, contract, GameManager.Coasters.Evaluate(draft, contract));
             SliderRow(left, type.sizeLabel, type.SizeUnit, draft.trackLength, stats.minLength, stats.maxLength, lengthStep, req.minTrackLength,
                       v => { draft.trackLength = v; live(); });
+            ParamSlider speed = null;
+            System.Action<float> showSpeed = null;
+            TextMeshProUGUI speedHint = null;
+            // La hauteur limite la vitesse (D64) : le wagon de la vitesse est repoussé pendant qu'on baisse la hauteur
+            System.Action limitSpeed = () =>
+            {
+                CoasterStats s = GameManager.Coasters.Evaluate(draft, contract);
+                draft.maxSpeed = speed.SetLimit(Mathf.Max(CalculationSystem.MinSpeed(type), s.reachableSpeed));
+                showSpeed(draft.maxSpeed);
+                if (speedHint != null) speedHint.text = SpeedHint(s, draft.height);
+            };
             if (type.HasHeight)
                 SliderRow(left, "Hauteur", "m", draft.height, stats.minHeight, stats.maxHeight, 1f, req.minHeight,
-                          v => { draft.height = v; live(); });
+                          v => { draft.height = v; limitSpeed(); live(); });
             float minSpeed = CalculationSystem.MinSpeed(type);
-            SliderRow(left, "Vitesse max.", "km/h", draft.maxSpeed, minSpeed, Mathf.Max(minSpeed, stats.speedCap), 1f, req.minSpeed,
-                      v => { draft.maxSpeed = v; live(); });
+            speed = SliderRow(left, "Vitesse max.", "km/h", draft.maxSpeed, minSpeed, Mathf.Max(minSpeed, stats.speedCap), 1f, req.minSpeed,
+                              v => { draft.maxSpeed = v; live(); }, out showSpeed);
+            if (type.HasHeight)
+            {
+                speedHint = LaunchRow(left, type, contract);
+                limitSpeed();
+            }
             if (type.maxInversions > 0)
                 ParamRow(left, "Inversions" + RequirementTag(req.minInversions > 0 ? $"{req.minInversions} min." : "aucune"), $"{draft.inversions}", new[] { -1f, 1f },
                          d => draft.inversions = Mathf.Clamp(draft.inversions + (int)d, 0, stats.inversionCap));
             BuildElementsPage(right, type, contract);
             AudienceHint(card, contract, stats, ProductionAxis.Engineering);
+        }
+
+        private static string SpeedHint(CoasterStats s, float height)
+        {
+            if (s.launchSpeed > 0f && s.launchSpeed >= CalculationSystem.GravitySpeed(height))
+                return $"Lancé : <b>{s.reachableSpeed:F0} km/h</b> au plus, quelle que soit la hauteur.";
+            return $"{height:F0} m de haut : <b>{s.reachableSpeed:F0} km/h</b> au plus" + (s.reachableSpeed < s.speedCap ? ". Plus haut ou lancé, il irait plus vite." : ".");
+        }
+
+        /// <summary>
+        /// Choix du système de lancement (D64) : lift classique, ou une technologie de lancement maîtrisée, avec son prix.
+        /// Retourne le texte qui explique la vitesse permise (à remplir par SpeedHint).
+        /// </summary>
+        private TextMeshProUGUI LaunchRow(Transform parent, CoasterData type, Contract contract)
+        {
+            List<TechnologyData> systems = CalculationSystem.LaunchSystems(type, t => contract.isTest || GameManager.Technologies.IsUnlocked(t.id));
+            if (systems.Count == 0) return UIFactory.CreateText(parent, "", 19f, UIFactory.TextMuted);
+            if (type.HasBuiltInLaunch)
+            {
+                UIFactory.CreateText(parent, $"Lancement : <b>{systems[0].technologyName}</b> (compris dans ce type)", 22f, UIFactory.TextMain);
+                return UIFactory.CreateText(parent, "", 19f, UIFactory.TextMuted);
+            }
+            RectTransform row = UIFactory.CreateRow(parent, SMALL_BUTTON_HEIGHT, 8f);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            TextMeshProUGUI hint = UIFactory.CreateText(row, "", 18f, UIFactory.TextMuted, TextAlignmentOptions.MidlineLeft);
+            hint.enableAutoSizing = true;
+            hint.fontSizeMin = 13f;
+            hint.fontSizeMax = 18f;
+            UIFactory.SetWidth(hint.rectTransform, LAUNCH_HINT_WIDTH);
+            LaunchButton(row, "", "Lift classique", "compris", contract);
+            foreach (TechnologyData t in systems)
+                LaunchButton(row, t.id, t.technologyName, $"{t.launchSpeed:F0} km/h, +{UIFactory.Money(t.implementationCost * CalculationSystem.Inflation(Year))}", contract);
+            return hint;
+        }
+
+        private void LaunchButton(Transform row, string id, string name, string detail, Contract contract)
+        {
+            bool on = (draft.launchTechId ?? "") == id;
+            Button b = UIFactory.CreateButton(row, $"{name}\n<size=17>{detail}</size>", () =>
+            {
+                draft.launchTechId = id;
+                ClampDraft(contract);
+                MarkDirty();
+            }, on ? UIFactory.Success : UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, fontSize: 20f);
+            TextMeshProUGUI text = b.GetComponentInChildren<TextMeshProUGUI>();
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 14f;
+            text.fontSizeMax = 20f;
+            UIFactory.SetWidth((RectTransform)b.transform, 0f, 1f);
         }
 
         private static RectTransform TrackColumn(Transform parent, float share)
@@ -1753,6 +1820,9 @@ namespace CoasterInc.UI
                 height = contract.requirements.minHeight,
                 inversions = contract.requirements.minInversions
             };
+            // Assez haut pour tenir la vitesse exigée sans lancement (D64)
+            if (type.HasHeight && !type.HasBuiltInLaunch)
+                draft.height = Mathf.Max(draft.height, Mathf.Ceil(CalculationSystem.HeightForSpeed(draft.maxSpeed)));
 
             // Cocher automatiquement le minimum d'éléments nécessaires aux inversions exigées (coasters)
             if (draft.inversions > 0 && type.IsCoaster)
@@ -1778,9 +1848,10 @@ namespace CoasterInc.UI
             CoasterStats stats = GameManager.Coasters.Evaluate(draft, contract);
             CoasterData type = GameDatabase.GetCoaster(draft.coasterId);
             float minSpeed = type != null ? CalculationSystem.MinSpeed(type) : 20f;
-            draft.maxSpeed = Mathf.Clamp(draft.maxSpeed, minSpeed, Mathf.Max(minSpeed, stats.speedCap));
             draft.trackLength = Mathf.Clamp(draft.trackLength, stats.minLength, stats.maxLength);
             draft.height = Mathf.Clamp(draft.height, stats.minHeight, stats.maxHeight);
+            stats = GameManager.Coasters.Evaluate(draft, contract);      // la vitesse permise dépend de la hauteur (D64)
+            draft.maxSpeed = Mathf.Clamp(draft.maxSpeed, minSpeed, Mathf.Max(minSpeed, stats.reachableSpeed));
             draft.inversions = Mathf.Clamp(draft.inversions, 0, stats.inversionCap);
         }
 
@@ -1806,8 +1877,13 @@ namespace CoasterInc.UI
         /// Réglage à coulisser : « libellé (exigence)   valeur   [-] wagon sur son rail [+] ».
         /// Les boutons - / + avancent d'un cran, pour les réglages précis.
         /// </summary>
-        private void SliderRow(Transform parent, string label, string unit, float value, float min, float max, float step, float required,
-                               System.Action<float> apply)
+        private ParamSlider SliderRow(Transform parent, string label, string unit, float value, float min, float max, float step, float required,
+                                      System.Action<float> apply) =>
+            SliderRow(parent, label, unit, value, min, max, step, required, apply, out _);
+
+        /// <param name="showValue">met à jour la valeur affichée sans déplacer le wagon</param>
+        private ParamSlider SliderRow(Transform parent, string label, string unit, float value, float min, float max, float step, float required,
+                                      System.Action<float> apply, out System.Action<float> showValue)
         {
             RectTransform row = UIFactory.CreateRow(parent, SMALL_BUTTON_HEIGHT, 8f);
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
@@ -1825,9 +1901,10 @@ namespace CoasterInc.UI
                 v.color = x >= required - 0.01f ? UIFactory.Success : UIFactory.Warning;
             };
             show(value);
+            showValue = show;
 
             ParamSlider slider = null;
-            System.Action<int> nudge = dir => { apply(slider.Snap(value + dir * step)); MarkDirty(); };
+            System.Action<int> nudge = dir => { apply(slider.Snap(slider.Value + dir * step)); MarkDirty(); };
             Button minus = UIFactory.CreateButton(row, "-", () => nudge(-1), UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, value > min, SMALL_BUTTON_FONT);
             UIFactory.SetWidth((RectTransform)minus.transform, SMALL_BUTTON_HEIGHT);
             slider = ParamSlider.Create(row, value, min, max, step, required, UIFactory.TabColors[(int)Tab.Workshop],
@@ -1835,6 +1912,7 @@ namespace CoasterInc.UI
             UIFactory.SetWidth((RectTransform)slider.transform, 200f, 1f);
             Button plus = UIFactory.CreateButton(row, "+", () => nudge(1), UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, value < max, SMALL_BUTTON_FONT);
             UIFactory.SetWidth((RectTransform)plus.transform, SMALL_BUTTON_HEIGHT);
+            return slider;
         }
 
         /// <summary>
@@ -2335,6 +2413,7 @@ namespace CoasterInc.UI
         {
             var parts = new List<string>();
             if (t.isOptional) parts.Add("option de conception");
+            if (t.IsLaunch) parts.Add($"lance le train à {t.launchSpeed:F0} km/h, quelle que soit la hauteur");
             if (t.speedBonus > 0) parts.Add($"+{t.speedBonus:F0} km/h");
             if (t.heightShare > 0) parts.Add("hauteur maximale accrue");
             if (t.lengthShare > 0) parts.Add("longueur maximale accrue");
@@ -2349,7 +2428,7 @@ namespace CoasterInc.UI
             return string.Join(" · ", parts);
         }
 
-        private static string CategoryName(TechnologyCategory c) => c switch
+        public static string CategoryName(TechnologyCategory c) => c switch
         {
             TechnologyCategory.Speed     => "Vitesse",
             TechnologyCategory.Track     => "Rails",
@@ -2360,7 +2439,7 @@ namespace CoasterInc.UI
             TechnologyCategory.Train     => "Train",
             TechnologyCategory.Capacity  => "Capacité",
             TechnologyCategory.Safety    => "Sécurité",
-            TechnologyCategory.Marketing => "Marketing",
+            TechnologyCategory.Marketing => "Décors",
             TechnologyCategory.Structure => "Structure",
             TechnologyCategory.Water     => "Eau",
             TechnologyCategory.Show      => "Spectacle",

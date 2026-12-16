@@ -31,6 +31,12 @@ namespace CoasterInc.Data
         [Tooltip("Part du progrès de longueur maximale apportée (D63)")]
         public float lengthShare = 0f;
 
+        [Tooltip("Système de lancement : vitesse (km/h) atteinte sans l'aide de la hauteur (D64) ; 0 = pas un lancement")]
+        public float launchSpeed = 0f;
+
+        /// <summary>Système de lancement : à choisir pour une attraction (un seul), jamais appliqué d'office</summary>
+        public bool IsLaunch => launchSpeed > 0f;
+
         [Tooltip("Nom de la technologie")]
         public string technologyName = "Nouvelle Technologie";
         

@@ -5,6 +5,17 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.11] - 2026-12-16
+
+Demande d'Arnaud : vitesse limitée par la hauteur sauf lancement, arbre de recherche plus clair, photos et glossaire.
+
+### Ajouté
+- **Section 2.1.8** : vitesse limitée par la hauteur ; systèmes de lancement payants, chacun lié à une technologie (nouvelle : catapulte à contrepoids)
+- **Section 2.1.9** : glossaire illustré des 60 types d'attractions
+
+### Modifié
+- Arbre de recherche : frise par décennie, une bande par domaine avec la légende des logos, deux pages
+
 ## [1.10] - 2026-12-15
 
 Demande d'Arnaud : un même type de montagnes russes doit progresser avec les époques et les technologies.

@@ -181,14 +181,22 @@
       "compatibleCoasterTypes": ["Inverted"]
     },
     {
+      "id": "flywheel_launch", "name": "Catapulte à contrepoids", "category": "Launch", "difficulty": "Advanced",
+      "description": "La chute d'un contrepoids (ou un volant d'inertie) tire le train par un câble jusqu'à 95 km/h, quelle que soit la hauteur. Système de lancement à choisir dans l'Ingénierie.",
+      "availableFromYear": 1966, "historicalFirstYear": 1977, "historicalFirstCoaster": "Shuttle Loop (Schwarzkopf)",
+      "historicalNote": "Les navettes lancées d'Anton Schwarzkopf apparaissent en 1977, avec un contrepoids puis un volant d'inertie.",
+      "prerequisites": ["tubular_steel", "block_system"], "minimumReputation": 15, "researchCost": 12000, "researchTimeDays": 150, "implementationCost": 12000,
+      "implementationTimeDays": 20, "pleasureBonus": 4, "innovationBonus": 12, "launchSpeed": 95, "compatibleCoasterTypes": ["Steel", "Launched"]
+    },
+    {
       "id": "lim_launch", "name": "Lancement électromagnétique (LIM)", "category": "Launch", "difficulty": "Expert",
-      "description": "Des moteurs linéaires propulsent le train sans lift. Débloque le coaster à propulsion.",
-      "unlockedAtStart": false, "isOptional": false,
-      "availableFromYear": 1984, "historicalFirstYear": 1996, "historicalFirstCoaster": "Flight of Fear (Kings Island, Premier Rides)", "historicalNote": "Premiers lancements par moteurs linéaires.",
-      "prerequisites": ["magnetic_brakes"], "requiredPatents": ["igbt"], "minimumReputation": 40,
-      "researchCost": 25000, "researchTimeDays": 240, "implementationCost": 0, "implementationTimeDays": 0,
-      "speedBonus": 10, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 4, "innovationBonus": 18, "productionTimeReduction": 0, "inversionsBonus": 0,
-      "compatibleCoasterTypes": ["Launched"]
+      "description": "Des moteurs linéaires propulsent le train jusqu'à 180 km/h, quelle que soit la hauteur. Système de lancement à choisir dans l'Ingénierie ; débloque le coaster à propulsion.",
+      "unlockedAtStart": false, "isOptional": false, "availableFromYear": 1984, "historicalFirstYear": 1996,
+      "historicalFirstCoaster": "Flight of Fear (Kings Island, Premier Rides)", "historicalNote": "Premiers lancements par moteurs linéaires.",
+      "prerequisites": ["magnetic_brakes"], "requiredPatents": ["igbt"], "minimumReputation": 40, "researchCost": 25000, "researchTimeDays": 240,
+      "implementationCost": 25000, "implementationTimeDays": 30, "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 4,
+      "innovationBonus": 18, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Steel", "Wooden", "Hybrid", "Launched", "Inverted", "Flying", "Spinning", "Wing"], "launchSpeed": 180
     },
     {
       "id": "cable_lift", "heightShare": 0, "lengthShare": 0.5, "name": "Lift à câble rapide", "category": "Track", "difficulty": "Expert",
@@ -212,13 +220,12 @@
     },
     {
       "id": "hydraulic_launch", "name": "Lancement hydraulique", "category": "Launch", "difficulty": "Expert",
-      "description": "Un treuil hydraulique catapulte le train à des vitesses record.",
-      "unlockedAtStart": false, "isOptional": false,
-      "availableFromYear": 1990, "historicalFirstYear": 2002, "historicalFirstCoaster": "Xcelerator (Knott's Berry Farm, Intamin)", "historicalNote": "",
-      "prerequisites": ["lim_launch"], "requiredPatents": ["hp_accumulator"], "minimumReputation": 55,
-      "researchCost": 30000, "researchTimeDays": 240, "implementationCost": 15000, "implementationTimeDays": 0,
-      "speedBonus": 40, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 5, "innovationBonus": 15, "productionTimeReduction": 0, "inversionsBonus": 0,
-      "compatibleCoasterTypes": ["Launched"]
+      "description": "Un treuil hydraulique catapulte le train jusqu'à 240 km/h, quelle que soit la hauteur. Système de lancement à choisir dans l'Ingénierie.",
+      "unlockedAtStart": false, "isOptional": false, "availableFromYear": 1990, "historicalFirstYear": 2002,
+      "historicalFirstCoaster": "Xcelerator (Knott's Berry Farm, Intamin)", "historicalNote": "", "prerequisites": ["lim_launch"],
+      "requiredPatents": ["hp_accumulator"], "minimumReputation": 55, "researchCost": 30000, "researchTimeDays": 240, "implementationCost": 45000,
+      "implementationTimeDays": 40, "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 5, "innovationBonus": 15,
+      "productionTimeReduction": 0, "inversionsBonus": 0, "compatibleCoasterTypes": ["Steel", "Launched"], "launchSpeed": 240
     },
     {
       "id": "welded_steel",

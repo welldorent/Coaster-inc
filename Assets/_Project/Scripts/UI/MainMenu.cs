@@ -8,7 +8,7 @@ namespace CoasterInc.UI
 {
     /// <summary>
     /// Menu principal « Accueil » : titre, circuit décoratif animé et boutons
-    /// Histoire (mode actuel), Bac à sable (à venir), Options et Quitter.
+    /// Histoire (mode actuel), Bac à sable (à venir), Glossaire, Options et Quitter.
     /// Si une partie est en cours, propose de la continuer ; lancer une nouvelle
     /// histoire demande alors une confirmation.
     /// </summary>
@@ -17,7 +17,7 @@ namespace CoasterInc.UI
         private const int TRACK_SEGMENTS = 40;
         private const float CART_SPEED = 0.12f;
 
-        private Action onNewStory, onContinue, onOptions;
+        private Action onNewStory, onContinue, onOptions, onGlossary;
         private bool hasGameInProgress;
         private string continueDetail;          // « Coaster Inc · mars 1953 » (sauvegarde)
         private bool confirmNew;
@@ -28,7 +28,7 @@ namespace CoasterInc.UI
 
         /// <summary>Affiche l'accueil par-dessus tout le reste</summary>
         /// <param name="onContinue">Reprise de la partie en cours (null s'il n'y en a pas)</param>
-        public static MainMenu Show(Transform canvas, Action onNewStory, Action onContinue, Action onOptions, string continueDetail = null)
+        public static MainMenu Show(Transform canvas, Action onNewStory, Action onContinue, Action onOptions, Action onGlossary, string continueDetail = null)
         {
             RectTransform root = UIFactory.CreatePanel(canvas, "MainMenu", UIFactory.Ink, raycast: true);
             UIFactory.Stretch(root);
@@ -37,6 +37,7 @@ namespace CoasterInc.UI
             menu.onContinue = onContinue;
             menu.continueDetail = continueDetail;
             menu.onOptions = onOptions;
+            menu.onGlossary = onGlossary;
             menu.hasGameInProgress = onContinue != null;
             menu.Build();
             return menu;
@@ -93,6 +94,14 @@ namespace CoasterInc.UI
             version.rectTransform.offsetMin = version.rectTransform.offsetMax = Vector2.zero;
         }
 
+        /// <summary>Rangée de boutons à hauteur fixe (sans quoi elle s'étire dans la place libre)</summary>
+        private RectTransform FixedRow(float height)
+        {
+            RectTransform row = UIFactory.CreateRow(buttons, height, 22f);
+            row.GetComponent<LayoutElement>().flexibleHeight = 0f;
+            return row;
+        }
+
         private void BuildButtons()
         {
             for (int i = buttons.childCount - 1; i >= 0; i--)
@@ -102,23 +111,29 @@ namespace CoasterInc.UI
                 Destroy(child);
             }
 
+            // En paysage, la hauteur manque : deux rangées de boutons au lieu d'une pile
+            bool wide = UIFactory.IsLandscape;
+            Transform main = wide ? FixedRow(130f) : buttons;
             if (hasGameInProgress)
-                UIFactory.CreateButton(buttons, "Continuer l'histoire" + (string.IsNullOrEmpty(continueDetail) ? "" : $"\n<size=26>{continueDetail}</size>"),
+                UIFactory.CreateButton(main, "Continuer l'histoire" + (string.IsNullOrEmpty(continueDetail) ? "" : $"\n<size=26>{continueDetail}</size>"),
                                        () => { Close(); onContinue?.Invoke(); }, UIFactory.Success, 130f, fontSize: 42f);
 
             string storyLabel = confirmNew
                 ? "Abandonner la partie en cours ?\n<size=26>Touchez encore pour confirmer</size>"
                 : (hasGameInProgress ? "Nouvelle histoire" : "Histoire") + "\n<size=26>Dirigez votre bureau d'études, de 1950 à 2030</size>";
-            UIFactory.CreateButton(buttons, storyLabel, () =>
+            UIFactory.CreateButton(main, storyLabel, () =>
             {
                 if (hasGameInProgress && !confirmNew) { confirmNew = true; BuildButtons(); return; }
                 Close();
                 onNewStory?.Invoke();
-            }, confirmNew ? UIFactory.Danger : UIFactory.Sensation, 150f, fontSize: 46f);
+            }, confirmNew ? UIFactory.Danger : UIFactory.Sensation, wide ? 130f : 150f, fontSize: wide ? 40f : 46f);
 
-            UIFactory.CreateButton(buttons, "Bac à sable\n<size=24>bientôt</size>", null, UIFactory.SurfaceAlt, 110f, interactable: false, fontSize: 36f);
-            UIFactory.CreateButton(buttons, "Options", () => onOptions?.Invoke(), UIFactory.Primary, 110f, fontSize: 38f);
-            UIFactory.CreateButton(buttons, "Quitter", Quit, new Color32(0x3B, 0x63, 0x70, 0xFF), 100f, fontSize: 34f);
+            RectTransform row = wide ? FixedRow(110f) : null;
+            UIFactory.CreateButton(wide ? row : buttons, "Bac à sable\n<size=24>bientôt</size>", null, UIFactory.SurfaceAlt, 110f, interactable: false, fontSize: 36f);
+            if (!wide) row = FixedRow(110f);
+            UIFactory.CreateButton(row, "Glossaire\n<size=24>toutes les attractions</size>", () => onGlossary?.Invoke(), UIFactory.Accent, 110f, fontSize: 36f);
+            UIFactory.CreateButton(row, "Options", () => onOptions?.Invoke(), UIFactory.Primary, 110f, fontSize: 38f);
+            UIFactory.CreateButton(wide ? row : buttons, "Quitter", Quit, new Color32(0x3B, 0x63, 0x70, 0xFF), wide ? 110f : 100f, fontSize: 34f);
         }
 
         private void Update()

@@ -30,6 +30,9 @@ namespace CoasterInc.Systems
         [Tooltip("Technologies optionnelles cochées (éléments…)")]
         public List<string> optionTechIds = new List<string>();
 
+        [Tooltip("Système de lancement choisi (TechnologyData.id), vide = lift classique (D64)")]
+        public string launchTechId = "";
+
         [Tooltip("Décors (thématisation) : 0 aucun, 1 simples, 2 thème complet, 3 spectacle")]
         public int decorLevel = 1;
 
@@ -45,6 +48,7 @@ namespace CoasterInc.Systems
             height       = height,
             inversions   = inversions,
             optionTechIds = new List<string>(optionTechIds),
+            launchTechId = launchTechId,
             decorLevel   = decorLevel,
             automationLevel = automationLevel
         };
@@ -61,7 +65,9 @@ namespace CoasterInc.Systems
         public List<string> warnings = new List<string>();   // informatifs
 
         // Limites du type avec les technologies disponibles
-        public float speedCap;
+        public float speedCap;              // vitesse maximale du type, toutes hauteurs et tous lancements confondus
+        public float reachableSpeed;        // vitesse atteignable avec la hauteur et le lancement du plan (D64)
+        public float launchSpeed;           // vitesse donnée par le système de lancement (0 = lift)
         public float minLength;
         public float maxLength;
         public float minHeight;
@@ -100,6 +106,10 @@ namespace CoasterInc.Systems
 
         /// <summary>Surcoût de la hauteur (part du coût de base, à la hauteur maximale d'origine du type)</summary>
         private const float HEIGHT_COST_FACTOR = 0.4f;
+
+        /// <summary>Accélération de la pesanteur (m/s²) et passage des m/s aux km/h</summary>
+        private const float GRAVITY = 9.81f;
+        private const float MS_TO_KMH = 3.6f;
 
         /// <summary>Plaisir apporté par mètre de hauteur</summary>
         private const float PLEASURE_PER_HEIGHT_METER = 0.1f;
@@ -186,6 +196,33 @@ namespace CoasterInc.Systems
             maxHeight = type.HasHeight ? Progress(type.maxHeight, type.limitHeight, heightDone, heightTotal) : 0f;
         }
 
+        /// <summary>Vitesse (km/h) d'un train lâché de cette hauteur (m), sans lancement (D64) : v = racine(2 g h)</summary>
+        public static float GravitySpeed(float height) => Mathf.Sqrt(2f * GRAVITY * Mathf.Max(0f, height)) * MS_TO_KMH;
+
+        /// <summary>Hauteur (m) nécessaire pour atteindre une vitesse (km/h) sans lancement</summary>
+        public static float HeightForSpeed(float speed) => speed / MS_TO_KMH * (speed / MS_TO_KMH) / (2f * GRAVITY);
+
+        /// <summary>Systèmes de lancement utilisables sur un type : le sien s'il en a un d'origine, sinon ceux connus et compatibles</summary>
+        public static List<TechnologyData> LaunchSystems(CoasterData type, Func<TechnologyData, bool> known)
+        {
+            var list = new List<TechnologyData>();
+            if (!type.IsCoaster) return list;
+            foreach (TechnologyData t in GameDatabase.Technologies)
+            {
+                if (!t.IsLaunch) continue;
+                if (type.HasBuiltInLaunch ? t.id == type.launchTechId : known(t) && t.IsCompatibleWith(type.coasterType)) list.Add(t);
+            }
+            return list;
+        }
+
+        /// <summary>Vitesse que la physique permet à la hauteur donnée avec le meilleur des lancements proposés</summary>
+        private static float PhysicalSpeed(float height, List<TechnologyData> launches)
+        {
+            float speed = GravitySpeed(height);
+            foreach (TechnologyData t in launches) speed = Mathf.Max(speed, t.launchSpeed);
+            return Mathf.Floor(speed);
+        }
+
         private static float Progress(float origin, float limit, float done, float total) =>
             total > 0f ? Mathf.Round(Mathf.Lerp(origin, Mathf.Max(origin, limit), done / total)) : origin;
 
@@ -209,9 +246,11 @@ namespace CoasterInc.Systems
             foreach (TechnologyData t in GameDatabase.Technologies)
             {
                 if (!tm.IsUnlocked(t.id) || !t.IsCompatibleWith(type.coasterType) || !type.IsCoaster) continue;
-                speedCap += t.speedBonus;
+                if (!t.IsLaunch) speedCap += t.speedBonus;
                 inversionBonus += t.inversionsBonus;
             }
+            SizeCaps(type, t => tm.IsUnlocked(t.id), out float maxLength, out float maxHeight);
+            if (type.HasHeight) speedCap = Mathf.Min(speedCap, PhysicalSpeed(maxHeight, LaunchSystems(type, t => tm.IsUnlocked(t.id))));
             int inversionCap = type.IsCoaster ? Mathf.Min(type.maxInversions, inversionBonus) : type.maxInversions;
 
             ContractRequirements req = contract.requirements;
@@ -219,7 +258,6 @@ namespace CoasterInc.Systems
                 return $"Vitesse exigée hors de portée ({req.minSpeed:F0} km/h, vous savez faire {speedCap:F0}) : recherchez des technologies.";
             if (req.minInversions > inversionCap)
                 return $"{req.minInversions} inversion(s) exigée(s), vous savez en faire {inversionCap} : recherchez des technologies.";
-            SizeCaps(type, t => tm.IsUnlocked(t.id), out float maxLength, out float maxHeight);
             if (req.minTrackLength > maxLength + 0.01f)
                 return $"{type.sizeLabel} : {req.minTrackLength:F0} {type.SizeUnit} exigés, vous savez faire {maxLength:F0} : recherchez des technologies.";
             if (req.minHeight > maxHeight + 0.01f)
@@ -262,7 +300,8 @@ namespace CoasterInc.Systems
             var options = new List<string>(design.optionTechIds);
             if (design.decorLevel >= THEMING_DECOR_LEVEL && unlockedTechIds.Contains(THEMING_TECH) && !options.Contains(THEMING_TECH))
                 options.Add(THEMING_TECH);
-            List<TechnologyData> applied = GetAppliedTechnologies(type, options, unlockedTechIds, stats);
+            string launchId = type.HasBuiltInLaunch ? type.launchTechId : type.IsCoaster ? design.launchTechId : "";
+            List<TechnologyData> applied = GetAppliedTechnologies(type, options, launchId, unlockedTechIds, stats);
             foreach (var t in applied) stats.appliedTechIds.Add(t.id);
 
             // --- Limites ---
@@ -286,14 +325,24 @@ namespace CoasterInc.Systems
                 maintenanceReduction += t.maintenanceReduction;
                 pleasureBonus        += t.pleasureBonus;
                 productionReduction  += t.productionTimeReduction;
+                if (t.IsLaunch) stats.launchSpeed = t.launchSpeed;
+                if (t.id == type.launchTechId) continue;      // lancement d'origine : compris dans le prix et la durée du type
                 implementationCost   += t.implementationCost * t.costMultiplier;
                 implementationDays   += t.implementationTimeDays;
             }
             stats.inversionCap = type.IsCoaster ? Mathf.Min(type.maxInversions, inversionBonus) : type.maxInversions;
 
+            // --- La hauteur limite la vitesse, sauf avec un système de lancement (D64) ---
+            if (type.HasHeight)
+                stats.speedCap = Mathf.Min(stats.speedCap, PhysicalSpeed(stats.maxHeight, LaunchSystems(type, t => unlockedTechIds.Contains(t.id))));
+            stats.reachableSpeed = type.HasHeight
+                ? Mathf.Min(stats.speedCap, Mathf.Max(Mathf.Floor(GravitySpeed(design.height)), stats.launchSpeed)) : stats.speedCap;
+
             // --- Vérifications des paramètres ---
             if (design.maxSpeed > stats.speedCap + 0.01f)
                 stats.errors.Add($"Vitesse trop élevée : {stats.speedCap:F0} km/h maximum.");
+            else if (design.maxSpeed > stats.reachableSpeed + 0.01f)
+                stats.errors.Add($"À {design.height:F0} m de haut, le train ne dépasse pas {stats.reachableSpeed:F0} km/h : montez plus haut ou ajoutez un système de lancement.");
             float minSpeed = MinSpeed(type);
             if (design.maxSpeed < minSpeed - 0.01f)
                 stats.errors.Add($"Vitesse trop faible ({minSpeed:F0} km/h minimum).");
@@ -388,12 +437,18 @@ namespace CoasterInc.Systems
         /// Technologies qui s'appliquent à un plan : toutes les technologies passives débloquées
         /// et compatibles, plus les options cochées (si débloquées et compatibles).
         /// </summary>
-        private static List<TechnologyData> GetAppliedTechnologies(CoasterData type, List<string> options,
+        private static List<TechnologyData> GetAppliedTechnologies(CoasterData type, List<string> options, string launchId,
                                                                    ICollection<string> unlocked, CoasterStats stats)
         {
             var applied = new List<TechnologyData>();
             foreach (var t in GameDatabase.Technologies)
             {
+                if (t.IsLaunch)     // un seul lancement : celui du type, ou celui choisi par le joueur
+                {
+                    if (t.id == launchId && (t.id == type.launchTechId || (unlocked.Contains(t.id) && t.IsCompatibleWith(type.coasterType)))) applied.Add(t);
+                    else if (t.id == launchId) stats?.errors.Add($"Système de lancement indisponible pour ce type : {t.technologyName}.");
+                    continue;
+                }
                 if (!unlocked.Contains(t.id) || !t.IsCompatibleWith(type.coasterType)) continue;
                 if (!t.isOptional) { applied.Add(t); continue; }
                 if (options != null && options.Contains(t.id)) applied.Add(t);
@@ -438,10 +493,16 @@ namespace CoasterInc.Systems
             {
                 bool known = t.unlockedAtStart || t.historicalFirstYear <= year;
                 if (!known || !t.IsCompatibleWith(type.coasterType)) continue;
-                speedCap   += t.speedBonus;
+                if (!t.IsLaunch) speedCap += t.speedBonus;
                 inversions += t.inversionsBonus;
             }
             inversionCap = Mathf.Min(type.maxInversions, inversions);
+            // Un client n'exige jamais plus que la physique de l'époque ; un lancement ajouté reste un choix du joueur
+            if (type.HasHeight)
+            {
+                SizeCaps(type, t => t.unlockedAtStart || t.historicalFirstYear <= year, out _, out float maxHeight);
+                speedCap = Mathf.Min(speedCap, PhysicalSpeed(maxHeight, LaunchSystems(type, _ => false)));
+            }
         }
 
         /// <summary>
@@ -450,6 +511,7 @@ namespace CoasterInc.Systems
         /// </summary>
         public static float EstimateCost(CoasterData type, float speed, float length, float height, int inversions, int year)
         {
+            if (type.HasHeight && !type.HasBuiltInLaunch) height = Mathf.Max(height, HeightForSpeed(speed));   // hauteur qu'impose la vitesse (D64)
             float speedRatio = Mathf.Clamp01(speed / Mathf.Max(1f, type.maxSpeed));
             float cost = type.baseProductionCost * type.costMultiplier
                        + length * type.costPerMeter

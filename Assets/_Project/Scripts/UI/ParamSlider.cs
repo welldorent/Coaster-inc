@@ -21,10 +21,15 @@ namespace CoasterInc.UI
         private const float CAR_WIDTH = 60f;
         private const float GRAB_SCALE = 1.15f;
 
+        private static readonly Color BlockedColor = new Color32(0xF2, 0xB8, 0xA6, 0xFF);   // zone hors de portée
+
         /// <summary>Un wagon est en cours de glissement : l'interface ne doit pas être reconstruite</summary>
         public static bool IsDragging { get; private set; }
 
-        private float min, max, step, required, value;
+        private float min, max, step, required, value, limit;
+        private RectTransform blocked;
+
+        public float Value => value;
         private Action<float> onChange;
         private Action onRelease;
         private RectTransform track, fill, car;
@@ -37,7 +42,7 @@ namespace CoasterInc.UI
             RectTransform root = UIFactory.CreatePanel(parent, "ParamSlider", Color.clear, raycast: true);
             var s = root.gameObject.AddComponent<ParamSlider>();
             s.min = min;
-            s.max = Mathf.Max(min, max);
+            s.max = s.limit = Mathf.Max(min, max);
             s.step = step;
             s.required = required;
             s.onChange = onChange;
@@ -54,13 +59,26 @@ namespace CoasterInc.UI
         {
             float snapped = Mathf.Round(v / step) * step;
             if (required > 0f && Mathf.Abs(snapped - required) <= step * 0.5f) snapped = required;
-            return Mathf.Clamp(snapped, min, max);
+            return Mathf.Clamp(snapped, min, limit);
+        }
+
+        /// <summary>
+        /// Limite provisoire sous le maximum (ex. : vitesse permise par la hauteur, D64). La zone au-delà est
+        /// barrée d'orange et le wagon est repoussé s'il la dépasse ; retourne la valeur obtenue.
+        /// </summary>
+        public float SetLimit(float newLimit)
+        {
+            limit = Mathf.Clamp(newLimit, min, max);
+            blocked.anchorMin = new Vector2(Ratio(limit), 0f);
+            blocked.gameObject.SetActive(limit < max - 0.01f);
+            if (value > limit) SetValue(limit);
+            return value;
         }
 
         /// <summary>Place le wagon sans prévenir le reste de l'interface</summary>
         public void SetValue(float v)
         {
-            value = Mathf.Clamp(v, min, max);
+            value = Mathf.Clamp(v, min, limit);
             float t = Ratio(value);
             fill.anchorMax = new Vector2(t, 0f);
             car.anchorMin = car.anchorMax = new Vector2(t, 0f);
@@ -80,6 +98,8 @@ namespace CoasterInc.UI
                 Part(track, "Sleeper", UIFactory.Disabled, i / SLEEPER_COUNT, 0f, RAIL_Y - 8f, 5f, 12f);
             Rail("Rail", UIFactory.Disabled);
             fill = Rail("Fill", UIFactory.Success);
+            blocked = Rail("Blocked", BlockedColor);
+            blocked.gameObject.SetActive(false);
 
             if (required > 0f)
             {

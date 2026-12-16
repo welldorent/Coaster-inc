@@ -9,7 +9,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.8 - Compétences en points, Atelier sans défilement |
+| **Version** | 1.11 - Systèmes de lancement et glossaire |
 | **Date** | 08/12/2026 |
 | **Plateforme** | PC et Android, en paysage ; iOS envisageable |
 | **Moteur** | Unity (C#) |
@@ -33,6 +33,7 @@
 | 1.8 | 13/12/2026 | § 2.1.5 : compétences en points (100 points sur un axe = charge 1), débutant à environ 100 points ; Atelier : résumé en barre, équipe au-dessus du plan |
 | 1.9 | 13/12/2026 | § 2.1.6 : clientèles cibles des contrats et attentes cachées par clientèle x type, découvertes à 95/100 ; Planification par compétence (décors, automatisation) ; Atelier : Planification puis Conception |
 | 1.10 | 15/12/2026 | § 2.1.7 : dimensions maximales (longueur, hauteur) qui progressent avec les technologies ; réglage de la hauteur ; cinq technologies de structure |
+| 1.11 | 16/12/2026 | § 2.1.8 : la hauteur limite la vitesse, sauf avec un système de lancement ; § 2.1.9 : glossaire illustré des types d'attractions |
 
 ---
 
@@ -253,6 +254,24 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 **Technologies.** Nouvelles : traitement du bois amélioré (1964), calcul au vent et fondations profondes (1989), structures en acier à haute résistance (2000), rails en bois préfabriqués (2001), simulation dynamique du tracé (2010). Contribuent aussi : cintrage de l'acier, structures de grande hauteur, CAO, cantonnement automatique, lift à câble.
 
 **Hauteur.** Réglage de la page Ingénierie pour les montagnes russes. Elle augmente le coût, le plaisir (0,1 point par mètre) et la charge d'ingénierie. L'attente « taille » des clientèles est la moyenne de la longueur et de la hauteur. Les grandes roues et les tours, déjà réglées en hauteur, suivent les mêmes progrès.
+
+### 2.1.8 Hauteur, vitesse et systèmes de lancement (v1.11, 16/12/2026)
+
+**Principe.** Sans propulsion, un train ne va pas plus vite que ce que sa hauteur lui donne : v = racine(2 x g x h), soit 79 km/h à 25 m et 130 km/h à 66 m (pertes non comptées). Dans la page Ingénierie, la partie du réglage de vitesse hors d'atteinte est en orange ; baisser la hauteur fait reculer la vitesse.
+
+**Systèmes de lancement.** Ils lèvent cette limite, dans la limite de leur propre vitesse. Chacun a un prix et demande sa technologie :
+
+| Système | Technologie (année) | Vitesse maximale | Prix (€ de 1950) |
+|---|---|---|---|
+| Catapulte à contrepoids | 1977 (recherche dès 1966) | 95 km/h | 12 000 |
+| Lancement électromagnétique (LIM) | 1996 (recherche dès 1984) | 180 km/h | 25 000 |
+| Lancement hydraulique | 2002 (recherche dès 1990) | 240 km/h | 45 000 |
+
+Les types lancés par nature (navette à looping, lancé, moto, hydraulique, strata) ont leur système d'office, compris dans leur prix.
+
+### 2.1.9 Glossaire (v1.11, 16/12/2026)
+
+Accessible depuis le menu et depuis la fiche d'une attraction (Recherche > Attractions). Une page par type d'attraction (60) : présentation, dates clés, exemplaires célèbres avec parc, ville et pays, photos par époque. Dans la fiche, la photo suit l'année de la partie : elle représente la décennie en cours, ou la précédente si aucune photo ne convient. La légende indique toujours l'attraction réelle et son année.
 
 ### 2.2.1 Création de Parcs
 

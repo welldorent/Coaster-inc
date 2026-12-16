@@ -19,6 +19,9 @@ namespace CoasterInc.UI
         private enum ResearchView { Technologies, Rides, Patents }
         private ResearchView researchView = ResearchView.Technologies;
         private string rideFamily = "coaster";
+        private int treePage;
+        private const float TREE_PAGE_HEIGHT = 46f;
+        private const float SHEET_PHOTO_WIDTH = 480f;    // photo d'époque de la fiche d'une attraction
 
         private const float RIDE_TILE_HEIGHT = 96f;
         private const float PATENT_TILE_HEIGHT = 104f;
@@ -166,16 +169,24 @@ namespace CoasterInc.UI
 
         private void BuildTechnologiesView()
         {
-            RectTransform legend = UIFactory.CreateRow(content, 34f, 8f);
+            RectTransform legend = UIFactory.CreateRow(content, TREE_PAGE_HEIGHT, 8f);
+            for (int i = 0; i < ResearchTree.PageNames.Length; i++)
+            {
+                int page = i;
+                Button b = SubTabButton(legend, ResearchTree.PageNames[i], treePage == i, UIFactory.Research, () => { treePage = page; MarkDirty(); });
+                UIFactory.SetHeight((RectTransform)b.transform, TREE_PAGE_HEIGHT);
+                b.GetComponentInChildren<TextMeshProUGUI>().fontSize = 19f;
+                UIFactory.SetWidth((RectTransform)b.transform, 330f);
+            }
             LegendChip(legend, "Maîtrisée", ResearchTree.StateColor(ResearchTree.NodeState.Mastered));
             LegendChip(legend, "En cours", ResearchTree.StateColor(ResearchTree.NodeState.Researching));
             LegendChip(legend, "Disponible", UIFactory.Primary);
             LegendChip(legend, "Verrouillée", UIFactory.Disabled);
-            LegendChip(legend, "B = brevet", UIFactory.Gold);
-            // L'arbre se resserre pour tenir dans la place restante (PC en paysage, petit écran)
+            LegendChip(legend, "B : exploite un brevet", UIFactory.Gold);
+            // La frise se resserre pour tenir dans la place restante (PC en paysage, petit écran)
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             float room = middle.rect.height - LayoutUtility.GetPreferredHeight(content) - content.GetComponent<VerticalLayoutGroup>().spacing;
-            ResearchTree.Create(content, selectedTechId, ShowTechSheet, Mathf.Max(MIN_TREE_HEIGHT, room));
+            ResearchTree.Create(content, treePage, selectedTechId, ShowTechSheet, Mathf.Max(MIN_TREE_HEIGHT, room));
         }
 
         private static void LegendChip(Transform row, string label, Color color)
@@ -291,10 +302,24 @@ namespace CoasterInc.UI
             PatentManager pm = GameManager.Patents;
             RideState state = GetRideState(c, out string reason);
 
-            UIFactory.CreateText(card, $"{c.coasterName}\n<size=22><color={UIFactory.Hex(UIFactory.TextMuted)}>{CoasterData.FamilyName(c.family)} · " +
+            // Photo de l'époque à gauche, texte à droite (D65)
+            RectTransform top = UIFactory.CreateRect(card, "Top");
+            HorizontalLayoutGroup h = UIFactory.AddHorizontal(top.gameObject, 20f);
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            h.childAlignment = TextAnchor.UpperLeft;
+            GlossaryEntry entry = GlossaryDatabase.Get(c.id);
+            RidePhotoView.Create(top, entry?.PhotoAt(Year), SHEET_PHOTO_WIDTH);
+            RectTransform info = UIFactory.CreateRect(top, "Info");
+            UIFactory.AddVertical(info.gameObject, 8f, new RectOffset(), fitHeight: false);
+            UIFactory.SetWidth(info, 300f, 1f);
+
+            UIFactory.CreateText(info, $"{c.coasterName}\n<size=22><color={UIFactory.Hex(UIFactory.TextMuted)}>{CoasterData.FamilyName(c.family)} · " +
                                        $"apparu en {c.yearInvented}</color></size>", 34f, UIFactory.TextMain, bold: true);
-            UIFactory.CreateText(card, c.description, 23f, UIFactory.TextMuted);
-            UIFactory.CreateText(card,
+            UIFactory.CreateText(info, entry != null ? entry.presentation : c.description, 22f, UIFactory.TextMuted);
+            Button more = UIFactory.CreateButton(info, "Voir la page du glossaire", () => GlossaryPanel.Show(canvas.transform, c.id, Year),
+                                                 UIFactory.Accent, 50f, fontSize: 21f);
+            UIFactory.SetHeight((RectTransform)more.transform, 50f);
+            UIFactory.CreateText(info,
                 $"Conception : <b>{c.designMonthsMin} à {c.designMonthsMax} mois</b> · construction sur site : {c.siteBuildMonths} mois (à venir) · " +
                 $"{c.sizeLabel.ToLowerInvariant()} {c.minTrackLength:F0} à {c.maxTrackLength:F0} {c.SizeUnit}" +
                 (c.limitTrackLength > c.maxTrackLength ? $" ({c.limitTrackLength:F0} avec les progrès techniques)" : "") +

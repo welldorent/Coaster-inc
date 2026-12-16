@@ -10,174 +10,242 @@ using CoasterInc.Systems;
 namespace CoasterInc.UI
 {
     /// <summary>
-    /// Arbre des technologies : une ligne par niveau (profondeur dans les prérequis), du haut vers le bas.
-    /// Cases compactes avec un logo de catégorie ; liens orthogonaux terminés par une flèche
-    /// (verts si le prérequis est acquis). Un badge « B » signale une technologie qui exploite un brevet
-    /// (doré : brevet découvert, gris : pas encore). Le détail s'ouvre au toucher (callback onSelect).
+    /// Frise des technologies (D64) : une bande par domaine, une colonne par décennie historique. L'en-tête de
+    /// chaque bande montre ses logos avec leur nom : c'est la légende. Les liens partent de la droite d'une
+    /// technologie et entrent par la gauche de celles qu'elle permet, en passant entre les cases
+    /// (verts : prérequis acquis ; dorés : liens de la technologie sélectionnée).
+    /// Deux pages pour rester lisible : montagnes russes, puis structures, décors et mécanismes.
     /// </summary>
     public class ResearchTree : MonoBehaviour
     {
-        private const float NODE_HEIGHT = 100f;
-        private const float LINK_SPACE = 52f;           // espace vertical entre deux niveaux (liens)
-        private const float TOP_MARGIN = 6f;
-        private const float MAX_NODE_WIDTH = 0.19f;     // en fraction de la largeur
-        private const float NODE_FILL = 0.88f;          // part de la case occupée par le nœud
-        private const float ICON_SIZE = 38f;
-        // Arbre compact (écran trop bas, PC en paysage) : logo à gauche du nom, niveaux resserrés
-        private const float COMPACT_THRESHOLD = 90f;    // en dessous de cette hauteur de nœud, disposition compacte
-        private const float MIN_NODE_HEIGHT = 52f;
-        private const float MIN_LINK_SPACE = 20f;
-        private const float COMPACT_ICON_SIZE = 32f;
-        private float nodeHeight = NODE_HEIGHT, linkSpace = LINK_SPACE;
-        private const float BADGE_SIZE = 24f;
-        private const float LINE_THICKNESS = 4f;
-        private const float ARROW_SIZE = 9f;
-        private const int SORT_PASSES = 4;
-
         public enum NodeState { Mastered, Researching, Available, Locked }
+
+        public static readonly string[] PageNames = { "Montagnes russes", "Structures, décors et mécanismes" };
+
+        private class Lane
+        {
+            public string name;
+            public TechnologyCategory[] categories;
+            public Lane(string name, params TechnologyCategory[] categories) { this.name = name; this.categories = categories; }
+        }
+
+        private static readonly Lane[][] Pages =
+        {
+            new[]
+            {
+                new Lane("Rails", TechnologyCategory.Track),
+                new Lane("Trains et maintien", TechnologyCategory.Train, TechnologyCategory.Restraint),
+                new Lane("Sécurité et freinage", TechnologyCategory.Safety, TechnologyCategory.Braking),
+                new Lane("Lancement", TechnologyCategory.Launch),
+                new Lane("Éléments", TechnologyCategory.Element)
+            },
+            new[]
+            {
+                new Lane("Structures", TechnologyCategory.Structure),
+                new Lane("Décors et spectacle", TechnologyCategory.Marketing, TechnologyCategory.Show),
+                new Lane("Mécanismes et eau", TechnologyCategory.Control, TechnologyCategory.Water)
+            }
+        };
+
+        // Colonnes : première année de chaque période
+        private static readonly int[] EraStart = { 0, 1951, 1960, 1970, 1980, 1990, 2000, 2010 };
+        private static readonly string[] EraNames = { "1950", "Années 50", "Années 60", "Années 70", "Années 80", "Années 90", "Années 2000", "Après 2010" };
+
+        private const float LANE_HEADER_WIDTH = 190f;
+        private const float ERA_HEADER_HEIGHT = 32f;
+        private const float GUTTER = 38f;               // couloir vertical entre deux colonnes (liens)
+        private const float ROW_GAP = 18f;              // couloir horizontal entre deux lignes (liens)
+        private const float LANE_GAP = 6f;
+        private const float MAX_NODE_HEIGHT = 84f;
+        private const float MIN_NODE_HEIGHT = 46f;
+        private const float ICON_SIZE = 34f;
+        private const float BADGE_SIZE = 22f;
+        private const float LINE_THICKNESS = 4f;        // acquis ou sélection
+        private const float PENDING_THICKNESS = 2.5f;
+        private const float ARROW_SIZE = 8f;
+        private const float LINK_OFFSET = 6f;           // écart entre les liens de parents différents dans un couloir
 
         private class Node
         {
             public TechnologyData tech;
-            public float x;                 // position horizontale (0..1, centre)
+            public int column, row;         // row : numéro de ligne sur toute la page
+            public float top;               // distance au haut de la frise
+            public float linkShift;
             public RectTransform rect;
         }
 
         private readonly Dictionary<string, Node> nodes = new Dictionary<string, Node>();
         private RectTransform lines;
         private Vector2 builtSize;
+        private string selectedId;
+        private float nodeHeight;
+        private float thickness = LINE_THICKNESS;
 
-        private static readonly Color PendingLink = new Color32(0xC9, 0xBF, 0xB0, 0xFF);
+        private static readonly Color PendingLink = new Color32(0xDD, 0xD3, 0xC3, 0xFF);
+        private static readonly Color LaneTint = new Color32(0xFF, 0xFB, 0xF3, 0xFF);
 
         // ===================================================================
         // CONSTRUCTION
         // ===================================================================
 
-        /// <summary>Construit l'arbre dans parent (élément d'une disposition verticale)</summary>
-        /// <param name="maxHeight">hauteur disponible (0 = libre) : au-delà, l'arbre se resserre pour tenir sans défilement</param>
-        public static ResearchTree Create(Transform parent, string selectedId, Action<TechnologyData> onSelect, float maxHeight = 0f)
+        /// <summary>Construit une page de la frise dans parent (élément d'une disposition verticale), sur la hauteur donnée</summary>
+        public static ResearchTree Create(Transform parent, int page, string selectedId, Action<TechnologyData> onSelect, float height)
         {
             RectTransform root = UIFactory.CreateRect(parent, "ResearchTree");
             var tree = root.gameObject.AddComponent<ResearchTree>();
-            tree.maxHeight = maxHeight;
-            tree.Build(root, selectedId, onSelect);
+            tree.selectedId = selectedId;
+            tree.Build(root, Pages[Mathf.Clamp(page, 0, Pages.Length - 1)], onSelect, height);
             return tree;
         }
 
-        private void Build(RectTransform root, string selectedId, Action<TechnologyData> onSelect)
+        /// <summary>Page où se trouve une technologie</summary>
+        public static int PageOf(TechnologyData t)
         {
-            List<List<Node>> tiers = ComputeTiers();
-            FitToHeight(tiers.Count);
-            bool compact = nodeHeight < COMPACT_THRESHOLD;
+            for (int p = 0; p < Pages.Length; p++)
+                foreach (Lane lane in Pages[p])
+                    if (Array.IndexOf(lane.categories, t.category) >= 0) return p;
+            return 0;
+        }
+
+        private static int EraOf(int year)
+        {
+            int e = 0;
+            for (int i = 0; i < EraStart.Length; i++) if (year >= EraStart[i]) e = i;
+            return e;
+        }
+
+        private void Build(RectTransform root, Lane[] lanes, Action<TechnologyData> onSelect, float height)
+        {
+            // 1. Place de chaque technologie : colonne = décennie, ligne = première libre de la bande
+            var laneRows = new int[lanes.Length];
+            int totalRows = 0;
+            for (int l = 0; l < lanes.Length; l++)
+            {
+                laneRows[l] = PlaceLane(lanes[l], totalRows);
+                totalRows += laneRows[l];
+            }
+
+            float usable = height - ERA_HEADER_HEIGHT - lanes.Length * LANE_GAP;
+            nodeHeight = Mathf.Clamp(usable / Mathf.Max(1, totalRows) - ROW_GAP, MIN_NODE_HEIGHT, MAX_NODE_HEIGHT);
+            float rowHeight = nodeHeight + ROW_GAP;
+
+            // 2. Fonds : décennie en cours, bandes, en-têtes
+            int currentEra = EraOf(GameManager.Time.CurrentYear);
+            float y = ERA_HEADER_HEIGHT;
+            int firstRow = 0;
+            for (int l = 0; l < lanes.Length; l++)
+            {
+                y += LANE_GAP;
+                float laneHeight = laneRows[l] * rowHeight;
+                BuildLane(root, lanes[l], y, laneHeight);
+                foreach (Node n in nodes.Values)
+                    if (n.row >= firstRow && n.row < firstRow + laneRows[l]) n.top = y + (n.row - firstRow) * rowHeight + ROW_GAP / 2f;
+                firstRow += laneRows[l];
+                y += laneHeight;
+            }
+            BuildEras(root, currentEra);
 
             lines = UIFactory.CreateRect(root, "Lines");
             UIFactory.Stretch(lines);
 
-            float y = TOP_MARGIN;
-            foreach (List<Node> row in tiers)
+            foreach (Node n in nodes.Values)
             {
-                float slot = 1f / row.Count;
-                float width = Mathf.Min(slot * NODE_FILL, MAX_NODE_WIDTH);
-                for (int i = 0; i < row.Count; i++)
-                {
-                    Node n = row[i];
-                    n.x = (i + 0.5f) * slot;
-                    n.rect = BuildNode(root, n.tech, n.tech.id == selectedId, onSelect, compact);
-                    n.rect.anchorMin = new Vector2(n.x - width / 2f, 1f);
-                    n.rect.anchorMax = new Vector2(n.x + width / 2f, 1f);
-                    n.rect.pivot = new Vector2(0.5f, 1f);
-                    n.rect.sizeDelta = new Vector2(0f, nodeHeight);
-                    n.rect.anchoredPosition = new Vector2(0f, -y);
-                }
-                y += nodeHeight + linkSpace;
+                n.rect = BuildNode(root, n.tech, n.tech.id == selectedId, onSelect);
+                InColumn(n.rect, n.column, GUTTER / 2f);
+                n.rect.offsetMax = new Vector2(n.rect.offsetMax.x, -n.top);
+                n.rect.offsetMin = new Vector2(n.rect.offsetMin.x, -n.top - nodeHeight);
             }
 
             var le = root.gameObject.AddComponent<LayoutElement>();
-            le.preferredHeight = le.minHeight = y - linkSpace + TOP_MARGIN;
+            le.preferredHeight = le.minHeight = y;
         }
 
-        private float maxHeight;
-
-        /// <summary>Réduit d'abord l'espace des liens, puis la hauteur des nœuds, pour que l'arbre tienne dans maxHeight</summary>
-        private void FitToHeight(int tierCount)
+        /// <summary>Range les technologies d'une bande ; retourne son nombre de lignes</summary>
+        private int PlaceLane(Lane lane, int firstRow)
         {
-            if (maxHeight <= 0f || tierCount == 0) return;
-            float natural = tierCount * (NODE_HEIGHT + LINK_SPACE) - LINK_SPACE + 2f * TOP_MARGIN;
-            if (natural <= maxHeight) return;
-            float usable = maxHeight - 2f * TOP_MARGIN;
-            float ratio = usable / (natural - 2f * TOP_MARGIN);
-            linkSpace = Mathf.Max(MIN_LINK_SPACE, LINK_SPACE * ratio);
-            nodeHeight = Mathf.Clamp((usable + linkSpace) / tierCount - linkSpace, MIN_NODE_HEIGHT, NODE_HEIGHT);
-        }
-
-        /// <summary>
-        /// Niveaux : les bases acquises au départ (sans descendance) forment la première ligne,
-        /// puis chaque technologie est placée un niveau sous son prérequis le plus profond.
-        /// L'ordre dans chaque ligne limite les croisements (méthode du barycentre).
-        /// </summary>
-        private List<List<Node>> ComputeTiers()
-        {
-            var used = new HashSet<string>();
+            var techs = new List<TechnologyData>();
             foreach (TechnologyData t in GameDatabase.Technologies)
-                foreach (TechnologyData p in t.prerequisites) used.Add(p.id);
+                if (Array.IndexOf(lane.categories, t.category) >= 0) techs.Add(t);
+            techs.Sort((a, b) => a.historicalFirstYear.CompareTo(b.historicalFirstYear));
 
-            var depth = new Dictionary<string, int>();
-            int Depth(TechnologyData t, int guard)
+            var taken = new HashSet<int>();     // ligne x 100 + colonne
+            int rows = 1;
+            foreach (TechnologyData t in techs)
             {
-                if (depth.TryGetValue(t.id, out int d)) return d;
-                if (guard > 50) return 0;
-                bool isBase = t.unlockedAtStart && t.prerequisites.Count == 0 && !used.Contains(t.id);
-                d = isBase ? 0 : 1;
-                foreach (TechnologyData p in t.prerequisites) d = Mathf.Max(d, Depth(p, guard + 1) + 1);
-                depth[t.id] = d;
-                return d;
+                int column = EraOf(t.historicalFirstYear);
+                // De préférence sur la ligne d'un prérequis de la bande : lien droit
+                int row = -1;
+                foreach (TechnologyData p in t.prerequisites)
+                    if (nodes.TryGetValue(p.id, out Node pn) && pn.row >= firstRow && !taken.Contains((pn.row - firstRow) * 100 + column)) { row = pn.row - firstRow; break; }
+                if (row < 0) { row = 0; while (taken.Contains(row * 100 + column)) row++; }
+                taken.Add(row * 100 + column);
+                rows = Mathf.Max(rows, row + 1);
+                nodes[t.id] = new Node { tech = t, column = column, row = firstRow + row };
             }
-
-            var tiers = new List<List<Node>>();
-            foreach (TechnologyData t in GameDatabase.Technologies)
-            {
-                int d = Depth(t, 0);
-                while (tiers.Count <= d) tiers.Add(new List<Node>());
-                var n = new Node { tech = t };
-                tiers[d].Add(n);
-                nodes[t.id] = n;
-            }
-            tiers.RemoveAll(r => r.Count == 0);
-
-            foreach (List<Node> r in tiers)
-                for (int i = 0; i < r.Count; i++) r[i].x = (i + 0.5f) / r.Count;
-
-            // Passes descendantes et montantes du barycentre
-            for (int pass = 0; pass < SORT_PASSES; pass++)
-            {
-                bool down = pass % 2 == 0;
-                for (int k = 0; k < tiers.Count; k++)
-                {
-                    List<Node> r = tiers[down ? k : tiers.Count - 1 - k];
-                    var keys = new Dictionary<Node, float>();
-                    foreach (Node n in r) keys[n] = Barycenter(n, down);
-                    r.Sort((a, b) => keys[a].CompareTo(keys[b]));
-                    for (int i = 0; i < r.Count; i++) r[i].x = (i + 0.5f) / r.Count;
-                }
-            }
-            return tiers;
+            return rows;
         }
 
-        /// <summary>Position moyenne des voisins (parents en descendant, enfants en remontant)</summary>
-        private float Barycenter(Node n, bool fromParents)
+        /// <summary>Ancre un rectangle sur une colonne de la frise (à droite des en-têtes de bande)</summary>
+        private static void InColumn(RectTransform rt, int column, float margin)
         {
-            float sum = 0f; int count = 0;
-            if (fromParents)
+            float a = column / (float)EraStart.Length, b = (column + 1) / (float)EraStart.Length;
+            rt.anchorMin = new Vector2(a, 1f);
+            rt.anchorMax = new Vector2(b, 1f);
+            rt.offsetMin = new Vector2(LANE_HEADER_WIDTH * (1f - a) + margin, rt.offsetMin.y);
+            rt.offsetMax = new Vector2(LANE_HEADER_WIDTH * (1f - b) - margin, rt.offsetMax.y);
+        }
+
+        private static void BuildEras(RectTransform root, int currentEra)
+        {
+            for (int i = 0; i < EraStart.Length; i++)
             {
-                foreach (TechnologyData p in n.tech.prerequisites)
-                    if (nodes.TryGetValue(p.id, out Node pn)) { sum += pn.x; count++; }
+                bool now = i == currentEra;
+                RectTransform head = UIFactory.CreatePanel(root, "Era", now ? UIFactory.Gold : UIFactory.SurfaceAlt);
+                UISprites.MakeRounded(head.GetComponent<Image>(), 10f);
+                InColumn(head, i, 3f);
+                head.offsetMax = new Vector2(head.offsetMax.x, 0f);
+                head.offsetMin = new Vector2(head.offsetMin.x, -ERA_HEADER_HEIGHT);
+                TextMeshProUGUI t = UIFactory.CreateText(head, EraNames[i], 18f, now ? UIFactory.TextMain : UIFactory.TextMuted, TextAlignmentOptions.Center, true);
+                UIFactory.Stretch(t.rectTransform);
+                t.textWrappingMode = TextWrappingModes.NoWrap;
             }
-            else
+        }
+
+        /// <summary>Fond d'une bande et son en-tête : chaque logo avec le nom de sa catégorie (légende)</summary>
+        private static void BuildLane(RectTransform root, Lane lane, float top, float height)
+        {
+            RectTransform band = UIFactory.CreatePanel(root, "Lane_" + lane.name, LaneTint);
+            UISprites.MakeRounded(band.GetComponent<Image>(), 14f);
+            band.anchorMin = new Vector2(0f, 1f);
+            band.anchorMax = Vector2.one;
+            band.offsetMin = new Vector2(0f, -top - height);
+            band.offsetMax = new Vector2(0f, -top);
+
+            RectTransform head = UIFactory.CreatePanel(band, "Head", UIFactory.Surface);
+            UISprites.MakeRounded(head.GetComponent<Image>(), 14f);
+            head.anchorMin = Vector2.zero;
+            head.anchorMax = new Vector2(0f, 1f);
+            head.offsetMin = Vector2.zero;
+            head.offsetMax = new Vector2(LANE_HEADER_WIDTH - 8f, 0f);
+
+            int count = lane.categories.Length;
+            float line = Mathf.Min(44f, height / count);
+            float size = Mathf.Min(ICON_SIZE, line - 4f);
+            for (int i = 0; i < count; i++)
             {
-                foreach (Node other in nodes.Values)
-                    if (other.tech.prerequisites.Contains(n.tech)) { sum += other.x; count++; }
+                TechnologyCategory c = lane.categories[i];
+                float y = ((count - 1) / 2f - i) * line;
+                RectTransform icon = UIIcons.Create(head, UIIcons.ForCategory(c), size, CategoryColor(c), Color.white);
+                icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
+                icon.anchoredPosition = new Vector2(10f + size / 2f, y);
+                TextMeshProUGUI label = UIFactory.CreateText(head, TestGameplayUI.CategoryName(c), 20f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft, true);
+                label.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+                label.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+                label.rectTransform.offsetMin = new Vector2(size + 20f, y - line / 2f);
+                label.rectTransform.offsetMax = new Vector2(-4f, y + line / 2f);
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                label.overflowMode = TextOverflowModes.Ellipsis;
             }
-            return count > 0 ? sum / count : n.x;
         }
 
         // ===================================================================
@@ -227,21 +295,22 @@ namespace CoasterInc.UI
                 case NodeState.Available:   return $"{tm.GetResearchMonths(t)} mois réf.";
             }
             if (GameManager.Time.CurrentYear < t.availableFromYear) return $"Dès {t.availableFromYear}";
-            foreach (TechnologyData p in t.prerequisites) if (!tm.IsUnlocked(p.id)) return "Prérequis";
+            foreach (TechnologyData p in t.prerequisites) if (!tm.IsUnlocked(p.id)) return $"Après : {p.technologyName}";
             if (!PatentsDiscovered(t)) return "Brevet manquant";
             return $"Réputation {t.minimumReputation:F0}";
         }
 
         // ===================================================================
-        // NŒUDS
+        // CASES
         // ===================================================================
 
-        private static RectTransform BuildNode(Transform parent, TechnologyData t, bool selected, Action<TechnologyData> onSelect, bool compact)
+        private static RectTransform BuildNode(Transform parent, TechnologyData t, bool selected, Action<TechnologyData> onSelect)
         {
             NodeState s = GetState(t);
+            bool locked = s == NodeState.Locked;
             Color bg = StateColor(s);
             RectTransform rt = UIFactory.CreatePanel(parent, "Node_" + t.id, bg, raycast: true);
-            UISprites.MakeRounded(rt.GetComponent<Image>(), 16f);
+            UISprites.MakeRounded(rt.GetComponent<Image>(), 14f);
 
             // Contour : doré si sélectionné, bleu si disponible
             if (selected || s == NodeState.Available)
@@ -250,9 +319,6 @@ namespace CoasterInc.UI
                 outline.effectColor = selected ? UIFactory.Gold : UIFactory.Primary;
                 outline.effectDistance = selected ? new Vector2(4f, -4f) : new Vector2(3f, -3f);
             }
-            var shadow = rt.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0.35f, 0.25f, 0.1f, 0.18f);
-            shadow.effectDistance = new Vector2(0f, -3f);
 
             var button = rt.gameObject.AddComponent<Button>();
             var colors = button.colors;
@@ -260,21 +326,12 @@ namespace CoasterInc.UI
             button.colors = colors;
             button.onClick.AddListener(() => { AudioManager.Play(Sfx.Click); onSelect?.Invoke(t); });
 
-            // Logo de catégorie (grisé si verrouillée)
-            bool locked = s == NodeState.Locked;
-            Color iconBg = locked ? UIFactory.TextMuted : CategoryColor(t.category);
-            float iconSize = compact ? COMPACT_ICON_SIZE : ICON_SIZE;
-            RectTransform icon = UIIcons.Create(rt, UIIcons.ForCategory(t.category), iconSize, iconBg, Color.white);
-            if (compact)
-            {
-                icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
-                icon.anchoredPosition = new Vector2(8f + iconSize / 2f, 0f);
-            }
-            else
-            {
-                icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 1f);
-                icon.anchoredPosition = new Vector2(0f, -6f - iconSize / 2f);
-            }
+            // Logo de catégorie : garde sa couleur (pâlie) quand la technologie est verrouillée
+            Color iconBg = CategoryColor(t.category);
+            if (locked) iconBg = Color.Lerp(iconBg, UIFactory.Disabled, 0.45f);
+            RectTransform icon = UIIcons.Create(rt, UIIcons.ForCategory(t.category), ICON_SIZE, iconBg, Color.white);
+            icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
+            icon.anchoredPosition = new Vector2(7f + ICON_SIZE / 2f, 0f);
             if (s == NodeState.Mastered || s == NodeState.Researching)
             {
                 var ring = icon.gameObject.AddComponent<Outline>();
@@ -289,42 +346,33 @@ namespace CoasterInc.UI
                 Image badge = UIFactory.CreateCircle(rt, discovered ? UIFactory.Gold : UIFactory.TextMuted, BADGE_SIZE);
                 RectTransform br = badge.rectTransform;
                 br.anchorMin = br.anchorMax = new Vector2(1f, 1f);
-                br.anchoredPosition = new Vector2(-BADGE_SIZE / 2f - 3f, -BADGE_SIZE / 2f - 3f);
-                TextMeshProUGUI b = UIFactory.CreateText(br, "B", 15f, discovered ? UIFactory.TextMain : Color.white, TextAlignmentOptions.Center, true);
+                br.anchoredPosition = new Vector2(-4f, -4f);
+                TextMeshProUGUI b = UIFactory.CreateText(br, "B", 14f, discovered ? UIFactory.TextMain : Color.white, TextAlignmentOptions.Center, true);
                 UIFactory.Stretch(b.rectTransform);
                 b.raycastTarget = false;
             }
 
-            Color text = locked ? UIFactory.TextMuted : UIFactory.ContrastText(bg);
-            TextMeshProUGUI name = UIFactory.CreateText(rt, t.technologyName, 17f, text, TextAlignmentOptions.Center, true);
-            name.rectTransform.anchorMin = new Vector2(0f, 0f);
-            name.rectTransform.anchorMax = new Vector2(1f, 1f);
-            name.rectTransform.offsetMin = compact ? new Vector2(iconSize + 14f, 17f) : new Vector2(4f, 20f);
-            name.rectTransform.offsetMax = compact ? new Vector2(-(BADGE_SIZE + 4f), -2f) : new Vector2(-4f, -(ICON_SIZE + 8f));
-            if (compact) name.alignment = TextAlignmentOptions.MidlineLeft;
+            Color text = locked ? UIFactory.TextMain : UIFactory.ContrastText(bg);
+            const float left = ICON_SIZE + 13f;
+            TextMeshProUGUI name = UIFactory.CreateText(rt, t.technologyName, 17f, text, TextAlignmentOptions.MidlineLeft, true);
+            name.rectTransform.anchorMin = Vector2.zero;
+            name.rectTransform.anchorMax = Vector2.one;
+            name.rectTransform.offsetMin = new Vector2(left, 18f);
+            name.rectTransform.offsetMax = new Vector2(-6f, -2f);
             name.enableAutoSizing = true;
             name.fontSizeMin = 12f;
             name.fontSizeMax = 17f;
             name.textWrappingMode = TextWrappingModes.Normal;
             name.raycastTarget = false;
 
-            TextMeshProUGUI status = UIFactory.CreateText(rt, ShortStatus(t, s), 14f, text, TextAlignmentOptions.Center);
+            TextMeshProUGUI status = UIFactory.CreateText(rt, ShortStatus(t, s), 14f, locked ? UIFactory.TextMuted : text, TextAlignmentOptions.MidlineLeft);
             status.rectTransform.anchorMin = Vector2.zero;
             status.rectTransform.anchorMax = new Vector2(1f, 0f);
-            status.rectTransform.pivot = new Vector2(0.5f, 0f);
-            status.rectTransform.sizeDelta = new Vector2(-8f, 18f);
-            status.rectTransform.anchoredPosition = new Vector2(0f, 3f);
-            if (compact)
-            {
-                status.alignment = TextAlignmentOptions.Left;
-                status.rectTransform.offsetMin = new Vector2(iconSize + 14f, status.rectTransform.offsetMin.y);
-            }
-            status.enableAutoSizing = true;
-            status.fontSizeMin = 11f;
-            status.fontSizeMax = 14f;
+            status.rectTransform.offsetMin = new Vector2(left, 2f);
+            status.rectTransform.offsetMax = new Vector2(-4f, 19f);
             status.textWrappingMode = TextWrappingModes.NoWrap;
+            status.overflowMode = TextOverflowModes.Ellipsis;
             status.raycastTarget = false;
-
             return rt;
         }
 
@@ -346,7 +394,7 @@ namespace CoasterInc.UI
         };
 
         // ===================================================================
-        // LIENS ORTHOGONAUX (tracés quand la taille est connue)
+        // LIENS (tracés quand la taille est connue)
         // ===================================================================
 
         private void LateUpdate()
@@ -358,56 +406,94 @@ namespace CoasterInc.UI
             DrawLinks();
         }
 
-        /// <summary>
-        /// Chaque lien descend du bas du parent jusqu'au « couloir » situé au-dessus de l'enfant,
-        /// le suit horizontalement, puis descend dans l'enfant (flèche). Les liens en attente
-        /// sont tracés d'abord, les liens acquis (verts) par-dessus.
-        /// </summary>
         private void DrawLinks()
         {
             for (int i = lines.childCount - 1; i >= 0; i--) Destroy(lines.GetChild(i).gameObject);
+            SpreadLinks();
 
+            // Du moins important au plus important : en attente, acquis, sélection
             TechnologyManager tm = GameManager.Technologies;
-            for (int pass = 0; pass < 2; pass++)
-            {
-                bool drawDone = pass == 1;
+            for (int pass = 0; pass < 3; pass++)
                 foreach (Node child in nodes.Values)
-                {
-                    Vector2 top = Top(child.rect);
-                    float corridor = top.y + linkSpace / 2f;
                     foreach (TechnologyData p in child.tech.prerequisites)
                     {
                         if (!nodes.TryGetValue(p.id, out Node parent)) continue;
-                        bool done = tm.IsUnlocked(p.id);
-                        if (done != drawDone) continue;
-                        Color c = done ? UIFactory.Success : PendingLink;
-
-                        Vector2 bottom = Bottom(parent.rect);
-                        Segment(bottom, new Vector2(bottom.x, corridor), c);
-                        Segment(new Vector2(bottom.x, corridor), new Vector2(top.x, corridor), c);
-                        Segment(new Vector2(top.x, corridor), top + new Vector2(0f, 2f), c);
-                        Arrow(top, c);
+                        bool chosen = child.tech.id == selectedId || p.id == selectedId;
+                        int rank = chosen ? 2 : tm.IsUnlocked(p.id) ? 1 : 0;
+                        if (rank == pass) DrawLink(parent, child, rank == 2 ? UIFactory.Gold : rank == 1 ? UIFactory.Success : PendingLink);
                     }
+        }
+
+        /// <summary>Décale les liens des technologies d'une même colonne pour qu'ils ne se confondent pas dans le couloir</summary>
+        private void SpreadLinks()
+        {
+            for (int c = 0; c < EraStart.Length; c++)
+            {
+                var parents = new List<Node>();
+                foreach (Node n in nodes.Values)
+                {
+                    if (n.column != c) continue;
+                    foreach (Node other in nodes.Values) if (other.tech.prerequisites.Contains(n.tech)) { parents.Add(n); break; }
                 }
+                parents.Sort((a, b) => a.row.CompareTo(b.row));
+                float step = Mathf.Min(LINK_OFFSET, (GUTTER - 14f) / Mathf.Max(1, parents.Count));
+                for (int i = 0; i < parents.Count; i++) parents[i].linkShift = (i - (parents.Count - 1) / 2f) * step;
             }
         }
 
-        private void Segment(Vector2 a, Vector2 b, Color c)
+        private void DrawLink(Node parent, Node child, Color c)
         {
-            if ((b - a).sqrMagnitude < 0.5f) return;
-            // Prolongé d'une demi-épaisseur aux deux bouts : angles bien fermés
-            Vector2 dir = (b - a).normalized * (LINE_THICKNESS / 2f);
-            OfficeScene.Line(lines, a - dir, b, LINE_THICKNESS, c).raycastTarget = false;
+            thickness = c == PendingLink ? PENDING_THICKNESS : LINE_THICKNESS;
+            Vector2 from = Edge(parent.rect, right: true);
+            Vector2 to = Edge(child.rect, right: false);
+            float exit = from.x + GUTTER / 2f + parent.linkShift;
+
+            if (child.column == parent.column)
+            {
+                // Même décennie : contour par la droite
+                Vector2 side = Edge(child.rect, right: true);
+                Path(c, from, new Vector2(exit, from.y), new Vector2(exit, side.y), side);
+                Arrow(side, 1f, c);
+                return;
+            }
+            if (child.row == parent.row && !Blocked(parent, child)) Path(c, from, to);
+            else if (child.column == parent.column + 1) Path(c, from, new Vector2(exit, from.y), new Vector2(exit, to.y), to);
+            else
+            {
+                // Plusieurs colonnes à franchir : passage entre deux lignes, du côté du parent
+                float corridor = to.y + (child.row > parent.row ? 1f : -1f) * (nodeHeight + ROW_GAP) / 2f + parent.linkShift * 0.4f;
+                float entry = to.x - GUTTER / 2f + parent.linkShift;
+                Path(c, from, new Vector2(exit, from.y), new Vector2(exit, corridor), new Vector2(entry, corridor), new Vector2(entry, to.y), to);
+            }
+            Arrow(to, -1f, c);
         }
 
-        private void Arrow(Vector2 tip, Color c)
+        private bool Blocked(Node parent, Node child)
         {
-            OfficeScene.Line(lines, tip + new Vector2(-ARROW_SIZE, ARROW_SIZE), tip, LINE_THICKNESS, c).raycastTarget = false;
-            OfficeScene.Line(lines, tip + new Vector2(ARROW_SIZE, ARROW_SIZE), tip, LINE_THICKNESS, c).raycastTarget = false;
+            foreach (Node n in nodes.Values)
+                if (n.row == parent.row && n.column > parent.column && n.column < child.column) return true;
+            return false;
         }
 
-        // Coordonnées par rapport au centre de l'arbre (pivot 0,5 ; mêmes coordonnées que « lines »)
-        private static Vector2 Top(RectTransform r) => (Vector2)r.localPosition + new Vector2(0f, r.rect.height * (1f - r.pivot.y));
-        private static Vector2 Bottom(RectTransform r) => (Vector2)r.localPosition - new Vector2(0f, r.rect.height * r.pivot.y);
+        private void Path(Color c, params Vector2[] points)
+        {
+            for (int i = 1; i < points.Length; i++)
+            {
+                Vector2 a = points[i - 1], b = points[i];
+                if ((b - a).sqrMagnitude < 0.5f) continue;
+                Vector2 half = (b - a).normalized * (thickness / 2f);      // angles bien fermés
+                OfficeScene.Line(lines, a - half, i < points.Length - 1 ? b + half : b, thickness, c).raycastTarget = false;
+            }
+        }
+
+        private void Arrow(Vector2 tip, float side, Color c)
+        {
+            OfficeScene.Line(lines, tip + new Vector2(side * ARROW_SIZE, ARROW_SIZE), tip, thickness, c).raycastTarget = false;
+            OfficeScene.Line(lines, tip + new Vector2(side * ARROW_SIZE, -ARROW_SIZE), tip, thickness, c).raycastTarget = false;
+        }
+
+        /// <summary>Milieu du bord gauche ou droit, par rapport au centre de la frise (comme « lines »)</summary>
+        private static Vector2 Edge(RectTransform r, bool right) =>
+            (Vector2)r.localPosition + new Vector2(r.rect.width * ((right ? 1f : 0f) - r.pivot.x), r.rect.height * (0.5f - r.pivot.y));
     }
 }
