@@ -13,7 +13,8 @@ Principe du cahier des charges : « une base de données avec une belle interfac
 - `Pour unity\` : notes d'architecture cible de février 2026 (structure de dossiers prévue), non à jour.
 - **À la fin de chaque session**, mettre à jour ce fichier (état actuel) et `docs/HANDOFF.md` (§ 12 journal des sessions, décisions, dette).
 
-## Point de reprise (dernière session : 16 décembre 2026)
+## Point de reprise (dernière session : 17 décembre 2026)
+- **Validé par Arnaud le 17/12** : toute la branche `dev/atelier-points` (D58 à D67), fusionnée dans `main`. Les mentions « à valider » ci-dessous pour D58 à D67 sont donc levées. **Prochaine étape** : rendre la Thématisation ludique (nouvelle branche `dev/<sujet>` depuis `main`), puis l'Automatisation. Restent à essayer : une partie jusqu'à l'inauguration, un vrai téléphone.
 - **Session du 16/12**, même branche `dev/atelier-points`, **à valider par Arnaud** : vitesse limitée par la hauteur sauf **système de lancement** payant (D64, GDD § 2.1.8) ; **arbre de recherche** en frise (décennies x domaines, légende des logos, deux pages) ; **glossaire** illustré des 60 types (D65, menu et fiche d'une attraction), photos par décennie.
 - **17/12** : huit **clientèles** qui arrivent avec les époques (D66), légende et badge B de l'arbre de recherche retouchés, testé dans Unity. **À valider par Arnaud.** Toutes les attentes cachées sont listées dans `docs/CLIENTELES.md` (à régénérer si les profils changent).
 - **17/12 (suite)** : exigences du client au hasard, de « carte blanche » à tout imposé, décors et automatisation compris, pouvant contredire le public ; doubles clientèles cohérentes (D67). Testé dans Unity. **À valider par Arnaud.**

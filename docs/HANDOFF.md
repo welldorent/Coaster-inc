@@ -1371,3 +1371,5 @@ Branche `dev/atelier-points`. Fait : vitesse limitée par la hauteur et système
 - Constat : une réputation faible ne donne jamais de contrat difficile, et les types non brevetés sont exclus ; les Chasseurs de records sont donc très rares (équilibrage à voir en jouant).
 
 **Suite (17 décembre 2026) : exigences au hasard (D67).** Testé dans Unity sur 5 formats paysage : 24 % des tirages sans exigence, paires de publics toujours cohérentes, 93 % des contrats acceptables en début de partie, aucun plan de départ refusé, livraison refusée si les décors exigés manquent. Au-delà de 3 offres, un second sous-onglet (« Offres 4 à 5 ») évite le défilement. Non testé : une partie complète jusqu'à la livraison, téléphone réel, portrait. À équilibrer en jouant : environ 45 % des tirages contredisent le public sur la vitesse ou les décors.
+
+**Validation (17 décembre 2026).** Arnaud valide `dev/atelier-points` (D58 à D67) : branche fusionnée dans `main`.
