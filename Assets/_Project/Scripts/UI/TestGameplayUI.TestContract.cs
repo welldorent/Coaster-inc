@@ -42,7 +42,9 @@ namespace CoasterInc.UI
                 minSpeed = Mathf.Round(Mathf.Lerp(minSpeed, Mathf.Max(minSpeed, limits.speedCap), TEST_REQUIREMENT_SHARE)),
                 minTrackLength = Mathf.Round(Mathf.Lerp(limits.minLength, limits.maxLength, TEST_REQUIREMENT_SHARE)),
                 minHeight = Mathf.Round(Mathf.Lerp(limits.minHeight, limits.maxHeight, TEST_REQUIREMENT_SHARE)),
-                minInversions = type.maxInversions > 0 ? 1 : 0
+                minInversions = type.maxInversions > 0 ? 1 : 0,
+                minDecorLevel = 2,
+                minAutomationLevel = 0      // laissé libre, pour voir les deux cas
             };
             return c;
         }

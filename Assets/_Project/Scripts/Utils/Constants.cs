@@ -359,11 +359,20 @@ namespace CoasterInc
         /// <summary>Qualité à partir de laquelle une livraison est « exceptionnelle »</summary>
         public const float QUALITY_EXCEPTIONAL_THRESHOLD = 0.9f;
 
+        // --- Exigences du client (D67) ---
+        /// <summary>Probabilité qu'un client laisse totalement libre, et probabilité égale qu'il impose tout ; sinon, part au hasard</summary>
+        public const float REQUIREMENTS_EXTREME_CHANCE = 0.1f;
+        /// <summary>Honoraires d'un contrat sans aucune exigence, et d'un contrat où tout est imposé (multiplicateurs)</summary>
+        public const float FEE_FACTOR_FREE = 0.9f;
+        public const float FEE_FACTOR_ALL = 1.15f;
+        /// <summary>Le budget du client permet toujours un plan idéal pour son public, avec cette marge</summary>
+        public const float COST_CAP_IDEAL_MARGIN = 1.15f;
+
         // --- Clientèles et attentes cachées (D61) ---
         /// <summary>Part de la clientèle principale quand le contrat en a deux</summary>
         public const float AUDIENCE_PRIMARY_SHARE = 0.8f;
         /// <summary>Probabilité qu'un contrat ait une clientèle secondaire</summary>
-        public const float AUDIENCE_SECONDARY_CHANCE = 0.5f;
+        public const float AUDIENCE_SECONDARY_CHANCE = 0.33f;
         /// <summary>Qualité finale qui dévoile les attentes d'une clientèle pour ce type d'attraction</summary>
         public const float AUDIENCE_DISCOVERY_QUALITY = 0.95f;
         /// <summary>Honoraires multipliés quand le contrat vise les chasseurs de records (rares et difficiles, D66)</summary>

@@ -11,7 +11,21 @@ Chaque attente va de 0 à 100.
 - **En mots dans le jeu** : moins de 15 très faible, moins de 35 faible, moins de 60 moyen, moins de 80 élevé, au-delà très élevé.
 - Un écart de 10 points au plus ne coûte rien.
 - `-` : critère sans effet (pas d'inversion possible, ou clientèle indifférente).
-- Contrat à deux clientèles : attentes mélangées à 80 % et 20 %.
+- Contrat à deux clientèles (un sur trois environ) : attentes mélangées à 80 % et 20 %.
+- Les exigences du client sont tirées sans regarder ces attentes : elles peuvent les contredire (D67).
+
+## Publics qui peuvent aller ensemble
+
+| Clientèle | Associations possibles |
+|---|---|
+| Familles | Tout-petits, Jeunes, Novices, Seniors, Touristes |
+| Jeunes | Familles, Passionnés, Touristes |
+| Passionnés | Jeunes, Chasseurs de records |
+| Novices | Familles, Seniors, Touristes |
+| Tout-petits | Familles, Seniors |
+| Seniors | Familles, Novices, Tout-petits, Touristes |
+| Touristes | Familles, Jeunes, Novices, Seniors |
+| Chasseurs de records | Passionnés |
 
 ## Profils de base
 

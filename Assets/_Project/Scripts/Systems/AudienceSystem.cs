@@ -303,7 +303,35 @@ namespace CoasterInc.Systems
             w[2] *= 1f + 0.4f * (int)difficulty;            // les gros contrats visent plus souvent les passionnés
             for (int i = 0; i < w.Length; i++) if (year < ArrivalYear(All[i])) w[i] = 0f;
             primary = Draw(w, Audience.None);
-            secondary = Random.value < GameConstants.AUDIENCE_SECONDARY_CHANCE ? Draw(w, primary) : Audience.None;
+            secondary = Audience.None;
+            if (Random.value >= GameConstants.AUDIENCE_SECONDARY_CHANCE) return;
+            // Seconde clientèle : seulement un public qui va avec le premier (D67)
+            float total = 0f;
+            for (int i = 0; i < w.Length; i++)
+            {
+                if (!GoTogether(primary, All[i])) w[i] = 0f;
+                total += w[i];
+            }
+            if (total > 0f) secondary = Draw(w, primary);
+        }
+
+        // Publics qu'un même parc peut viser ensemble (D67)
+        private static readonly (Audience, Audience)[] PAIRS =
+        {
+            (Audience.Family, Audience.Toddlers), (Audience.Family, Audience.Youth), (Audience.Family, Audience.Novices),
+            (Audience.Family, Audience.Seniors), (Audience.Family, Audience.Tourists),
+            (Audience.Youth, Audience.Enthusiasts), (Audience.Youth, Audience.Tourists),
+            (Audience.Enthusiasts, Audience.RecordHunters),
+            (Audience.Novices, Audience.Seniors), (Audience.Novices, Audience.Tourists),
+            (Audience.Toddlers, Audience.Seniors), (Audience.Seniors, Audience.Tourists)
+        };
+
+        /// <summary>Ces deux clientèles peuvent-elles être visées par le même contrat ?</summary>
+        public static bool GoTogether(Audience a, Audience b)
+        {
+            foreach ((Audience x, Audience y) in PAIRS)
+                if ((x == a && y == b) || (x == b && y == a)) return true;
+            return false;
         }
 
         private static Audience Draw(float[] weights, Audience exclude)

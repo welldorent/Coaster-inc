@@ -26,8 +26,8 @@ namespace CoasterInc.UI
 
         private void BuildThemingPage(RectTransform card, Contract contract, CoasterStats stats)
         {
-            UIFactory.CreateText(card, "Thématisation : décors", 26f, UIFactory.TextMain, bold: true);
-            LevelPicker(card, AudienceSystem.MAX_DECOR_LEVEL, stats.decorCap, draft.decorLevel,
+            UIFactory.CreateText(card, "Thématisation : décors" + RequirementTag(LevelDemand(contract.requirements.minDecorLevel, AudienceSystem.DecorLevelName)), 26f, UIFactory.TextMain, bold: true);
+            LevelPicker(card, AudienceSystem.MAX_DECOR_LEVEL, stats.decorCap, contract.requirements.minDecorLevel, draft.decorLevel,
                         AudienceSystem.DecorLevelName, AudienceSystem.DecorLevelHint, AxisChart.AxisColor(ProductionAxis.Theming),
                         level => draft.decorLevel = level);
             UIFactory.CreateText(card,
@@ -39,8 +39,8 @@ namespace CoasterInc.UI
 
         private void BuildAutomationPage(RectTransform card, Contract contract, CoasterStats stats)
         {
-            UIFactory.CreateText(card, "Automatisation : sécurité et exploitation", 26f, UIFactory.TextMain, bold: true);
-            LevelPicker(card, AudienceSystem.MAX_AUTOMATION_LEVEL, stats.automationCap, draft.automationLevel,
+            UIFactory.CreateText(card, "Automatisation : sécurité et exploitation" + RequirementTag(LevelDemand(contract.requirements.minAutomationLevel, AudienceSystem.AutomationLevelName)), 26f, UIFactory.TextMain, bold: true);
+            LevelPicker(card, AudienceSystem.MAX_AUTOMATION_LEVEL, stats.automationCap, contract.requirements.minAutomationLevel, draft.automationLevel,
                         AudienceSystem.AutomationLevelName, AudienceSystem.AutomationLevelHint, AxisChart.AxisColor(ProductionAxis.Safety),
                         level => draft.automationLevel = level);
             UIFactory.CreateText(card,
@@ -49,6 +49,8 @@ namespace CoasterInc.UI
                 20f, UIFactory.TextMuted);
             AudienceHint(card, contract, stats, ProductionAxis.Safety);
         }
+
+        private static string LevelDemand(int level, System.Func<int, string> name) => level > 0 ? $"{name(level)} min." : "aucune";
 
         private static string NextDecorTech(int cap) => cap <= 1
             ? "recherchez la Thématisation"
@@ -59,7 +61,7 @@ namespace CoasterInc.UI
             : "recherchez la Conception assistée par ordinateur";
 
         /// <summary>Une rangée de boutons, un par niveau (0 à max) ; les niveaux au-delà de cap sont grisés</summary>
-        private void LevelPicker(Transform parent, int max, int cap, int current, System.Func<int, string> name, System.Func<int, string> hint,
+        private void LevelPicker(Transform parent, int max, int cap, int required, int current, System.Func<int, string> name, System.Func<int, string> hint,
                                  Color color, System.Action<int> apply)
         {
             RectTransform row = UIFactory.CreateRow(parent, LEVEL_BUTTON_HEIGHT, 8f);
@@ -68,7 +70,7 @@ namespace CoasterInc.UI
                 int l = level;
                 bool on = level == current;
                 bool available = level <= cap;
-                string label = $"{name(level)}\n<size=17>{(available ? hint(level) : "à rechercher")}</size>";
+                string label = $"{name(level)}\n<size=17>{(!available ? "à rechercher" : level < required ? "sous l'exigence du client" : hint(level))}</size>";
                 Button b = UIFactory.CreateButton(row, label, () => { apply(l); MarkDirty(); }, on ? color : UIFactory.SurfaceAlt,
                                                   LEVEL_BUTTON_HEIGHT, available, 22f);
                 TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>();

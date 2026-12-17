@@ -553,6 +553,8 @@ namespace CoasterInc.Systems
                     trackLength = p.design.trackLength,
                     height = p.design.height,
                     inversions = p.design.inversions,
+                    decorLevel = p.design.decorLevel,
+                    automationLevel = p.design.automationLevel,
                     qualityScore = p.finalQuality
                 });
             }

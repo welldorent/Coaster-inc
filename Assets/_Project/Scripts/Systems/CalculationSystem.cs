@@ -262,8 +262,34 @@ namespace CoasterInc.Systems
                 return $"{type.sizeLabel} : {req.minTrackLength:F0} {type.SizeUnit} exigés, vous savez faire {maxLength:F0} : recherchez des technologies.";
             if (req.minHeight > maxHeight + 0.01f)
                 return $"Hauteur : {req.minHeight:F0} m exigés, vous savez faire {maxHeight:F0} : recherchez des technologies.";
+            ICollection<string> unlocked = UnlockedIds(tm);
+            if (req.minDecorLevel > MaxDecorLevel(unlocked))
+                return $"Décors exigés : « {AudienceSystem.DecorLevelName(req.minDecorLevel)} » : recherchez des technologies de décors.";
+            if (req.minAutomationLevel > MaxAutomationLevel(unlocked))
+                return $"Automatisation exigée : « {AudienceSystem.AutomationLevelName(req.minAutomationLevel)} » : recherchez des technologies de sécurité.";
             return null;
         }
+
+        private static ICollection<string> UnlockedIds(TechnologyManager tm)
+        {
+            var ids = new HashSet<string>();
+            foreach (TechnologyData t in GameDatabase.Technologies) if (tm.IsUnlocked(t.id)) ids.Add(t.id);
+            return ids;
+        }
+
+        /// <summary>Niveaux de décors et d'automatisation que l'époque sait faire (ce que les clients peuvent exiger, D67)</summary>
+        public static void EraLevels(int year, out int decor, out int automation)
+        {
+            var ids = new HashSet<string>();
+            foreach (TechnologyData t in GameDatabase.Technologies) if (t.unlockedAtStart || t.historicalFirstYear <= year) ids.Add(t.id);
+            decor = MaxDecorLevel(ids);
+            automation = MaxAutomationLevel(ids);
+        }
+
+        /// <summary>Coût des niveaux de décors et d'automatisation, en € de l'année</summary>
+        public static float LevelsCost(CoasterData type, float decorLevel, float automationLevel, int year) =>
+            type.baseProductionCost * type.costMultiplier * Inflation(year)
+            * (decorLevel * GameConstants.DECOR_COST_PER_LEVEL + automationLevel * GameConstants.AUTOMATION_COST_PER_LEVEL);
 
         /// <summary>
         /// Évalue un plan de coaster.
@@ -421,6 +447,10 @@ namespace CoasterInc.Systems
                 { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : hauteur min. {req.minHeight:F0} m."); }
                 if (design.inversions < req.minInversions)
                 { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : {req.minInversions} inversion(s) minimum."); }
+                if (design.decorLevel < req.minDecorLevel)
+                { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : décors « {AudienceSystem.DecorLevelName(req.minDecorLevel)} » minimum."); }
+                if (design.automationLevel < req.minAutomationLevel)
+                { stats.meetsRequirements = false; stats.warnings.Add($"Exigence non tenue : automatisation « {AudienceSystem.AutomationLevelName(req.minAutomationLevel)} » minimum."); }
                 if (contract.costCap > 0f && stats.cost > contract.costCap)
                 { stats.meetsRequirements = false; stats.warnings.Add($"Trop cher pour le client : construction plafonnée à {contract.costCap:N0} €."); }
                 int late = contract.ExpectedMonthsLate(stats.buildMonths);

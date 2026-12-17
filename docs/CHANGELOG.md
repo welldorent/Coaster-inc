@@ -5,6 +5,13 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.13] - 2026-12-17
+
+Demandes d'Arnaud : publics cohérents, exigences variables qui touchent aussi les décors et l'automatisation.
+
+### Modifié
+- **Section 2.1.6** : associations de clientèles possibles, un contrat sur trois à deux publics ; exigences de zéro à six paramètres, au hasard, pouvant contredire le public ; honoraires selon la part imposée
+
 ## [1.12] - 2026-12-17
 
 Demande d'Arnaud : davantage de clientèles cibles.

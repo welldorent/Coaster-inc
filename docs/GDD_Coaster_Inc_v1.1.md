@@ -9,7 +9,7 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.12 - Huit clientèles |
+| **Version** | 1.13 - Exigences au hasard |
 | **Date** | 08/12/2026 |
 | **Plateforme** | PC et Android, en paysage ; iOS envisageable |
 | **Moteur** | Unity (C#) |
@@ -35,6 +35,7 @@
 | 1.10 | 15/12/2026 | § 2.1.7 : dimensions maximales (longueur, hauteur) qui progressent avec les technologies ; réglage de la hauteur ; cinq technologies de structure |
 | 1.11 | 16/12/2026 | § 2.1.8 : la hauteur limite la vitesse, sauf avec un système de lancement ; § 2.1.9 : glossaire illustré des types d'attractions |
 | 1.12 | 17/12/2026 | § 2.1.6 : huit clientèles, dont quatre nouvelles, qui arrivent avec les époques |
+| 1.13 | 17/12/2026 | § 2.1.6 : exigences du client de « aucune » à « toutes », décors et automatisation compris ; doubles clientèles cohérentes |
 
 ---
 
@@ -252,6 +253,10 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 | Chasseurs de records | 1989 | vitesse et taille extrêmes, indifférents aux décors | montagnes russes d'au moins 90 km/h, contrats difficiles ou experts, honoraires x 1,5 |
 
 Le détail chiffré, par clientèle et par type, est dans `docs/CLIENTELES.md`. Un critère indifférent ne compte ni en bien ni en mal dans l'adéquation.
+
+**Doubles clientèles (v1.13).** Un contrat sur trois environ vise deux publics, uniquement s'ils vont ensemble : Familles avec Tout-petits, Jeunes, Novices, Seniors ou Touristes ; Jeunes avec Passionnés ou Touristes ; Passionnés avec Chasseurs de records ; Seniors avec Novices, Tout-petits ou Touristes ; Novices avec Touristes.
+
+**Exigences du client (v1.13).** Le client peut imposer un minimum sur six paramètres : vitesse, longueur (ou taille), hauteur, inversions, décors, automatisation. Leur nombre est tiré au hasard : certains clients laissent carte blanche, d'autres imposent tout. Elles sont tirées **sans tenir compte du public visé** : une exigence peut le contredire, au joueur de trouver le compromis. Une exigence non tenue empêche de lancer la conception ; une exigence hors de portée des technologies empêche d'accepter le contrat. Les honoraires vont de x 0,90 (aucune exigence) à x 1,15 (toutes). Le budget et le délai du client sont calculés sur son projet complet, qu'il l'impose ou non.
 
 **Planification par compétence (paramètres concrets).** La page Planification de l'Atelier a cinq sous-pages : **Ingénierie** (longueur, vitesse, inversions, éléments), **Thématisation** (décors : aucun, simples, thème complet [Thématisation], spectacle [technologie de spectacle]), **Automatisation** (manuelle, assistée, automatique [cantonnement], supervisée [CAO]), Planning et Bilan. Plus un réglage est ambitieux, plus il coûte et plus il faut de compétences cumulées sur l'axe correspondant dans les graphiques de conception.
 
