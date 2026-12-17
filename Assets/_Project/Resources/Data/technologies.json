@@ -48,7 +48,7 @@
       "prerequisites": ["lap_bar"], "requiredPatents": [], "minimumReputation": 0,
       "researchCost": 4000, "researchTimeDays": 60, "implementationCost": 3000, "implementationTimeDays": 15,
       "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 5, "innovationBonus": 3, "productionTimeReduction": 0, "inversionsBonus": 0,
-      "compatibleCoasterTypes": ["Wooden", "Steel", "Launched"]
+      "compatibleCoasterTypes": ["Wooden", "Steel", "Launched", "Hybrid"]
     },
     {
       "id": "theming", "name": "Thématisation", "category": "Marketing", "difficulty": "Basic",
@@ -91,7 +91,7 @@
       "compatibleCoasterTypes": ["Steel", "WildMouse", "Inverted", "Launched"]
     },
     {
-      "id": "block_system", "name": "Cantonnement automatique", "category": "Safety", "difficulty": "Intermediate",
+      "id": "block_system", "heightShare": 0, "lengthShare": 0.7, "name": "Cantonnement automatique", "category": "Safety", "difficulty": "Intermediate",
       "description": "Le circuit est découpé en blocs : plusieurs trains peuvent rouler en même temps sans risque.",
       "unlockedAtStart": false, "isOptional": false,
       "availableFromYear": 1955, "historicalFirstYear": 1965, "historicalFirstCoaster": "", "historicalNote": "Date approximative. [à vérifier]",
@@ -118,7 +118,7 @@
       "prerequisites": ["shoulder_harness"], "requiredPatents": [], "minimumReputation": 15,
       "researchCost": 10000, "researchTimeDays": 150, "implementationCost": 12000, "implementationTimeDays": 30,
       "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 6, "innovationBonus": 12, "productionTimeReduction": 0, "inversionsBonus": 2,
-      "compatibleCoasterTypes": ["Steel", "Inverted", "Launched"]
+      "compatibleCoasterTypes": ["Steel", "Inverted", "Launched", "Dive", "Flying", "Wing", "Hybrid"]
     },
     {
       "id": "vertical_loop", "name": "Looping vertical (clothoïde)", "category": "Element", "difficulty": "Advanced",
@@ -128,10 +128,10 @@
       "prerequisites": ["shoulder_harness"], "requiredPatents": ["clothoid_loop"], "minimumReputation": 15,
       "researchCost": 12000, "researchTimeDays": 150, "implementationCost": 15000, "implementationTimeDays": 30,
       "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 7, "innovationBonus": 15, "productionTimeReduction": 0, "inversionsBonus": 2,
-      "compatibleCoasterTypes": ["Steel", "Inverted", "Launched"]
+      "compatibleCoasterTypes": ["Steel", "Inverted", "Launched", "Dive", "Flying", "Wing", "Hybrid"]
     },
     {
-      "id": "cad_design", "name": "Conception assistée par ordinateur", "category": "Track", "difficulty": "Advanced",
+      "id": "cad_design", "heightShare": 0.5, "lengthShare": 0.5, "name": "Conception assistée par ordinateur", "category": "Track", "difficulty": "Advanced",
       "description": "Des calculs informatiques pour dessiner des tracés plus fluides et plus rapides à fabriquer.",
       "unlockedAtStart": false, "isOptional": false,
       "availableFromYear": 1970, "historicalFirstYear": 1985, "historicalFirstCoaster": "", "historicalNote": "Date approximative. [à vérifier]",
@@ -148,7 +148,7 @@
       "prerequisites": ["airtime_1", "tubular_steel"], "requiredPatents": [], "minimumReputation": 25,
       "researchCost": 12000, "researchTimeDays": 150, "implementationCost": 10000, "implementationTimeDays": 20,
       "speedBonus": 10, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 7, "innovationBonus": 10, "productionTimeReduction": 0, "inversionsBonus": 0,
-      "compatibleCoasterTypes": ["Wooden", "Steel", "Launched"]
+      "compatibleCoasterTypes": ["Wooden", "Steel", "Launched", "Hybrid"]
     },
     {
       "id": "cobra_roll", "name": "Cobra roll", "category": "Element", "difficulty": "Advanced",
@@ -181,17 +181,25 @@
       "compatibleCoasterTypes": ["Inverted"]
     },
     {
-      "id": "lim_launch", "name": "Lancement électromagnétique (LIM)", "category": "Launch", "difficulty": "Expert",
-      "description": "Des moteurs linéaires propulsent le train sans lift. Débloque le coaster à propulsion.",
-      "unlockedAtStart": false, "isOptional": false,
-      "availableFromYear": 1984, "historicalFirstYear": 1996, "historicalFirstCoaster": "Flight of Fear (Kings Island, Premier Rides)", "historicalNote": "Premiers lancements par moteurs linéaires.",
-      "prerequisites": ["magnetic_brakes"], "requiredPatents": ["igbt"], "minimumReputation": 40,
-      "researchCost": 25000, "researchTimeDays": 240, "implementationCost": 0, "implementationTimeDays": 0,
-      "speedBonus": 10, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 4, "innovationBonus": 18, "productionTimeReduction": 0, "inversionsBonus": 0,
-      "compatibleCoasterTypes": ["Launched"]
+      "id": "flywheel_launch", "name": "Catapulte à contrepoids", "category": "Launch", "difficulty": "Advanced",
+      "description": "La chute d'un contrepoids (ou un volant d'inertie) tire le train par un câble jusqu'à 95 km/h, quelle que soit la hauteur. Système de lancement à choisir dans l'Ingénierie.",
+      "availableFromYear": 1966, "historicalFirstYear": 1977, "historicalFirstCoaster": "Shuttle Loop (Schwarzkopf)",
+      "historicalNote": "Les navettes lancées d'Anton Schwarzkopf apparaissent en 1977, avec un contrepoids puis un volant d'inertie.",
+      "prerequisites": ["tubular_steel", "block_system"], "minimumReputation": 15, "researchCost": 12000, "researchTimeDays": 150, "implementationCost": 12000,
+      "implementationTimeDays": 20, "pleasureBonus": 4, "innovationBonus": 12, "launchSpeed": 95, "compatibleCoasterTypes": ["Steel", "Launched"]
     },
     {
-      "id": "cable_lift", "name": "Lift à câble rapide", "category": "Track", "difficulty": "Expert",
+      "id": "lim_launch", "name": "Lancement électromagnétique (LIM)", "category": "Launch", "difficulty": "Expert",
+      "description": "Des moteurs linéaires propulsent le train jusqu'à 180 km/h, quelle que soit la hauteur. Système de lancement à choisir dans l'Ingénierie ; débloque le coaster à propulsion.",
+      "unlockedAtStart": false, "isOptional": false, "availableFromYear": 1984, "historicalFirstYear": 1996,
+      "historicalFirstCoaster": "Flight of Fear (Kings Island, Premier Rides)", "historicalNote": "Premiers lancements par moteurs linéaires.",
+      "prerequisites": ["magnetic_brakes"], "requiredPatents": ["igbt"], "minimumReputation": 40, "researchCost": 25000, "researchTimeDays": 240,
+      "implementationCost": 25000, "implementationTimeDays": 30, "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 4,
+      "innovationBonus": 18, "productionTimeReduction": 0, "inversionsBonus": 0,
+      "compatibleCoasterTypes": ["Steel", "Wooden", "Hybrid", "Launched", "Inverted", "Flying", "Spinning", "Wing"], "launchSpeed": 180
+    },
+    {
+      "id": "cable_lift", "heightShare": 0, "lengthShare": 0.5, "name": "Lift à câble rapide", "category": "Track", "difficulty": "Expert",
       "description": "Un câble remonte le train à grande vitesse : premières descentes plus hautes, cycles plus courts.",
       "unlockedAtStart": false, "isOptional": false,
       "availableFromYear": 1988, "historicalFirstYear": 2000, "historicalFirstCoaster": "Millennium Force (Cedar Point, Intamin)", "historicalNote": "",
@@ -208,17 +216,16 @@
       "prerequisites": ["airtime_2"], "requiredPatents": [], "minimumReputation": 45,
       "researchCost": 20000, "researchTimeDays": 180, "implementationCost": 25000, "implementationTimeDays": 30,
       "speedBonus": 10, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 9, "innovationBonus": 12, "productionTimeReduction": 0, "inversionsBonus": 0,
-      "compatibleCoasterTypes": ["Steel", "Launched"]
+      "compatibleCoasterTypes": ["Steel", "Launched", "Hybrid"]
     },
     {
       "id": "hydraulic_launch", "name": "Lancement hydraulique", "category": "Launch", "difficulty": "Expert",
-      "description": "Un treuil hydraulique catapulte le train à des vitesses record.",
-      "unlockedAtStart": false, "isOptional": false,
-      "availableFromYear": 1990, "historicalFirstYear": 2002, "historicalFirstCoaster": "Xcelerator (Knott's Berry Farm, Intamin)", "historicalNote": "",
-      "prerequisites": ["lim_launch"], "requiredPatents": ["hp_accumulator"], "minimumReputation": 55,
-      "researchCost": 30000, "researchTimeDays": 240, "implementationCost": 15000, "implementationTimeDays": 0,
-      "speedBonus": 40, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 5, "innovationBonus": 15, "productionTimeReduction": 0, "inversionsBonus": 0,
-      "compatibleCoasterTypes": ["Launched"]
+      "description": "Un treuil hydraulique catapulte le train jusqu'à 240 km/h, quelle que soit la hauteur. Système de lancement à choisir dans l'Ingénierie.",
+      "unlockedAtStart": false, "isOptional": false, "availableFromYear": 1990, "historicalFirstYear": 2002,
+      "historicalFirstCoaster": "Xcelerator (Knott's Berry Farm, Intamin)", "historicalNote": "", "prerequisites": ["lim_launch"],
+      "requiredPatents": ["hp_accumulator"], "minimumReputation": 55, "researchCost": 30000, "researchTimeDays": 240, "implementationCost": 45000,
+      "implementationTimeDays": 40, "speedBonus": 0, "capacityBonus": 0, "maintenanceReduction": 0, "pleasureBonus": 5, "innovationBonus": 15,
+      "productionTimeReduction": 0, "inversionsBonus": 0, "compatibleCoasterTypes": ["Steel", "Launched"], "launchSpeed": 240
     },
     {
       "id": "welded_steel",
@@ -335,7 +342,7 @@
       "compatibleCoasterTypes": []
     },
     {
-      "id": "steel_bending",
+      "id": "steel_bending", "heightShare": 0.5, "lengthShare": 0,
       "name": "Cintrage de l'acier (courbures complexes)",
       "category": "Structure",
       "difficulty": "Intermediate",
@@ -367,7 +374,7 @@
       "compatibleCoasterTypes": []
     },
     {
-      "id": "tall_structures",
+      "id": "tall_structures", "heightShare": 1, "lengthShare": 0,
       "name": "Structures de grande hauteur",
       "category": "Structure",
       "difficulty": "Intermediate",
@@ -578,6 +585,172 @@
       "minimumReputation": 0,
       "researchCost": 30000,
       "researchTimeDays": 240,
+      "implementationCost": 0,
+      "implementationTimeDays": 0,
+      "speedBonus": 0,
+      "capacityBonus": 0,
+      "maintenanceReduction": 0,
+      "pleasureBonus": 0,
+      "innovationBonus": 0,
+      "productionTimeReduction": 0,
+      "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "wood_treatment",
+      "heightShare": 1,
+      "lengthShare": 0.7,
+      "name": "Traitement du bois amélioré",
+      "category": "Structure",
+      "difficulty": "Basic",
+      "description": "Un bois imprégné sous pression, plus résistant et plus durable : des charpentes plus hautes et plus longues.",
+      "unlockedAtStart": false,
+      "isOptional": false,
+      "availableFromYear": 1950,
+      "historicalFirstYear": 1964,
+      "historicalFirstCoaster": "",
+      "historicalNote": "Date estimée pour le jeu.",
+      "prerequisites": [],
+      "requiredPatents": [],
+      "minimumReputation": 0,
+      "researchCost": 5000,
+      "researchTimeDays": 90,
+      "implementationCost": 0,
+      "implementationTimeDays": 0,
+      "speedBonus": 8,
+      "capacityBonus": 0,
+      "maintenanceReduction": 0,
+      "pleasureBonus": 0,
+      "innovationBonus": 0,
+      "productionTimeReduction": 0,
+      "inversionsBonus": 0,
+      "compatibleCoasterTypes": [
+        "Wooden",
+        "Hybrid"
+      ]
+    },
+    {
+      "id": "wind_foundations",
+      "heightShare": 1,
+      "lengthShare": 0,
+      "name": "Calcul au vent et fondations profondes",
+      "category": "Structure",
+      "difficulty": "Advanced",
+      "description": "Études de vent et pieux profonds : les structures franchissent le cap des 60 mètres.",
+      "unlockedAtStart": false,
+      "isOptional": false,
+      "availableFromYear": 1975,
+      "historicalFirstYear": 1989,
+      "historicalFirstCoaster": "Magnum XL-200",
+      "historicalNote": "Magnum XL-200 (1989) est le premier coaster à circuit complet à dépasser 200 pieds (61 m).",
+      "prerequisites": [
+        "tall_structures",
+        "cad_design"
+      ],
+      "requiredPatents": [],
+      "minimumReputation": 0,
+      "researchCost": 18000,
+      "researchTimeDays": 180,
+      "implementationCost": 0,
+      "implementationTimeDays": 0,
+      "speedBonus": 0,
+      "capacityBonus": 0,
+      "maintenanceReduction": 0,
+      "pleasureBonus": 0,
+      "innovationBonus": 0,
+      "productionTimeReduction": 0,
+      "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "hss_structures",
+      "heightShare": 1,
+      "lengthShare": 0.3,
+      "name": "Structures en acier à haute résistance",
+      "category": "Structure",
+      "difficulty": "Advanced",
+      "description": "Des poteaux plus fins et plus solides : la course aux records de hauteur est lancée.",
+      "unlockedAtStart": false,
+      "isOptional": false,
+      "availableFromYear": 1988,
+      "historicalFirstYear": 2000,
+      "historicalFirstCoaster": "Millennium Force",
+      "historicalNote": "Millennium Force (2000) est le premier coaster à circuit complet à dépasser 300 pieds (91 m). Le lien avec l'acier est une simplification du jeu.",
+      "prerequisites": [
+        "wind_foundations"
+      ],
+      "requiredPatents": [],
+      "minimumReputation": 0,
+      "researchCost": 26000,
+      "researchTimeDays": 210,
+      "implementationCost": 0,
+      "implementationTimeDays": 0,
+      "speedBonus": 0,
+      "capacityBonus": 0,
+      "maintenanceReduction": 0,
+      "pleasureBonus": 0,
+      "innovationBonus": 0,
+      "productionTimeReduction": 0,
+      "inversionsBonus": 0,
+      "compatibleCoasterTypes": []
+    },
+    {
+      "id": "prefab_wood",
+      "heightShare": 1,
+      "lengthShare": 0.5,
+      "name": "Rails en bois préfabriqués",
+      "category": "Track",
+      "difficulty": "Advanced",
+      "description": "Des rails en bois lamellé découpés en usine au millimètre : plus hauts, plus longs, plus rapides et plus doux.",
+      "unlockedAtStart": false,
+      "isOptional": false,
+      "availableFromYear": 1990,
+      "historicalFirstYear": 2001,
+      "historicalFirstCoaster": "Colossos",
+      "historicalNote": "Colossos (Heide Park, 2001) est l'un des premiers coasters à rails en bois préfabriqués.",
+      "prerequisites": [
+        "wood_treatment",
+        "cad_design"
+      ],
+      "requiredPatents": [],
+      "minimumReputation": 0,
+      "researchCost": 24000,
+      "researchTimeDays": 210,
+      "implementationCost": 0,
+      "implementationTimeDays": 0,
+      "speedBonus": 15,
+      "capacityBonus": 0,
+      "maintenanceReduction": 0,
+      "pleasureBonus": 0,
+      "innovationBonus": 0,
+      "productionTimeReduction": 0,
+      "inversionsBonus": 0,
+      "compatibleCoasterTypes": [
+        "Wooden",
+        "Hybrid"
+      ]
+    },
+    {
+      "id": "dynamic_simulation",
+      "heightShare": 0.5,
+      "lengthShare": 0.5,
+      "name": "Simulation dynamique du tracé",
+      "category": "Structure",
+      "difficulty": "Advanced",
+      "description": "Chaque mètre du parcours est simulé avant construction : les tracés géants deviennent maîtrisables.",
+      "unlockedAtStart": false,
+      "isOptional": false,
+      "availableFromYear": 2000,
+      "historicalFirstYear": 2010,
+      "historicalFirstCoaster": "",
+      "historicalNote": "Date estimée pour le jeu.",
+      "prerequisites": [
+        "cad_design"
+      ],
+      "requiredPatents": [],
+      "minimumReputation": 0,
+      "researchCost": 30000,
+      "researchTimeDays": 210,
       "implementationCost": 0,
       "implementationTimeDays": 0,
       "speedBonus": 0,

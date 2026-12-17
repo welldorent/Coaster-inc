@@ -37,12 +37,15 @@ namespace CoasterInc.UI
         private readonly List<float> loops = new List<float>();         // positions des inversions sur le circuit
         private Vector2 lastSize;
 
+        /// <summary>Hauteur ajoutée au dessin : titre, quatre paliers et marges</summary>
+        public const float EXTRA_HEIGHT = 4 * 26f + 46f;
+
         public static BlueprintView Create(Transform parent, CoasterProject project, float planHeight)
         {
             RectTransform box = UIFactory.CreatePanel(parent, "Blueprint", Paper);
             UISprites.MakeRounded(box.GetComponent<Image>(), 12f);
             UIFactory.AddVertical(box.gameObject, 4f, new RectOffset(10, 10, 8, 10), fitHeight: false);
-            UIFactory.SetHeight(box, planHeight + 4 * 26f + 46f);
+            UIFactory.SetHeight(box, planHeight + EXTRA_HEIGHT);
 
             BlueprintView v = box.gameObject.AddComponent<BlueprintView>();
             v.project = project;
@@ -85,7 +88,7 @@ namespace CoasterInc.UI
             int inversions = Mathf.Clamp(project.design.inversions, 0, 6);
             for (int k = 0; k < inversions; k++) loops.Add(0.25f + 0.6f * (k + 0.5f) / inversions);
 
-            bool themed = project.design.optionTechIds.Contains("theming");
+            bool themed = project.design.decorLevel >= 2 || project.design.optionTechIds.Contains(CalculationSystem.THEMING_TECH);
             int count = themed ? 26 : 14;
             for (int k = 0; k < count; k++)
             {

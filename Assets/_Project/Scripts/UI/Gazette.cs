@@ -106,16 +106,32 @@ namespace CoasterInc.UI
             Text(page, "Le journal de l'industrie des montagnes russes  ·  Fondé en 1950", NewsFonts.Italic, 20f, TextAlignmentOptions.Center);
             Rule(page, 1f);
 
-            // --- À la Une : l'attraction la plus chère du semestre ---
-            BuildFrontStory(page, comp, companyName, year);
+            // Écran large (PC) : la Une à gauche, le reste du journal à droite, comme une double page
+            RectTransform front = page, rest = page;
+            if (UIFactory.IsLandscape)
+            {
+                RectTransform spread = UIFactory.CreateRect(page, "Spread");
+                HorizontalLayoutGroup sh = UIFactory.AddHorizontal(spread.gameObject, 22f);
+                sh.childForceExpandWidth = false;
+                sh.childForceExpandHeight = false;
+                sh.childAlignment = TextAnchor.UpperLeft;
+                front = Column(spread);
+                VerticalRule(spread);
+                rest = Column(spread);
+            }
 
-            DoubleRule(page);
+            // --- À la Une : l'attraction la plus chère du semestre ---
+            BuildFrontStory(front, comp, companyName, year);
+
+            if (front == rest) DoubleRule(page);
 
             // --- Vie des affaires (rachats, fusions, faillites...) ---
-            BuildBusinessNews(page, comp);
+            BuildBusinessNews(rest, comp);
 
             // --- Deux colonnes : brevets récents | votre entreprise ---
-            RectTransform columns = UIFactory.CreateRect(page, "Columns");
+            // (écran large : sous la Une, pour équilibrer la double page avec le classement à droite)
+            if (front != rest) DoubleRule(front);
+            RectTransform columns = UIFactory.CreateRect(front != rest ? front : rest, "Columns");
             HorizontalLayoutGroup h = UIFactory.AddHorizontal(columns.gameObject, 18f);
             h.childForceExpandWidth = false;
             h.childAlignment = TextAnchor.UpperLeft;
@@ -125,15 +141,15 @@ namespace CoasterInc.UI
             BuildPatentColumn(left, comp);
             BuildCompanyColumn(right, comp, companyName);
 
-            DoubleRule(page);
+            if (front == rest) DoubleRule(rest);
 
             // --- Classement ---
             // Bureau d'études toujours ; exploitants en plus dès que le joueur exploite une attraction (GDD § 2.0)
-            BuildRanking(page, comp, companyName, CompanyRoles.MANUFACTURER);
+            BuildRanking(rest, comp, companyName, CompanyRoles.MANUFACTURER);
             if (comp.PlayerIsOperator)
             {
-                DoubleRule(page);
-                BuildRanking(page, comp, companyName, CompanyRoles.OPERATOR);
+                DoubleRule(rest);
+                BuildRanking(rest, comp, companyName, CompanyRoles.OPERATOR);
             }
 
             Rule(page, 1f);

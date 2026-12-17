@@ -19,10 +19,54 @@ namespace CoasterInc.UI
         private enum ResearchView { Technologies, Rides, Patents }
         private ResearchView researchView = ResearchView.Technologies;
         private string rideFamily = "coaster";
+        private int treePage;
+        private const float TREE_PAGE_HEIGHT = 40f;
+        private const float TEAM_LINE_HEIGHT = 26f;     // une équipe de recherche, en haut de l'onglet
+        private const float TREE_LEGEND_HEIGHT = 28f;   // légende des états, sous le choix de la page
+        private const float SHEET_PHOTO_WIDTH = 480f;    // photo d'époque de la fiche d'une attraction
 
         private const float RIDE_TILE_HEIGHT = 96f;
         private const float PATENT_TILE_HEIGHT = 104f;
         private const float TEAM_ROW_HEIGHT = 92f;
+        private const float MIN_TILE_WIDTH = 330f;      // largeur minimale d'une case des grilles (attractions, brevets)
+        private const int MIN_GRID_COLUMNS = 3;
+        private const int MAX_GRID_COLUMNS = 8;
+        private const float GRID_GAP = 8f;
+        private const float RIDE_FOOTNOTE_HEIGHT = 56f;  // texte d'explication sous la grille des attractions
+
+        /// <summary>
+        /// Grille de cases de largeurs égales. Colonnes selon la largeur de l'écran (3 sur téléphone, 6 sur PC), et
+        /// davantage si les lignes ne tiennent pas dans la hauteur restante (aucun défilement).
+        /// </summary>
+        private void BuildGrid<T>(List<T> items, float tileHeight, System.Action<Transform, T> tile, float reserveBelow)
+        {
+            if (items.Count == 0) return;
+            float spacing = content.GetComponent<VerticalLayoutGroup>().spacing;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float room = middle.rect.height - LayoutUtility.GetPreferredHeight(content) - spacing - reserveBelow;
+            int rowsFit = Mathf.Max(1, Mathf.FloorToInt((room + spacing) / (tileHeight + spacing)));
+            float width = middle.rect.width - 48f;
+            int columns = Mathf.Clamp(Mathf.FloorToInt(width / MIN_TILE_WIDTH), MIN_GRID_COLUMNS, MAX_GRID_COLUMNS);
+            columns = Mathf.Clamp(Mathf.CeilToInt(items.Count / (float)rowsFit), columns, MAX_GRID_COLUMNS);
+
+            RectTransform row = null;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (i % columns == 0) row = UIFactory.CreateRow(content, tileHeight, GRID_GAP);
+                tile(row, items[i]);
+            }
+            for (int i = items.Count % columns; i > 0 && i < columns; i++) UIFactory.CreateRect(row, "Vide");
+            // Largeurs égales : la largeur préférée (texte) ne doit pas compter
+            for (int k = content.childCount - Mathf.CeilToInt(items.Count / (float)columns); k < content.childCount; k++)
+                foreach (Transform cell in content.GetChild(k))
+                {
+                    var le = cell.GetComponent<LayoutElement>();
+                    if (le == null) le = cell.gameObject.AddComponent<LayoutElement>();
+                    le.minWidth = 0f;
+                    le.preferredWidth = 1f;
+                    le.flexibleWidth = 1f;
+                }
+        }
 
         // ===================================================================
         // ONGLET
@@ -62,19 +106,36 @@ namespace CoasterInc.UI
             StaffManager sm = GameManager.Staff;
             RectTransform card = CompactCard();
             card.GetComponent<Image>().color = UIFactory.SurfaceAlt;
-            card.GetComponent<VerticalLayoutGroup>().spacing = 2f;
+            card.GetComponent<VerticalLayoutGroup>().spacing = 0f;
 
             string lab = sm.ResearcherCount > 0
                 ? $"<b>Votre laboratoire</b> · {sm.ResearcherCount} chercheur(s), puissance {sm.ResearchPower:0.0}"
                 : "<b>Votre laboratoire</b> · aucun chercheur (recrutez-en dans l'onglet Équipe)";
-            TeamLine(card, lab, rm.LabProject);
+            var teams = new List<(string text, ResearchProject project)> { (lab, rm.LabProject) };
             foreach (ResearchCenter c in ResearchManager.OpenCenters())
-                TeamLine(card, $"<b>{c.name}</b> · {c.researchers} chercheurs, marge {c.margin:P0}, retard {c.delayChance:P0}/mois", rm.GetCenterProject(c.id));
+                teams.Add(($"<b>{c.name}</b> · {c.researchers} chercheurs, marge {c.margin:P0}, retard {c.delayChance:P0}/mois", rm.GetCenterProject(c.id)));
+
+            // En paysage, deux équipes par ligne : la hauteur gagnée revient à la frise des technologies
+            int perRow = UIFactory.IsLandscape ? 2 : 1;
+            for (int i = 0; i < teams.Count; i += perRow)
+            {
+                Transform parent = card;
+                if (perRow > 1)
+                {
+                    RectTransform line = UIFactory.CreateRow(card, TEAM_LINE_HEIGHT, 48f);
+                    parent = line;
+                }
+                for (int k = i; k < i + perRow; k++)
+                {
+                    RectTransform cell = k < teams.Count ? TeamLine(parent, teams[k].text, teams[k].project) : UIFactory.CreateRect(parent, "Vide");
+                    if (perRow > 1) UIFactory.SetWidth(cell, 1f, 1f);
+                }
+            }
         }
 
-        private void TeamLine(Transform card, string team, ResearchProject r)
+        private RectTransform TeamLine(Transform card, string team, ResearchProject r)
         {
-            RectTransform row = UIFactory.CreateRow(card, 30f, 8f);
+            RectTransform row = UIFactory.CreateRow(card, TEAM_LINE_HEIGHT, 8f);
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             TextMeshProUGUI left = UIFactory.CreateText(row, team, 19f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft);
             left.textWrappingMode = TextWrappingModes.NoWrap;
@@ -94,7 +155,8 @@ namespace CoasterInc.UI
             TextMeshProUGUI t = UIFactory.CreateText(row, right, 19f, color, TextAlignmentOptions.MidlineRight, r != null);
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.overflowMode = TextOverflowModes.Ellipsis;
-            UIFactory.SetWidth(t.rectTransform, 380f);
+            UIFactory.SetWidth(t.rectTransform, r == null ? 60f : 340f);
+            return row;
         }
 
         /// <summary>Ligne de recherche en cours (tableau de bord du Bureau)</summary>
@@ -127,13 +189,26 @@ namespace CoasterInc.UI
 
         private void BuildTechnologiesView()
         {
-            RectTransform legend = UIFactory.CreateRow(content, 34f, 8f);
+            RectTransform pages = UIFactory.CreateRow(content, TREE_PAGE_HEIGHT, 8f);
+            for (int i = 0; i < ResearchTree.PageNames.Length; i++)
+            {
+                int page = i;
+                Button b = SubTabButton(pages, ResearchTree.PageNames[i], treePage == i, UIFactory.Research, () => { treePage = page; MarkDirty(); });
+                UIFactory.SetHeight((RectTransform)b.transform, TREE_PAGE_HEIGHT);
+                b.GetComponentInChildren<TextMeshProUGUI>().fontSize = 19f;
+                UIFactory.SetWidth((RectTransform)b.transform, 330f);
+            }
+            RectTransform legend = UIFactory.CreateRow(content, TREE_LEGEND_HEIGHT, 8f);
             LegendChip(legend, "Maîtrisée", ResearchTree.StateColor(ResearchTree.NodeState.Mastered));
             LegendChip(legend, "En cours", ResearchTree.StateColor(ResearchTree.NodeState.Researching));
             LegendChip(legend, "Disponible", UIFactory.Primary);
             LegendChip(legend, "Verrouillée", UIFactory.Disabled);
-            LegendChip(legend, "B = brevet", UIFactory.Gold);
-            ResearchTree.Create(content, selectedTechId, ShowTechSheet);
+            LegendChip(legend, "B : brevet à découvrir", ResearchTree.PatentMissing);
+            LegendChip(legend, "B : brevet découvert", ResearchTree.PatentFound);
+            // La frise se resserre pour tenir dans la place restante (PC en paysage, petit écran)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float room = middle.rect.height - LayoutUtility.GetPreferredHeight(content) - content.GetComponent<VerticalLayoutGroup>().spacing;
+            ResearchTree.Create(content, treePage, selectedTechId, ShowTechSheet, Mathf.Max(MIN_TREE_HEIGHT, room));
         }
 
         private static void LegendChip(Transform row, string label, Color color)
@@ -195,15 +270,7 @@ namespace CoasterInc.UI
 
             List<CoasterData> rides = GameDatabase.GetRidesOfFamily(rideFamily);
             rides.Sort((a, b) => a.yearInvented != b.yearInvented ? a.yearInvented.CompareTo(b.yearInvented) : string.CompareOrdinal(a.id, b.id));
-            const int COLUMNS = 3;
-            RectTransform row = null;
-            for (int i = 0; i < rides.Count; i++)
-            {
-                if (i % COLUMNS == 0) row = UIFactory.CreateRow(content, RIDE_TILE_HEIGHT, 8f);
-                RideTile(row, rides[i]);
-            }
-            if (row != null)
-                for (int i = rides.Count % COLUMNS; i > 0 && i < COLUMNS; i++) UIFactory.CreateRect(row, "Vide");
+            BuildGrid(rides, RIDE_TILE_HEIGHT, RideTile, RIDE_FOOTNOTE_HEIGHT);
 
             UIFactory.CreateText(content,
                 "Un type se débloque quand ses technologies sont maîtrisées et ses brevets découverts (par vous ou la concurrence). " +
@@ -257,12 +324,29 @@ namespace CoasterInc.UI
             PatentManager pm = GameManager.Patents;
             RideState state = GetRideState(c, out string reason);
 
-            UIFactory.CreateText(card, $"{c.coasterName}\n<size=22><color={UIFactory.Hex(UIFactory.TextMuted)}>{CoasterData.FamilyName(c.family)} · " +
+            // Photo de l'époque à gauche, texte à droite (D65)
+            RectTransform top = UIFactory.CreateRect(card, "Top");
+            HorizontalLayoutGroup h = UIFactory.AddHorizontal(top.gameObject, 20f);
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            h.childAlignment = TextAnchor.UpperLeft;
+            GlossaryEntry entry = GlossaryDatabase.Get(c.id);
+            RidePhotoView.Create(top, entry?.PhotoAt(Year), SHEET_PHOTO_WIDTH);
+            RectTransform info = UIFactory.CreateRect(top, "Info");
+            UIFactory.AddVertical(info.gameObject, 8f, new RectOffset(), fitHeight: false);
+            UIFactory.SetWidth(info, 300f, 1f);
+
+            UIFactory.CreateText(info, $"{c.coasterName}\n<size=22><color={UIFactory.Hex(UIFactory.TextMuted)}>{CoasterData.FamilyName(c.family)} · " +
                                        $"apparu en {c.yearInvented}</color></size>", 34f, UIFactory.TextMain, bold: true);
-            UIFactory.CreateText(card, c.description, 23f, UIFactory.TextMuted);
-            UIFactory.CreateText(card,
+            UIFactory.CreateText(info, entry != null ? entry.presentation : c.description, 22f, UIFactory.TextMuted);
+            Button more = UIFactory.CreateButton(info, "Voir la page du glossaire", () => GlossaryPanel.Show(canvas.transform, c.id, Year),
+                                                 UIFactory.Accent, 50f, fontSize: 21f);
+            UIFactory.SetHeight((RectTransform)more.transform, 50f);
+            UIFactory.CreateText(info,
                 $"Conception : <b>{c.designMonthsMin} à {c.designMonthsMax} mois</b> · construction sur site : {c.siteBuildMonths} mois (à venir) · " +
-                $"{c.sizeLabel.ToLowerInvariant()} {c.minTrackLength:F0} à {c.maxTrackLength:F0} {c.SizeUnit} · jusqu'à {c.maxSpeed:F0} km/h", 21f, UIFactory.TextMain);
+                $"{c.sizeLabel.ToLowerInvariant()} {c.minTrackLength:F0} à {c.maxTrackLength:F0} {c.SizeUnit}" +
+                (c.limitTrackLength > c.maxTrackLength ? $" ({c.limitTrackLength:F0} avec les progrès techniques)" : "") +
+                (c.HasHeight ? $" · hauteur {c.minHeight:F0} à {c.maxHeight:F0} m ({c.limitHeight:F0} avec les progrès techniques)" : "") +
+                $" · jusqu'à {c.maxSpeed:F0} km/h", 21f, UIFactory.TextMain);
 
             if (state == RideState.Mastered)
                 UIFactory.CreateText(card, "Maîtrisée : votre bureau d'études sait la concevoir.", 24f, UIFactory.Success, bold: true);
@@ -325,15 +409,7 @@ namespace CoasterInc.UI
                 return sa != sb ? sa.CompareTo(sb) : a.historicalYear.CompareTo(b.historicalYear);
             });
 
-            const int COLUMNS = 3;
-            RectTransform row = null;
-            for (int i = 0; i < list.Count; i++)
-            {
-                if (i % COLUMNS == 0) row = UIFactory.CreateRow(content, PATENT_TILE_HEIGHT, 8f);
-                PatentTile(row, list[i]);
-            }
-            if (row != null)
-                for (int i = list.Count % COLUMNS; i > 0 && i < COLUMNS; i++) UIFactory.CreateRect(row, "Vide");
+            BuildGrid(list, PATENT_TILE_HEIGHT, PatentTile, 0f);
         }
 
         private void PatentTile(Transform row, PatentData p)

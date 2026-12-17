@@ -133,6 +133,8 @@ namespace CoasterInc.Systems
             var unlocked = TechnologyManager.Instance != null
                 ? new HashSet<string>(TechnologyManager.Instance.UnlockedTechIds)
                 : new HashSet<string>();
+            if (contract != null && contract.isTest)   // CONTRAT TEST (à supprimer)
+                foreach (TechnologyData t in GameDatabase.Technologies) unlocked.Add(t.id);
             int year = GameManager.Time != null ? GameManager.Time.CurrentYear : GameConstants.STARTING_YEAR;
             return CalculationSystem.Evaluate(design, unlocked, year, contract);
         }
@@ -196,6 +198,9 @@ namespace CoasterInc.Systems
             { reason = "La construction finirait plus d'un an après la date limite : le client résilierait le contrat."; return false; }
 
             ProductionPlanning planning = ProductionModel.BuildPlanning(design, stats, contract);
+            // Qualité du plan : technique + adéquation à la clientèle, révélée seulement maintenant (D61)
+            float fit = AudienceSystem.Fit(design, stats, contract);
+            float planQuality = contract != null ? AudienceSystem.CombinedQuality(stats.quality, fit) : stats.quality;
             var project = new CoasterProject
             {
                 id = nextProjectId++,
@@ -209,8 +214,10 @@ namespace CoasterInc.Systems
                 pointsPerMonth = planning.pointsPerMonth,
                 pleasure = stats.pleasure,
                 innovation = stats.innovation,
-                quality = stats.quality,
-                finalQuality = stats.quality,
+                quality = planQuality,
+                finalQuality = planQuality,
+                technicalQuality = stats.quality,
+                audienceFit = fit,
                 bugReduction = ProductionModel.Reliability(stats.appliedTechIds),
                 appliedTechIds = new List<string>(stats.appliedTechIds)
             };
@@ -323,7 +330,7 @@ namespace CoasterInc.Systems
             foreach (int id in s.staffIds)
             {
                 StaffMember m = GetStaff(id);
-                if (m != null) force += m.skills[axis] * StaffManager.Productivity(m);
+                if (m != null) force += m.skills[axis] / GameConstants.SKILL_POINTS_PER_STAFF * StaffManager.Productivity(m);
             }
             if (Mathf.Approximately(force, s.force) && s.trace.Count > 0) return;
             s.force = force;
@@ -544,7 +551,10 @@ namespace CoasterInc.Systems
                     rideTypeId = p.design.coasterId,
                     maxSpeed = p.design.maxSpeed,
                     trackLength = p.design.trackLength,
+                    height = p.design.height,
                     inversions = p.design.inversions,
+                    decorLevel = p.design.decorLevel,
+                    automationLevel = p.design.automationLevel,
                     qualityScore = p.finalQuality
                 });
             }
@@ -623,7 +633,9 @@ namespace CoasterInc.Systems
         [Header("Prévisions du plan")]
         public float pleasure;
         public float innovation;
-        public float quality;               // qualité prévue par le plan
+        public float quality;               // qualité prévue par le plan (technique + clientèle)
+        public float technicalQuality = -1f;// part technique (plaisir), -1 = ancienne sauvegarde
+        public float audienceFit = -1f;     // adéquation aux attentes de la clientèle (0 à 1), -1 = inconnue
         public float bugReduction;          // apportée par les technologies de sécurité
 
         [Header("Production")]

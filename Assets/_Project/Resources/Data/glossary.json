@@ -1,0 +1,4628 @@
+{
+  "items": [
+    {
+      "id": "wooden",
+      "presentation": "Le grand ancêtre : une charpente en bois porte la voie, et le train enchaîne bosses et virages. Le bois travaille, craque et vibre, ce qui fait tout son charme. Très populaire dans les années 1920, il décline après la Grande Dépression, puis renaît dans les années 1970. Les rails préfabriqués et les trains modernes lui permettent aujourd'hui des tracés bien plus rapides et plus hauts.",
+      "dates": [
+        {
+          "year": 1884,
+          "text": "LaMarcus Thompson ouvre le Switchback Railway à Coney Island, l'ancêtre commercial des montagnes russes."
+        },
+        {
+          "year": 1919,
+          "text": "John Miller brevette les roues anti-soulèvement : les trains restent accrochés au rail dans les bosses."
+        },
+        {
+          "year": 1972,
+          "text": "The Racer, à Kings Island, relance la mode des coasters en bois."
+        },
+        {
+          "year": 2001,
+          "text": "Colossos, à Heide Park, popularise les rails en bois préfabriqués."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Coney Island Cyclone",
+          "park": "Luna Park",
+          "city": "New York",
+          "country": "États-Unis",
+          "year": 1927,
+          "note": "Monument classé, toujours en service."
+        },
+        {
+          "name": "Rutschebanen",
+          "park": "Tivoli",
+          "city": "Copenhague",
+          "country": "Danemark",
+          "year": 1914,
+          "note": "Un serre-frein voyage encore à bord du train."
+        },
+        {
+          "name": "The Beast",
+          "park": "Kings Island",
+          "city": "Mason, Ohio",
+          "country": "États-Unis",
+          "year": 1979,
+          "note": "Le plus long coaster en bois du monde (2 243 m)."
+        },
+        {
+          "name": "Tonnerre 2 Zeus",
+          "park": "Parc Astérix",
+          "city": "Plailly",
+          "country": "France",
+          "year": 1997,
+          "note": "Le plus célèbre coaster en bois de France."
+        }
+      ],
+      "photos": [
+        {
+          "file": "wooden_1950",
+          "from": 1950,
+          "caption": "Coney Island Cyclone, New York (1927)",
+          "author": "Leonard J. DeFrancisci",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Cyclone_Roller_Coaster_(Coney_Island,_New_York)_001.jpg"
+        },
+        {
+          "file": "wooden_1960",
+          "from": 1960,
+          "caption": "Blue Streak, Cedar Point (1964)",
+          "author": "Stratosphere",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Blue_streak1_CP.JPG"
+        },
+        {
+          "file": "wooden_1970",
+          "from": 1970,
+          "caption": "The Racer, Kings Island (1972)",
+          "author": "Alan Light",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Kings_Island_1972.jpg"
+        },
+        {
+          "file": "wooden_1980",
+          "from": 1980,
+          "caption": "American Eagle, Six Flags Great America (1981)",
+          "author": "Jonrev",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:American_Eagle_01.JPG"
+        },
+        {
+          "file": "wooden_1990",
+          "from": 1990,
+          "caption": "Tonnerre 2 Zeus, Parc Astérix (1997)",
+          "author": "Martin Lewison",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Tonnerre_de_Zeus_1.jpg"
+        },
+        {
+          "file": "wooden_2000",
+          "from": 2000,
+          "caption": "Balder, Liseberg (2003)",
+          "author": "Lennart Guldbrandsson",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Balder_rollercoaster.jpg"
+        },
+        {
+          "file": "wooden_2010",
+          "from": 2010,
+          "caption": "Wodan, Europa-Park (2012)",
+          "author": "AS",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wodan_et_Whale_Adventures.JPG"
+        },
+        {
+          "file": "wooden_2020",
+          "from": 2020,
+          "caption": "Mystic Timbers, Kings Island (2017)",
+          "author": "Oblivioux",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Mystic_Timbers_Lift_HIll.jpg"
+        }
+      ]
+    },
+    {
+      "id": "kiddie_coaster",
+      "presentation": "Un petit circuit aux pentes douces, pensé pour les premiers frissons en famille. Les trains prennent souvent la forme d'animaux, de locomotives ou de personnages. Bon marché et peu encombrant, il équipe presque tous les parcs, du plus petit au plus grand.",
+      "dates": [
+        {
+          "year": 1952,
+          "text": "Le Little Dipper ouvre au Memphis Kiddie Park, dans l'Ohio ; il roule encore aujourd'hui."
+        },
+        {
+          "year": 1993,
+          "text": "Disneyland ouvre un coaster junior dans Toontown, construit par Vekoma."
+        },
+        {
+          "year": 2000,
+          "text": "Universal ouvre à Orlando le futur Vol de l'hippogriffe."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Little Dipper",
+          "park": "Memphis Kiddie Park",
+          "city": "Brooklyn, Ohio",
+          "country": "États-Unis",
+          "year": 1952,
+          "note": "L'un des plus anciens coasters en acier en service."
+        },
+        {
+          "name": "Chip 'n' Dale's GADGETcoaster",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1993,
+          "note": "Ouvert sous le nom de Gadget's Go Coaster."
+        },
+        {
+          "name": "Flight of the Hippogriff",
+          "park": "Islands of Adventure",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2000,
+          "note": "Un coaster junior de l'univers de Harry Potter."
+        }
+      ],
+      "photos": [
+        {
+          "file": "kiddie_coaster_1950",
+          "from": 1950,
+          "caption": "Little Dipper, Memphis Kiddie Park (1952)",
+          "author": "ThrillZing",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_Little_Dipper_sign_and_lift,_Little_Dipper,_May_2016_-_ThrillZing.jpg"
+        },
+        {
+          "file": "kiddie_coaster_1970",
+          "from": 1970,
+          "caption": "Coaster junior en bois, Kings Island (1972)",
+          "author": "Andy B",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fairly_Odd_Coaster_overhead.jpg"
+        },
+        {
+          "file": "kiddie_coaster_1990",
+          "from": 1990,
+          "caption": "Roller Skater, Kentucky Kingdom (1994)",
+          "author": "Druyts.t",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:RollerSkater10.JPG"
+        },
+        {
+          "file": "kiddie_coaster_2000",
+          "from": 2000,
+          "caption": "Flight of the Hippogriff, Islands of Adventure (2000)",
+          "author": "popculturegeek.com from Los Angeles, CA, USA",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Flight_of_the_Hippogriff_at_Islands_of_Adventure.jpg"
+        },
+        {
+          "file": "kiddie_coaster_2010",
+          "from": 2010,
+          "caption": "Ant Farm Express, Wild Adventures",
+          "author": "WillMcC at English Wikipedia",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vekomaskater.jpg"
+        }
+      ]
+    },
+    {
+      "id": "wild_mouse",
+      "presentation": "De petits wagons isolés filent sur des étages de virages en épingle, presque sans dévers. Le wagon semble partir dans le vide avant de tourner au dernier moment : la peur vient du tracé, pas de la vitesse. Démontable et compacte, la souris folle est une vedette des fêtes foraines.",
+      "dates": [
+        {
+          "year": 1958,
+          "text": "Blackpool ouvre sa Wild Mouse en bois, qui tournera jusqu'en 2017."
+        },
+        {
+          "year": 1999,
+          "text": "La mode revient dans les parcs américains, par exemple à Hersheypark."
+        },
+        {
+          "year": 2002,
+          "text": "Primeval Whirl fait aussi tourner les wagons sur eux-mêmes, à Disney's Animal Kingdom."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Wild Mouse",
+          "park": "Luna Park Sydney",
+          "city": "Sydney",
+          "country": "Australie",
+          "year": 0,
+          "note": "Une souris folle en bois devenue très rare."
+        },
+        {
+          "name": "Wild Mouse",
+          "park": "Hersheypark",
+          "city": "Hershey",
+          "country": "États-Unis",
+          "year": 1999,
+          "note": "Une version moderne en acier."
+        },
+        {
+          "name": "Goofy's Sky School",
+          "park": "Disney California Adventure",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 2001,
+          "note": "Ouvert sous le nom de Mulholland Madness."
+        }
+      ],
+      "photos": [
+        {
+          "file": "wild_mouse_1950",
+          "from": 1950,
+          "caption": "Wild Mouse, Blackpool (1958)",
+          "author": "Cirrus75 at English Wikipedia",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Wild_Mouse_(Pleasure_Beach,_Blackpool).JPG"
+        },
+        {
+          "file": "wild_mouse_1960",
+          "from": 1960,
+          "caption": "Wild Mouse, Luna Park Sydney",
+          "author": "Saberwyn at English Wikipedia",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wildmouselunaparksyd.JPG"
+        },
+        {
+          "file": "wild_mouse_1990",
+          "from": 1990,
+          "caption": "Wild Mouse, Hersheypark (1999)",
+          "author": "Deron Meranda",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Wild_Mouse_at_Hersheypark.jpg"
+        },
+        {
+          "file": "wild_mouse_2000",
+          "from": 2000,
+          "caption": "Primeval Whirl, Disney's Animal Kingdom (2002)",
+          "author": "Jackie",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Primeval_Whirl_WDW.jpg"
+        }
+      ]
+    },
+    {
+      "id": "bobsled",
+      "presentation": "Les véhicules ne sont pas tenus par un rail : ils glissent librement dans une gouttière et montent d'eux-mêmes sur les parois dans les virages. L'idée vient des pistes olympiques. Les tout premiers modèles, en bois, datent de l'entre-deux-guerres ; l'acier a pris le relais dans les années 1980.",
+      "dates": [
+        {
+          "year": 1929,
+          "text": "Les premiers Flying Turns en bois de Norman Bartlett ouvrent dans l'Ohio."
+        },
+        {
+          "year": 1984,
+          "text": "La Vibora, d'Intamin, ouvre à Six Flags Magic Mountain avant de rejoindre le Texas."
+        },
+        {
+          "year": 1988,
+          "text": "Avalanche ouvre à Blackpool, seul coaster bobsleigh du Royaume-Uni."
+        },
+        {
+          "year": 2013,
+          "text": "Knoebels fait renaître les Flying Turns en bois après des années de travaux."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Flying Turns",
+          "park": "Knoebels",
+          "city": "Elysburg",
+          "country": "États-Unis",
+          "year": 2013,
+          "note": "Le seul bobsleigh en bois moderne."
+        },
+        {
+          "name": "Avalanche",
+          "park": "Pleasure Beach Resort",
+          "city": "Blackpool",
+          "country": "Royaume-Uni",
+          "year": 1988,
+          "note": "Construit par Mack Rides."
+        },
+        {
+          "name": "Schweizer Bobbahn",
+          "park": "Europa-Park",
+          "city": "Rust",
+          "country": "Allemagne",
+          "year": 1985,
+          "note": "La descente suisse du parc allemand."
+        }
+      ],
+      "photos": [
+        {
+          "file": "bobsled_1980",
+          "from": 1980,
+          "caption": "Avalanche, Blackpool (1988)",
+          "author": "WillMcC at English Wikipedia",
+          "license": "CC BY 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:BPBbobsled.jpg"
+        },
+        {
+          "file": "bobsled_1990",
+          "from": 1990,
+          "caption": "La Vibora, Six Flags Over Texas",
+          "author": "Chris Hagerman",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:SFOT-La_Vibora.jpg"
+        },
+        {
+          "file": "bobsled_2010",
+          "from": 2010,
+          "caption": "Flying Turns, Knoebels (2013)",
+          "author": "Joshua Wilmot",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Flying_Turns.JPG"
+        }
+      ]
+    },
+    {
+      "id": "steel",
+      "presentation": "Deux tubes d'acier remplacent les rails plats : le train roule plus doucement, et la voie peut se courber dans tous les sens. C'est la révolution technique du XXe siècle, celle qui rendra possibles loopings, trains suspendus et records. Presque tous les coasters actuels en descendent.",
+      "dates": [
+        {
+          "year": 1959,
+          "text": "Le Matterhorn de Disneyland inaugure les rails tubulaires en acier."
+        },
+        {
+          "year": 1975,
+          "text": "Space Mountain plonge le train dans le noir, en Floride."
+        },
+        {
+          "year": 2001,
+          "text": "Expedition GeForce ouvre à Holiday Park, en Allemagne : un grand classique européen."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Matterhorn Bobsleds",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1959,
+          "note": "Le premier coaster à rails tubulaires en acier."
+        },
+        {
+          "name": "Space Mountain",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1977,
+          "note": "Un voyage spatial dans l'obscurité."
+        },
+        {
+          "name": "Lisebergbanan",
+          "park": "Liseberg",
+          "city": "Göteborg",
+          "country": "Suède",
+          "year": 1987,
+          "note": "Un long tracé à flanc de colline."
+        },
+        {
+          "name": "Expedition Everest",
+          "park": "Disney's Animal Kingdom",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2006,
+          "note": "Une partie du parcours se fait en marche arrière."
+        }
+      ],
+      "photos": [
+        {
+          "file": "steel_1950",
+          "from": 1950,
+          "caption": "Matterhorn Bobsleds, Disneyland (en 1959)",
+          "author": "Orange County Archives",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Matterhorn,_Disneyland,_11-26-1959.jpg"
+        },
+        {
+          "file": "steel_1970",
+          "from": 1970,
+          "caption": "Whizzer, Six Flags Great America (1976)",
+          "author": "Jonrev**",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Whizzer.jpg"
+        },
+        {
+          "file": "steel_1980",
+          "from": 1980,
+          "caption": "Lisebergbanan, Liseberg (1987)",
+          "author": "WillMcC at English Wikipedia.",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Lisebergbanan.jpg"
+        },
+        {
+          "file": "steel_2000",
+          "from": 2000,
+          "caption": "Expedition GeForce, Holiday Park (2001)",
+          "author": "Boris23",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Rollercoaster_expedition_geforce_holiday_park_germany.jpg"
+        },
+        {
+          "file": "steel_2010",
+          "from": 2010,
+          "caption": "Expedition Everest, Disney's Animal Kingdom (2006)",
+          "author": "HarshLight from San Jose, CA, USA",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Expedition_Everest_(42563554354).jpg"
+        }
+      ]
+    },
+    {
+      "id": "mine_train",
+      "presentation": "Le train devient un convoi minier qui s'emballe entre les rochers, les tunnels et les vieux chevalements. La vitesse reste modérée : tout repose sur le décor et sur plusieurs petites remontées qui relancent l'histoire. C'est le coaster familial par excellence.",
+      "dates": [
+        {
+          "year": 1966,
+          "text": "Arrow ouvre le Runaway Mine Train à Six Flags Over Texas, le premier du genre."
+        },
+        {
+          "year": 1979,
+          "text": "Big Thunder Mountain Railroad ouvre à Disneyland et devient la référence."
+        },
+        {
+          "year": 2014,
+          "text": "Seven Dwarfs Mine Train ajoute des wagonnets qui se balancent."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Runaway Mine Train",
+          "park": "Six Flags Over Texas",
+          "city": "Arlington",
+          "country": "États-Unis",
+          "year": 1966,
+          "note": "Le premier train de la mine."
+        },
+        {
+          "name": "Big Thunder Mountain Railroad",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1979,
+          "note": "Il existe aussi à Paris, Tokyo et Orlando."
+        },
+        {
+          "name": "Colorado Adventure",
+          "park": "Phantasialand",
+          "city": "Brühl",
+          "country": "Allemagne",
+          "year": 1996,
+          "note": "Inauguré en présence de Michael Jackson."
+        }
+      ],
+      "photos": [
+        {
+          "file": "mine_train_1960",
+          "from": 1960,
+          "caption": "Runaway Mine Train, Six Flags Over Texas (1966)",
+          "author": "Chris Hagerman",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:SFOT-Mine_Train.jpg"
+        },
+        {
+          "file": "mine_train_1970",
+          "from": 1970,
+          "caption": "Big Thunder Mountain Railroad, Disneyland (1979)",
+          "author": "AmaryllisGardener",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Big_Thunder_Mountain_Railroad_2.jpg"
+        },
+        {
+          "file": "mine_train_1980",
+          "from": 1980,
+          "caption": "Alpenexpress, Europa-Park (1984)",
+          "author": "Stefan Scheer",
+          "license": "CC BY 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Europapark_Alpenexpress.jpg"
+        },
+        {
+          "file": "mine_train_1990",
+          "from": 1990,
+          "caption": "Colorado Adventure, Phantasialand (1996)",
+          "author": "Arabsalam",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Phantasialand_Brühl13.jpg"
+        },
+        {
+          "file": "mine_train_2010",
+          "from": 2010,
+          "caption": "Seven Dwarfs Mine Train, Magic Kingdom (2014)",
+          "author": "Josh Hallett from Winter Haven, FL, USA",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Seven_Dwarfs_Mine_Train.jpg"
+        }
+      ]
+    },
+    {
+      "id": "looping_coaster",
+      "presentation": "Grâce aux rails en acier et à la boucle en goutte d'eau, les passagers peuvent enfin passer la tête en bas sans danger. Dans les années 1970 à 1990, les parcs rivalisent sur le nombre d'inversions : une, puis trois, puis sept, puis dix.",
+      "dates": [
+        {
+          "year": 1975,
+          "text": "Corkscrew, à Knott's Berry Farm, est le premier coaster moderne à inversions."
+        },
+        {
+          "year": 1976,
+          "text": "Revolution, à Magic Mountain, réussit le premier looping vertical moderne."
+        },
+        {
+          "year": 1995,
+          "text": "Dragon Khan ouvre à PortAventura avec huit inversions."
+        },
+        {
+          "year": 2002,
+          "text": "Colossus, à Thorpe Park, est le premier à atteindre dix inversions."
+        }
+      ],
+      "examples": [
+        {
+          "name": "The Great American Revolution",
+          "park": "Six Flags Magic Mountain",
+          "city": "Valencia, Californie",
+          "country": "États-Unis",
+          "year": 1976,
+          "note": "Le premier looping vertical moderne."
+        },
+        {
+          "name": "Goudurix",
+          "park": "Parc Astérix",
+          "city": "Plailly",
+          "country": "France",
+          "year": 1989,
+          "note": "Sept inversions dans l'univers d'Astérix."
+        },
+        {
+          "name": "Dragon Khan",
+          "park": "PortAventura Park",
+          "city": "Salou",
+          "country": "Espagne",
+          "year": 1995,
+          "note": "Huit inversions."
+        },
+        {
+          "name": "Colossus",
+          "park": "Thorpe Park",
+          "city": "Chertsey",
+          "country": "Royaume-Uni",
+          "year": 2002,
+          "note": "Dix inversions."
+        }
+      ],
+      "photos": [
+        {
+          "file": "looping_coaster_1970",
+          "from": 1970,
+          "caption": "Corkscrew, Knott's Berry Farm (1975)",
+          "author": "Orange County Archives",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Corkscrew_and_Sky_Jump,_Knott's_Berry_Farm,_circa_1980.jpg"
+        },
+        {
+          "file": "looping_coaster_1980",
+          "from": 1980,
+          "caption": "Python, Efteling (1981)",
+          "author": "Rémih",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Efteling_Python_02.jpg"
+        },
+        {
+          "file": "looping_coaster_1990",
+          "from": 1990,
+          "caption": "Kumba, Busch Gardens Tampa Bay (1993)",
+          "author": "Jeremy Thompson from United States of America",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Kumbas_vertical_loop_3.jpg"
+        },
+        {
+          "file": "looping_coaster_2000",
+          "from": 2000,
+          "caption": "Colossus, Thorpe Park (2002)",
+          "author": "Stefan Scheer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Colossus-Thorpe-1.jpg"
+        }
+      ]
+    },
+    {
+      "id": "shuttle_loop",
+      "presentation": "Un départ catapulté, un looping, une rampe presque verticale… puis tout le parcours en marche arrière. Le circuit n'est pas fermé : le train fait la navette. Compact et spectaculaire, ce modèle d'Anton Schwarzkopf est l'un des premiers coasters lancés modernes.",
+      "dates": [
+        {
+          "year": 1977,
+          "text": "Les premiers Shuttle Loops ouvrent aux États-Unis, lancés par un contrepoids."
+        },
+        {
+          "year": 1978,
+          "text": "Montezooma's Revenge ouvre en Californie, avec un lancement par volant d'inertie."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Montezooma's Revenge",
+          "park": "Knott's Berry Farm",
+          "city": "Buena Park",
+          "country": "États-Unis",
+          "year": 1978,
+          "note": "Le plus célèbre de la série."
+        },
+        {
+          "name": "Psyké Underground",
+          "park": "Walibi Belgium",
+          "city": "Wavre",
+          "country": "Belgique",
+          "year": 1982,
+          "note": "Une navette installée dans un bâtiment."
+        }
+      ],
+      "photos": [
+        {
+          "file": "shuttle_loop_1970",
+          "from": 1970,
+          "caption": "Montezooma's Revenge, Knott's Berry Farm (1978)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Montezooma's_Revenge_at_Knott's_Berry_Farm_05.jpg"
+        },
+        {
+          "file": "shuttle_loop_2000",
+          "from": 2000,
+          "caption": "Greezed Lightnin', Kentucky Kingdom",
+          "author": "Jonrev at en.wikipedia",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Greezed_Lightnin'_(Kentucky_Kingdom).JPG"
+        }
+      ]
+    },
+    {
+      "id": "suspended",
+      "presentation": "Les nacelles pendent sous le rail et se balancent librement : dans les virages, la force centrifuge les fait basculer vers l'extérieur. Les premiers essais sont difficiles, mais la formule réussit avec des tracés bien inclinés, souvent au milieu des arbres ou au-dessus de l'eau.",
+      "dates": [
+        {
+          "year": 1981,
+          "text": "The Bat ouvre à Kings Island ; trop fragile, il ferme après quelques saisons."
+        },
+        {
+          "year": 1984,
+          "text": "Big Bad Wolf, à Busch Gardens Williamsburg, prouve que l'idée fonctionne."
+        },
+        {
+          "year": 1990,
+          "text": "Vampire survole les toits du parc de Chessington."
+        },
+        {
+          "year": 2013,
+          "text": "Orkanen ouvre au Danemark, en version familiale."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Iron Dragon",
+          "park": "Cedar Point",
+          "city": "Sandusky",
+          "country": "États-Unis",
+          "year": 1987,
+          "note": "Il se faufile au-dessus d'un lagon."
+        },
+        {
+          "name": "Vampire",
+          "park": "Chessington World of Adventures",
+          "city": "Chessington",
+          "country": "Royaume-Uni",
+          "year": 1990,
+          "note": "Un classique britannique."
+        },
+        {
+          "name": "Orkanen",
+          "park": "Fårup Sommerland",
+          "city": "Saltum",
+          "country": "Danemark",
+          "year": 2013,
+          "note": "Un modèle familial de Vekoma."
+        }
+      ],
+      "photos": [
+        {
+          "file": "suspended_1980",
+          "from": 1980,
+          "caption": "Iron Dragon, Cedar Point (1987)",
+          "author": "Stratosphere",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Iron_Dragon_Cedar_Point.JPG"
+        },
+        {
+          "file": "suspended_1990",
+          "from": 1990,
+          "caption": "Vampire, Chessington (1990)",
+          "author": "Stefan Scheer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vampire_Chessington.jpg"
+        },
+        {
+          "file": "suspended_2000",
+          "from": 2000,
+          "caption": "The Bat, Kings Island (1993)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_Bat_01.jpg"
+        },
+        {
+          "file": "suspended_2010",
+          "from": 2010,
+          "caption": "Orkanen, Fårup Sommerland (2013)",
+          "author": "Fårupsommerland1975",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Orkanen_-_Fotograf_Torben_Hansen.jpg"
+        }
+      ]
+    },
+    {
+      "id": "boomerang",
+      "presentation": "Le train est tiré en arrière en haut d'une tour, lâché, retourné trois fois, hissé sur une seconde tour… et refait tout à l'envers. Vendu clé en main par Vekoma et peu gourmand en place, c'est l'un des coasters les plus copiés du monde.",
+      "dates": [
+        {
+          "year": 1984,
+          "text": "Les premiers Boomerangs de Vekoma entrent en service."
+        },
+        {
+          "year": 1991,
+          "text": "Sidewinder ouvre à Hersheypark."
+        },
+        {
+          "year": 2001,
+          "text": "La version géante, aux trains inversés, apparaît aux États-Unis."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Jolly Rancher Remix",
+          "park": "Hersheypark",
+          "city": "Hershey",
+          "country": "États-Unis",
+          "year": 1991,
+          "note": "Ouvert sous le nom de Sidewinder."
+        },
+        {
+          "name": "Speed of Sound",
+          "park": "Walibi Holland",
+          "city": "Biddinghuizen",
+          "country": "Pays-Bas",
+          "year": 2000,
+          "note": "Ouvert sous le nom de Boomerang."
+        },
+        {
+          "name": "Stunt Fall",
+          "park": "Parque Warner Madrid",
+          "city": "San Martín de la Vega",
+          "country": "Espagne",
+          "year": 2002,
+          "note": "La version géante, aux trains inversés."
+        }
+      ],
+      "photos": [
+        {
+          "file": "boomerang_1980",
+          "from": 1980,
+          "caption": "Boomerang de Vekoma, Wild Adventures",
+          "author": "WillMcC from Wikipedia english",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vekomaboomerang.jpg"
+        },
+        {
+          "file": "boomerang_1990",
+          "from": 1990,
+          "caption": "Sidewinder, Hersheypark (1991)",
+          "author": "Coasterman1234 at en.wikipedia",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sidewinder_(Lifts).JPG"
+        },
+        {
+          "file": "boomerang_2000",
+          "from": 2000,
+          "caption": "Speed of Sound, Walibi Holland (2000)",
+          "author": "TBloemink",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Speed_of_Sound_Walibi_Holland_4.jpeg"
+        },
+        {
+          "file": "boomerang_2010",
+          "from": 2010,
+          "caption": "Stunt Fall, Parque Warner Madrid (2002)",
+          "author": "Dariogsp",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Stuntfall.jpg"
+        }
+      ]
+    },
+    {
+      "id": "stand_up",
+      "presentation": "On voyage debout, calé contre une selle et sous un harnais, même dans les loopings. La sensation est étrange et les jambes travaillent ! À la mode dans les années 1980 et 1990, le concept a presque disparu, avant un retour en version moderne.",
+      "dates": [
+        {
+          "year": 1982,
+          "text": "Au Japon, Togo fait voyager les premiers passagers debout."
+        },
+        {
+          "year": 1984,
+          "text": "King Cobra, à Kings Island, est le premier conçu dès le départ pour des passagers debout."
+        },
+        {
+          "year": 1998,
+          "text": "The Riddler's Revenge, en Californie, devient le plus grand et le plus rapide du genre."
+        },
+        {
+          "year": 2023,
+          "text": "Pipeline, à Orlando, invente des sièges qui montent et descendent avec le passager."
+        }
+      ],
+      "examples": [
+        {
+          "name": "The Riddler's Revenge",
+          "park": "Six Flags Magic Mountain",
+          "city": "Valencia, Californie",
+          "country": "États-Unis",
+          "year": 1998,
+          "note": "Le géant du genre."
+        },
+        {
+          "name": "Georgia Scorcher",
+          "park": "Six Flags Over Georgia",
+          "city": "Austell",
+          "country": "États-Unis",
+          "year": 1999,
+          "note": "L'un des derniers stand-up classiques."
+        },
+        {
+          "name": "Pipeline: The Surf Coaster",
+          "park": "SeaWorld Orlando",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2023,
+          "note": "On s'y tient comme sur une planche de surf."
+        }
+      ],
+      "photos": [
+        {
+          "file": "stand_up_1980",
+          "from": 1980,
+          "caption": "Shockwave, Kings Dominion (1986)",
+          "author": "ThrillZing",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:A_Shockwave_train_of_standing_riders_going_through_the_vertical_loop_at_Kings_Dominion,_July_2001_-_ThrillZing.jpg"
+        },
+        {
+          "file": "stand_up_1990",
+          "from": 1990,
+          "caption": "The Riddler's Revenge, Six Flags Magic Mountain (1998)",
+          "author": "Jeremy Thompson from United States of America",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Riddlers_Revenge_12.jpg"
+        },
+        {
+          "file": "stand_up_2000",
+          "from": 2000,
+          "caption": "Georgia Scorcher, Six Flags Over Georgia (1999)",
+          "author": "Hagerman",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Georgia_Scorcher_(Six_Flags_Over_Georgia)_01.jpg"
+        },
+        {
+          "file": "stand_up_2010",
+          "from": 2010,
+          "caption": "Green Lantern, Six Flags Great Adventure (2011)",
+          "author": "Jim Capaldi from Springfield PA, United States of America",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Green_Lantern_(Six_Flags_Great_Adventure).jpg"
+        },
+        {
+          "file": "stand_up_2020",
+          "from": 2020,
+          "caption": "Pipeline, SeaWorld Orlando (2023)",
+          "author": "Danielle & Mike Rumble of Ride On Orlando",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pipeline_The_Surf_Coaster's_over-banked_turn.jpg"
+        }
+      ]
+    },
+    {
+      "id": "hyper",
+      "presentation": "Plus de 200 pieds, soit 61 mètres : la barre symbolique des géants. Presque jamais d'inversions, mais une immense descente et une suite de bosses qui décollent les passagers de leur siège. Vitesse et airtime suffisent.",
+      "dates": [
+        {
+          "year": 1989,
+          "text": "Magnum XL-200 est le premier coaster à circuit complet de plus de 61 m."
+        },
+        {
+          "year": 1994,
+          "text": "The Big One devient le plus haut d'Europe, à Blackpool."
+        },
+        {
+          "year": 2002,
+          "text": "Silver Star ouvre à Europa-Park, à 73 m de haut."
+        },
+        {
+          "year": 2012,
+          "text": "Shambhala, en Espagne, atteint 76 m."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Magnum XL-200",
+          "park": "Cedar Point",
+          "city": "Sandusky",
+          "country": "États-Unis",
+          "year": 1989,
+          "note": "Le premier hyper coaster."
+        },
+        {
+          "name": "Silver Star",
+          "park": "Europa-Park",
+          "city": "Rust",
+          "country": "Allemagne",
+          "year": 2002,
+          "note": "73 m de haut, 127 km/h."
+        },
+        {
+          "name": "Shambhala",
+          "park": "PortAventura Park",
+          "city": "Salou",
+          "country": "Espagne",
+          "year": 2012,
+          "note": "76 m de haut."
+        },
+        {
+          "name": "Hyperion",
+          "park": "Energylandia",
+          "city": "Zator",
+          "country": "Pologne",
+          "year": 2018,
+          "note": "77 m de haut, 142 km/h."
+        }
+      ],
+      "photos": [
+        {
+          "file": "hyper_1980",
+          "from": 1980,
+          "caption": "Magnum XL-200, Cedar Point (1989)",
+          "author": "Cards84664",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Cedar_Shores_and_Magnum_XL-200_(2).png"
+        },
+        {
+          "file": "hyper_1990",
+          "from": 1990,
+          "caption": "The Big One, Blackpool (1994)",
+          "author": "BlackpoolJ91",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Big_One_First_Drop.jpg"
+        },
+        {
+          "file": "hyper_2000",
+          "from": 2000,
+          "caption": "Goliath, Six Flags Over Georgia (2006)",
+          "author": "Coasterswim at English Wikipedia",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Goliath3.jpg"
+        },
+        {
+          "file": "hyper_2010",
+          "from": 2010,
+          "caption": "Shambhala, PortAventura Park (2012)",
+          "author": "Jarashi",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Shambala_&_Dragon_Khan2.jpg"
+        },
+        {
+          "file": "hyper_2020",
+          "from": 2020,
+          "caption": "Hyperion, Energylandia (2018)",
+          "author": "Tom a",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Hyperion,_Energylandia_-_2018_Aug_06.jpg"
+        }
+      ]
+    },
+    {
+      "id": "inverted",
+      "presentation": "Le train est accroché sous la voie et les jambes pendent dans le vide. Contrairement au coaster suspendu, la nacelle ne se balance pas : elle peut donc enchaîner loopings et vrilles. Bolliger & Mabillard en a fait un classique.",
+      "dates": [
+        {
+          "year": 1992,
+          "text": "Batman: The Ride ouvre à Six Flags Great America, près de Chicago."
+        },
+        {
+          "year": 1994,
+          "text": "Nemesis se faufile dans un canyon creusé à Alton Towers."
+        },
+        {
+          "year": 1997,
+          "text": "Alpengeist atteint 59 m de haut, en Virginie."
+        },
+        {
+          "year": 2014,
+          "text": "Banshee devient le plus long coaster inversé, à Kings Island."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Batman: The Ride",
+          "park": "Six Flags Great America",
+          "city": "Gurnee",
+          "country": "États-Unis",
+          "year": 1992,
+          "note": "Le premier coaster inversé."
+        },
+        {
+          "name": "Nemesis Reborn",
+          "park": "Alton Towers",
+          "city": "Alton",
+          "country": "Royaume-Uni",
+          "year": 1994,
+          "note": "Une légende européenne, refaite à neuf en 2024."
+        },
+        {
+          "name": "OzIris",
+          "park": "Parc Astérix",
+          "city": "Plailly",
+          "country": "France",
+          "year": 2012,
+          "note": "Le coaster inversé égyptien du parc."
+        },
+        {
+          "name": "Black Mamba",
+          "park": "Phantasialand",
+          "city": "Brühl",
+          "country": "Allemagne",
+          "year": 2006,
+          "note": "Au ras d'un décor africain."
+        }
+      ],
+      "photos": [
+        {
+          "file": "inverted_1990",
+          "from": 1990,
+          "caption": "Batman: The Ride, Six Flags Great America (1992)",
+          "author": "Jeremy Thompson from United States of America",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Batman_The_Ride_at_Six_Flags_Great_America_1.jpg"
+        },
+        {
+          "file": "inverted_2000",
+          "from": 2000,
+          "caption": "Black Mamba, Phantasialand (2006)",
+          "author": "uploader (User:Breakdancer)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Black_mamba_looping.jpg"
+        },
+        {
+          "file": "inverted_2010",
+          "from": 2010,
+          "caption": "Banshee, Kings Island (2014)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Banshee_07.jpg"
+        },
+        {
+          "file": "inverted_2020",
+          "from": 2020,
+          "caption": "Monster, Gröna Lund (2021)",
+          "author": "Vvv7333TheEditor",
+          "license": "CC0",
+          "url": "https://commons.wikimedia.org/wiki/File:MonsterGrönalund.jpg"
+        }
+      ]
+    },
+    {
+      "id": "launched",
+      "presentation": "Pas de longue montée à la chaîne : des moteurs électromagnétiques arrachent le train à la gare. Le tracé n'a plus besoin d'une grande hauteur pour être rapide, et plusieurs lancements peuvent se suivre. C'est le coaster vedette des années 2010 et 2020.",
+      "dates": [
+        {
+          "year": 1996,
+          "text": "Flight of Fear, à Kings Island, inaugure les moteurs linéaires."
+        },
+        {
+          "year": 1999,
+          "text": "The Incredible Hulk propulse son train au milieu de la montée, à Orlando (avec des roues motorisées)."
+        },
+        {
+          "year": 2016,
+          "text": "Taron, à Phantasialand, enchaîne deux lancements dans un décor de basalte."
+        },
+        {
+          "year": 2023,
+          "text": "Toutatis, au Parc Astérix, multiplie les lancements."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Flight of Fear",
+          "park": "Kings Island",
+          "city": "Mason, Ohio",
+          "country": "États-Unis",
+          "year": 1996,
+          "note": "Le pionnier du lancement par moteurs linéaires."
+        },
+        {
+          "name": "The Incredible Hulk Coaster",
+          "park": "Islands of Adventure",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 1999,
+          "note": "Reconstruit en 2016."
+        },
+        {
+          "name": "Taron",
+          "park": "Phantasialand",
+          "city": "Brühl",
+          "country": "Allemagne",
+          "year": 2016,
+          "note": "Réputé pour son décor et son tracé."
+        },
+        {
+          "name": "Toutatis",
+          "park": "Parc Astérix",
+          "city": "Plailly",
+          "country": "France",
+          "year": 2023,
+          "note": "51 m de haut, 110 km/h."
+        }
+      ],
+      "photos": [
+        {
+          "file": "launched_1990",
+          "from": 1990,
+          "caption": "The Incredible Hulk Coaster, Islands of Adventure (1999)",
+          "author": "Lawrence Rayner from Bracknell, United Kindom",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_Hulk_Coaster_(5143123646).jpg"
+        },
+        {
+          "file": "launched_2000",
+          "from": 2000,
+          "caption": "Maverick, Cedar Point (2007)",
+          "author": "https://www.flickr.com/photos/cra1gll0yd/",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Maverick_Cedar_Point.jpg"
+        },
+        {
+          "file": "launched_2010",
+          "from": 2010,
+          "caption": "Helix, Liseberg (2014)",
+          "author": "Albin Olsson",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Helix,_Liseberg_2014-04-26_03_(crop).jpg"
+        },
+        {
+          "file": "launched_2020",
+          "from": 2020,
+          "caption": "Voltron Nevera, Europa-Park (2024)",
+          "author": "Europa-Park PR",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:EP_Voltron.jpg"
+        }
+      ]
+    },
+    {
+      "id": "spinning",
+      "presentation": "Les voitures pivotent librement sur leur châssis : selon le poids des passagers, chaque tour est différent. Sensations fortes ou balade familiale, il s'adapte à tous les publics, et sert désormais à orienter les passagers vers des scènes de décor.",
+      "dates": [
+        {
+          "year": 1997,
+          "text": "Euro-Mir fait tourner ses capsules russes à Europa-Park."
+        },
+        {
+          "year": 2004,
+          "text": "Dragon's Fury et Spinball Whizzer ouvrent au Royaume-Uni."
+        },
+        {
+          "year": 2018,
+          "text": "Time Traveler associe lancements, inversions et rotation, dans le Missouri."
+        },
+        {
+          "year": 2022,
+          "text": "Cosmic Rewind, à EPCOT, oriente ses wagons vers des écrans géants."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Euro-Mir",
+          "park": "Europa-Park",
+          "city": "Rust",
+          "country": "Allemagne",
+          "year": 1997,
+          "note": "Un coaster spatial autour de tours à miroirs."
+        },
+        {
+          "name": "Winja's Fear & Force",
+          "park": "Phantasialand",
+          "city": "Brühl",
+          "country": "Allemagne",
+          "year": 2002,
+          "note": "Deux coasters entremêlés dans un bâtiment."
+        },
+        {
+          "name": "Crush's Coaster",
+          "park": "Disney Adventure World",
+          "city": "Marne-la-Vallée",
+          "country": "France",
+          "year": 2007,
+          "note": "Dans la carapace d'une tortue."
+        }
+      ],
+      "photos": [
+        {
+          "file": "spinning_1990",
+          "from": 1990,
+          "caption": "Euro-Mir, Europa-Park (1997)",
+          "author": "Gabriel Rinaldi",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Euro-Mir_in_Europa-Park_Rust.JPG"
+        },
+        {
+          "file": "spinning_2000",
+          "from": 2000,
+          "caption": "Dragon's Fury, Chessington (2004)",
+          "author": "BenBowser",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dragon's_Fury2.JPG"
+        },
+        {
+          "file": "spinning_2010",
+          "from": 2010,
+          "caption": "Time Traveler, Silver Dollar City (2018)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Time_Traveler_(Silver_Dollar_City)_2.jpg"
+        }
+      ]
+    },
+    {
+      "id": "dive",
+      "presentation": "Le train avance jusqu'au bord du vide, s'arrête quelques secondes… puis plonge à la verticale. Les rangées, très larges, offrent à chacun la vue sur le précipice. Tout l'art consiste à faire durer l'attente.",
+      "dates": [
+        {
+          "year": 1998,
+          "text": "Oblivion plonge dans un trou à Alton Towers : le premier dive coaster."
+        },
+        {
+          "year": 2005,
+          "text": "SheiKra ouvre en Floride, avec une chute à 90 degrés."
+        },
+        {
+          "year": 2015,
+          "text": "Baron 1898 raconte l'histoire d'une mine, à Efteling."
+        },
+        {
+          "year": 2019,
+          "text": "Yukon Striker ouvre au Canada : 68 m de haut, avec un looping."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Oblivion",
+          "park": "Alton Towers",
+          "city": "Alton",
+          "country": "Royaume-Uni",
+          "year": 1998,
+          "note": "Le premier du genre."
+        },
+        {
+          "name": "Griffon",
+          "park": "Busch Gardens Williamsburg",
+          "city": "Williamsburg",
+          "country": "États-Unis",
+          "year": 2007,
+          "note": "Deux plongeons, des wagons sans plancher."
+        },
+        {
+          "name": "Baron 1898",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 2015,
+          "note": "Une plongée dans un puits de mine."
+        },
+        {
+          "name": "Valkyria",
+          "park": "Liseberg",
+          "city": "Göteborg",
+          "country": "Suède",
+          "year": 2018,
+          "note": "50 m de chute."
+        }
+      ],
+      "photos": [
+        {
+          "file": "dive_1990",
+          "from": 1990,
+          "caption": "Oblivion, Alton Towers (1998)",
+          "author": "BWard 1997",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Alton_Towers_-_Oblivion_Ride_5-9-2025_(2).jpg"
+        },
+        {
+          "file": "dive_2000",
+          "from": 2000,
+          "caption": "Griffon, Busch Gardens Williamsburg (2007)",
+          "author": "Sebastian Hirsch (Diskussion)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Griffon_First_Drop.jpg"
+        },
+        {
+          "file": "dive_2010",
+          "from": 2010,
+          "caption": "Baron 1898, Efteling (2015)",
+          "author": "Sjoerdswfj",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Baronaanzicht.JPG"
+        },
+        {
+          "file": "dive_2020",
+          "from": 2020,
+          "caption": "Emperor, SeaWorld San Diego (2022)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Emperor_(SeaWorld_San_Diego)_1.jpg"
+        }
+      ]
+    },
+    {
+      "id": "flying",
+      "presentation": "Les passagers s'allongent face au sol, et le train vole sous le rail. Le siège bascule après l'embarquement pour mettre tout le monde à plat ventre. La figure reine est le « pretzel loop », un looping plongeant qui écrase les passagers dans leur siège.",
+      "dates": [
+        {
+          "year": 1997,
+          "text": "Skytrak, à Manchester, est le premier essai, avec une personne par wagon."
+        },
+        {
+          "year": 2000,
+          "text": "Stealth, en Californie, est le premier grand coaster volant."
+        },
+        {
+          "year": 2002,
+          "text": "Air, à Alton Towers, est le premier modèle de Bolliger & Mabillard."
+        },
+        {
+          "year": 2020,
+          "text": "F.L.Y., à Phantasialand, ajoute deux lancements et un décor complet."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Galactica",
+          "park": "Alton Towers",
+          "city": "Alton",
+          "country": "Royaume-Uni",
+          "year": 2002,
+          "note": "Ouvert sous le nom d'Air."
+        },
+        {
+          "name": "Manta",
+          "park": "SeaWorld Orlando",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2009,
+          "note": "Il frôle l'eau comme une raie."
+        },
+        {
+          "name": "The Flying Dinosaur",
+          "park": "Universal Studios Japan",
+          "city": "Osaka",
+          "country": "Japon",
+          "year": 2016,
+          "note": "Emporté par un ptéranodon."
+        },
+        {
+          "name": "F.L.Y.",
+          "park": "Phantasialand",
+          "city": "Brühl",
+          "country": "Allemagne",
+          "year": 2020,
+          "note": "Le premier coaster volant lancé."
+        }
+      ],
+      "photos": [
+        {
+          "file": "flying_2000",
+          "from": 2000,
+          "caption": "Superman: Ultimate Flight, Six Flags Great America (2003)",
+          "author": "Plighting Engineerd",
+          "license": "CC0",
+          "url": "https://commons.wikimedia.org/wiki/File:Superman_Ultimate_Flight_(Six_Flags_Great_America)_-_August_2026.jpg"
+        },
+        {
+          "file": "flying_2010",
+          "from": 2010,
+          "caption": "Acrobat, Nagashima Spa Land (2015)",
+          "author": "Freddo",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pretzel_Loop_Acrobat_Arashi_Nagashima_Spa_Land.jpg"
+        },
+        {
+          "file": "flying_2020",
+          "from": 2020,
+          "caption": "F.L.Y., Phantasialand (2020)",
+          "author": "Stefan Senger",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:FLY-Train-1.jpg"
+        }
+      ]
+    },
+    {
+      "id": "giga",
+      "presentation": "Au-delà de 300 pieds, soit 91 mètres, on parle de giga coaster. La première descente dure plusieurs secondes et la vitesse approche ou dépasse 145 km/h. Il en existe une poignée dans le monde : le coût, la place et les fondations sont hors normes.",
+      "dates": [
+        {
+          "year": 2000,
+          "text": "Millennium Force, à Cedar Point, franchit les 91 m et remplace la chaîne par un câble."
+        },
+        {
+          "year": 2000,
+          "text": "Steel Dragon 2000 ouvre au Japon : 97 m de haut et 2 479 m de long."
+        },
+        {
+          "year": 2015,
+          "text": "Fury 325 monte à 99 m, à la frontière des deux Carolines."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Millennium Force",
+          "park": "Cedar Point",
+          "city": "Sandusky",
+          "country": "États-Unis",
+          "year": 2000,
+          "note": "Le premier giga coaster."
+        },
+        {
+          "name": "Steel Dragon 2000",
+          "park": "Nagashima Spa Land",
+          "city": "Kuwana",
+          "country": "Japon",
+          "year": 2000,
+          "note": "Le plus long du monde pendant un quart de siècle."
+        },
+        {
+          "name": "Leviathan",
+          "park": "Canada's Wonderland",
+          "city": "Vaughan",
+          "country": "Canada",
+          "year": 2012,
+          "note": "93 m de haut."
+        },
+        {
+          "name": "Fury 325",
+          "park": "Carowinds",
+          "city": "Charlotte",
+          "country": "États-Unis",
+          "year": 2015,
+          "note": "99 m de haut, 153 km/h."
+        }
+      ],
+      "photos": [
+        {
+          "file": "giga_2000",
+          "from": 2000,
+          "caption": "Millennium Force, Cedar Point (2000)",
+          "author": "Coasterman1234",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Millennium_Force_(Cedar_Point)_06.JPG"
+        },
+        {
+          "file": "giga_2010",
+          "from": 2010,
+          "caption": "Fury 325, Carowinds (2015)",
+          "author": "Martin Lewison",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fury_325_(Carowinds)_1.jpg"
+        },
+        {
+          "file": "giga_2020",
+          "from": 2020,
+          "caption": "Orion, Kings Island (2020)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Orion_(Kings_Island)_1.jpg"
+        }
+      ]
+    },
+    {
+      "id": "hydraulic_launch",
+      "presentation": "De l'huile sous pression entraîne un énorme treuil, qui tire le train par un câble. L'accélération est foudroyante : plus de 100 km/h gagnés en deux ou trois secondes. Spectaculaire mais exigeant en entretien, le système est peu à peu remplacé par les moteurs linéaires.",
+      "dates": [
+        {
+          "year": 2002,
+          "text": "Xcelerator, à Knott's Berry Farm, est le premier du genre."
+        },
+        {
+          "year": 2005,
+          "text": "Rita ouvre à Alton Towers : 98 km/h en un peu plus de deux secondes."
+        },
+        {
+          "year": 2010,
+          "text": "Formula Rossa atteint 240 km/h à Abou Dabi, record du monde de l'époque."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Xcelerator",
+          "park": "Knott's Berry Farm",
+          "city": "Buena Park",
+          "country": "États-Unis",
+          "year": 2002,
+          "note": "Le premier lancement hydraulique."
+        },
+        {
+          "name": "Rita",
+          "park": "Alton Towers",
+          "city": "Alton",
+          "country": "Royaume-Uni",
+          "year": 2005,
+          "note": "Une course de dragsters."
+        },
+        {
+          "name": "Formula Rossa",
+          "park": "Ferrari World",
+          "city": "Abou Dabi",
+          "country": "Émirats arabes unis",
+          "year": 2010,
+          "note": "240 km/h ; les passagers portent des lunettes."
+        }
+      ],
+      "photos": [
+        {
+          "file": "hydraulic_launch_2000",
+          "from": 2000,
+          "caption": "Xcelerator, Knott's Berry Farm (2002)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Xcelerator_(Knott's_Berry_Farm)_2.jpg"
+        },
+        {
+          "file": "hydraulic_launch_2010",
+          "from": 2010,
+          "caption": "Formula Rossa, Ferrari World (2010)",
+          "author": "Jazon88",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Formula_Rossa_coaster.jpg"
+        }
+      ]
+    },
+    {
+      "id": "fourth_dimension",
+      "presentation": "Les sièges, placés de chaque côté de la voie, tournent sur leur propre axe. Sur les plus grands, un rail supplémentaire commande la rotation ; sur les plus petits, les sièges basculent librement. On ne sait jamais où sont le ciel et le sol.",
+      "dates": [
+        {
+          "year": 2002,
+          "text": "X ouvre à Magic Mountain, en Californie ; il devient X2 en 2008."
+        },
+        {
+          "year": 2006,
+          "text": "Eejanaika, au pied du mont Fuji, totalise quatorze inversions, sièges compris."
+        },
+        {
+          "year": 2015,
+          "text": "La version à rotation libre de S&S apparaît au Texas."
+        }
+      ],
+      "examples": [
+        {
+          "name": "X2",
+          "park": "Six Flags Magic Mountain",
+          "city": "Valencia, Californie",
+          "country": "États-Unis",
+          "year": 2002,
+          "note": "Le premier coaster 4e dimension."
+        },
+        {
+          "name": "Eejanaika",
+          "park": "Fuji-Q Highland",
+          "city": "Fujiyoshida",
+          "country": "Japon",
+          "year": 2006,
+          "note": "Quatorze inversions, sièges compris."
+        },
+        {
+          "name": "Dinoconda",
+          "park": "China Dinosaurs Park",
+          "city": "Changzhou",
+          "country": "Chine",
+          "year": 2012,
+          "note": "Le géant chinois."
+        }
+      ],
+      "photos": [
+        {
+          "file": "fourth_dimension_2000",
+          "from": 2000,
+          "caption": "X2, Six Flags Magic Mountain (2002)",
+          "author": "WillMcC",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:X2-firstdrop.jpg"
+        },
+        {
+          "file": "fourth_dimension_2010",
+          "from": 2010,
+          "caption": "Dinoconda, China Dinosaurs Park (2012)",
+          "author": "Martin Lewison",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dinoconda_(China_Dinosaurs_Park)_1.jpg"
+        },
+        {
+          "file": "fourth_dimension_2020",
+          "from": 2020,
+          "caption": "The Joker, Six Flags Over Texas (2017)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Joker_(Six_Flags_Over_Texas)_1.jpg"
+        }
+      ]
+    },
+    {
+      "id": "strata",
+      "presentation": "Plus de 400 pieds, soit 122 mètres. Le concept des pionniers : un lancement brutal, une tour vertigineuse, une chute verticale, le tout en moins d'une minute. Ces monstres coûtent très cher et leur mécanique souffre : deux seulement ont été construits avant les années 2020.",
+      "dates": [
+        {
+          "year": 2003,
+          "text": "Top Thrill Dragster atteint 128 m et 193 km/h à Cedar Point."
+        },
+        {
+          "year": 2005,
+          "text": "Kingda Ka monte à 139 m et lance ses trains à 206 km/h."
+        },
+        {
+          "year": 2024,
+          "text": "Top Thrill 2 renaît avec trois lancements par moteurs linéaires."
+        },
+        {
+          "year": 2025,
+          "text": "Kingda Ka est démoli ; Falcons Flight ouvre en Arabie saoudite et bat les records."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Top Thrill 2",
+          "park": "Cedar Point",
+          "city": "Sandusky",
+          "country": "États-Unis",
+          "year": 2003,
+          "note": "Top Thrill Dragster jusqu'à sa transformation de 2024."
+        },
+        {
+          "name": "Kingda Ka",
+          "park": "Six Flags Great Adventure",
+          "city": "Jackson, New Jersey",
+          "country": "États-Unis",
+          "year": 2005,
+          "note": "139 m ; fermé en 2024, démoli en 2025."
+        },
+        {
+          "name": "Falcons Flight",
+          "park": "Six Flags Qiddiya City",
+          "city": "Qiddiya",
+          "country": "Arabie saoudite",
+          "year": 2025,
+          "note": "Le nouveau détenteur des records."
+        }
+      ],
+      "photos": [
+        {
+          "file": "strata_2000",
+          "from": 2000,
+          "caption": "Top Thrill Dragster, Cedar Point (2003)",
+          "author": "Craig Lloyd from Fort Wayne, United States",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Top_Thrill_Dragster_at_Cedar_Point.jpg"
+        },
+        {
+          "file": "strata_2010",
+          "from": 2010,
+          "caption": "Kingda Ka, Six Flags Great Adventure (2005)",
+          "author": "Dusso Janladde",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Kingda_Ka.jpg"
+        },
+        {
+          "file": "strata_2020",
+          "from": 2020,
+          "caption": "Top Thrill 2, Cedar Point (2024)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Top_Thrill_2_train_descending_top_hat.jpg"
+        }
+      ]
+    },
+    {
+      "id": "beyond_vertical",
+      "presentation": "Le wagon grimpe à la verticale, le nez vers le ciel, puis bascule dans une chute de plus de 90 degrés : un instant, on plonge vers l'arrière. Le modèle tient sur un petit terrain et se charge d'inversions, ce qui en a fait un grand succès commercial.",
+      "dates": [
+        {
+          "year": 2003,
+          "text": "Vild-Svinet, au Danemark, est le premier Euro-Fighter de Gerstlauer."
+        },
+        {
+          "year": 2011,
+          "text": "Takabisha, au Japon, descend à 121 degrés."
+        },
+        {
+          "year": 2013,
+          "text": "The Smiler retourne ses passagers quatorze fois : record du monde."
+        },
+        {
+          "year": 2019,
+          "text": "TMNT Shellraiser descend à 121,5 degrés dans un centre commercial."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Vild-Svinet",
+          "park": "BonBon-Land",
+          "city": "Holme-Olstrup",
+          "country": "Danemark",
+          "year": 2003,
+          "note": "Le premier, avec une chute à 97 degrés."
+        },
+        {
+          "name": "Takabisha",
+          "park": "Fuji-Q Highland",
+          "city": "Fujiyoshida",
+          "country": "Japon",
+          "year": 2011,
+          "note": "121 degrés."
+        },
+        {
+          "name": "The Smiler",
+          "park": "Alton Towers",
+          "city": "Alton",
+          "country": "Royaume-Uni",
+          "year": 2013,
+          "note": "Quatorze inversions."
+        }
+      ],
+      "photos": [
+        {
+          "file": "beyond_vertical_2000",
+          "from": 2000,
+          "caption": "Vild-Svinet, BonBon-Land (2003)",
+          "author": "milst1 (Martin Lewison)",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vildsvinet_(BonBon-Land).jpg"
+        },
+        {
+          "file": "beyond_vertical_2010",
+          "from": 2010,
+          "caption": "The Smiler, Alton Towers (2013)",
+          "author": "BenBowser",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:TheSmiler2015(2).JPG"
+        },
+        {
+          "file": "beyond_vertical_2020",
+          "from": 2020,
+          "caption": "TMNT Shellraiser, Nickelodeon Universe (2019)",
+          "author": "Coaster Thrills",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:TMNT_Shellraiser_drop.png"
+        }
+      ]
+    },
+    {
+      "id": "motorbike",
+      "presentation": "Fini les sièges : on enfourche une moto, une motoneige ou un cheval, penché vers l'avant. Le dos est libre et le paysage défile de près. Un lancement remplace la montée, pour démarrer comme au feu vert.",
+      "dates": [
+        {
+          "year": 1977,
+          "text": "Steeplechase, à Blackpool, fait déjà chevaucher des chevaux sur trois voies parallèles."
+        },
+        {
+          "year": 2004,
+          "text": "Booster Bike, aux Pays-Bas, est le premier coaster moto moderne."
+        },
+        {
+          "year": 2016,
+          "text": "Tron Lightcycle Power Run ouvre avec Shanghai Disneyland."
+        },
+        {
+          "year": 2019,
+          "text": "La moto de Hagrid devient un coaster à sept lancements, à Orlando."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Booster Bike",
+          "park": "Toverland",
+          "city": "Sevenum",
+          "country": "Pays-Bas",
+          "year": 2004,
+          "note": "Le premier coaster moto de Vekoma."
+        },
+        {
+          "name": "Tron Lightcycle Power Run",
+          "park": "Shanghai Disneyland",
+          "city": "Shanghai",
+          "country": "Chine",
+          "year": 2016,
+          "note": "Une copie roule aussi en Floride."
+        },
+        {
+          "name": "Hagrid's Magical Creatures Motorbike Adventure",
+          "park": "Islands of Adventure",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2019,
+          "note": "Sept lancements et une chute libre du rail."
+        }
+      ],
+      "photos": [
+        {
+          "file": "motorbike_2000",
+          "from": 2000,
+          "caption": "Booster Bike, Toverland (2004)",
+          "author": "Nesjrien",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Booster-Bike.jpg"
+        },
+        {
+          "file": "motorbike_2010",
+          "from": 2010,
+          "caption": "Tron Lightcycle Power Run, Shanghai Disneyland (2016)",
+          "author": "Jedi94",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:TRON_Lightcycle_Power_Run,_attraction_exterior.jpg"
+        },
+        {
+          "file": "motorbike_2020",
+          "from": 2020,
+          "caption": "Tron Lightcycle / Run, Magic Kingdom (2023)",
+          "author": "Carter Johnson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Tron_Lightcycle_Power_Run_(Magic_Kingdom)_5.jpg"
+        }
+      ]
+    },
+    {
+      "id": "water_coaster",
+      "presentation": "Moitié coaster, moitié attraction aquatique : des bateaux roulent sur des rails, plongent dans un bassin, flottent un moment, puis repartent. Idéal pour l'été, mais il demande à la fois des ingénieurs de voie et des spécialistes de l'eau.",
+      "dates": [
+        {
+          "year": 1998,
+          "text": "Journey to Atlantis ouvre à SeaWorld Orlando."
+        },
+        {
+          "year": 2000,
+          "text": "Poseidon ouvre dans le quartier grec d'Europa-Park."
+        },
+        {
+          "year": 2007,
+          "text": "Le Hollandais volant raconte une légende maritime, à Efteling."
+        },
+        {
+          "year": 2021,
+          "text": "Krampus Expédition ouvre à Nigloland, en Champagne."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Journey to Atlantis",
+          "park": "SeaWorld Orlando",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 1998,
+          "note": "Entre parcours scénique et coaster."
+        },
+        {
+          "name": "Poseidon",
+          "park": "Europa-Park",
+          "city": "Rust",
+          "country": "Allemagne",
+          "year": 2000,
+          "note": "Au milieu de temples grecs."
+        },
+        {
+          "name": "Krampus Expédition",
+          "park": "Nigloland",
+          "city": "Dolancourt",
+          "country": "France",
+          "year": 2021,
+          "note": "Un coaster aquatique de Mack Rides."
+        }
+      ],
+      "photos": [
+        {
+          "file": "water_coaster_2000",
+          "from": 2000,
+          "caption": "Poseidon, Europa-Park (2000)",
+          "author": "Stefan Scheer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Europapark_Poseidon.jpg"
+        },
+        {
+          "file": "water_coaster_2010",
+          "from": 2010,
+          "caption": "Vonkaputous, Linnanmäki, Helsinki",
+          "author": "Skorpion87",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Vonkaputous_Linnanmäki_Helsinki.JPG"
+        },
+        {
+          "file": "water_coaster_2020",
+          "from": 2020,
+          "caption": "Krampus Expédition, Nigloland (2021)",
+          "author": "Freddo",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Krampus_Expédition_à_Nigloland.jpg"
+        }
+      ]
+    },
+    {
+      "id": "wing",
+      "presentation": "Les sièges dépassent de chaque côté de la voie, comme des ailes : rien au-dessus, rien au-dessous. Le tracé frôle volontairement des obstacles, murs, arches ou trous de serrure, pour faire croire à la collision.",
+      "dates": [
+        {
+          "year": 2011,
+          "text": "Raptor ouvre à Gardaland : le premier Wing Coaster de Bolliger & Mabillard."
+        },
+        {
+          "year": 2012,
+          "text": "The Swarm et X-Flight suivent au Royaume-Uni et aux États-Unis."
+        },
+        {
+          "year": 2013,
+          "text": "GateKeeper passe à travers le portail d'entrée de Cedar Point."
+        },
+        {
+          "year": 2025,
+          "text": "Rapterra ajoute un lancement, en Virginie."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Raptor",
+          "park": "Gardaland",
+          "city": "Castelnuovo del Garda",
+          "country": "Italie",
+          "year": 2011,
+          "note": "Le premier."
+        },
+        {
+          "name": "GateKeeper",
+          "park": "Cedar Point",
+          "city": "Sandusky",
+          "country": "États-Unis",
+          "year": 2013,
+          "note": "Il traverse deux trous de serrure."
+        },
+        {
+          "name": "Fēnix",
+          "park": "Toverland",
+          "city": "Sevenum",
+          "country": "Pays-Bas",
+          "year": 2018,
+          "note": "Au cœur d'un décor celtique."
+        }
+      ],
+      "photos": [
+        {
+          "file": "wing_2010",
+          "from": 2010,
+          "caption": "X-Flight, Six Flags Great America (2012)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:X-Flight_train_exiting_inversion.jpg"
+        },
+        {
+          "file": "wing_2020",
+          "from": 2020,
+          "caption": "GateKeeper, Cedar Point (2013)",
+          "author": "Jeremy Thompson from United States of America",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:GateKeeper_004_(9547691513).jpg"
+        }
+      ]
+    },
+    {
+      "id": "hybrid",
+      "presentation": "Une vieille charpente en bois fatiguée reçoit un rail en acier profilé : le coaster renaît, avec des bosses serrées et même des inversions. Rocky Mountain Construction (RMC) a lancé la mode en transformant des géants usés ; certains hybrides sont désormais construits à neuf.",
+      "dates": [
+        {
+          "year": 2011,
+          "text": "New Texas Giant ouvre : le premier coaster en bois converti par RMC."
+        },
+        {
+          "year": 2013,
+          "text": "Outlaw Run retourne son train sur une voie en bois, dans le Missouri."
+        },
+        {
+          "year": 2018,
+          "text": "Steel Vengeance dépasse 60 m, à Cedar Point."
+        },
+        {
+          "year": 2019,
+          "text": "Zadra, en Pologne, est un hybride construit à neuf."
+        }
+      ],
+      "examples": [
+        {
+          "name": "New Texas Giant",
+          "park": "Six Flags Over Texas",
+          "city": "Arlington",
+          "country": "États-Unis",
+          "year": 2011,
+          "note": "Le premier de tous."
+        },
+        {
+          "name": "Steel Vengeance",
+          "park": "Cedar Point",
+          "city": "Sandusky",
+          "country": "États-Unis",
+          "year": 2018,
+          "note": "62 m de haut, quatre inversions."
+        },
+        {
+          "name": "Zadra",
+          "park": "Energylandia",
+          "city": "Zator",
+          "country": "Pologne",
+          "year": 2019,
+          "note": "Près de 63 m de haut."
+        },
+        {
+          "name": "Iron Gwazi",
+          "park": "Busch Gardens Tampa Bay",
+          "city": "Tampa",
+          "country": "États-Unis",
+          "year": 2022,
+          "note": "Une chute à 91 degrés."
+        }
+      ],
+      "photos": [
+        {
+          "file": "hybrid_2010",
+          "from": 2010,
+          "caption": "New Texas Giant, Six Flags Over Texas (2011)",
+          "author": "SFOTPR",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_NEW_Texas_Giant.jpg"
+        },
+        {
+          "file": "hybrid_2020",
+          "from": 2020,
+          "caption": "Iron Gwazi, Busch Gardens Tampa Bay (2022)",
+          "author": "Adog",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Iron_Gwazi_(11).jpg"
+        }
+      ]
+    },
+    {
+      "id": "single_rail",
+      "presentation": "Un seul rail, étroit, que les passagers enjambent à la file. Le train est si fin qu'il passe partout : virages secs, inversions serrées, sensation d'être seul au monde. La capacité est faible, mais le prix et l'emprise au sol aussi.",
+      "dates": [
+        {
+          "year": 2018,
+          "text": "RailBlazer et Wonder Woman Golden Lasso Coaster ouvrent aux États-Unis."
+        },
+        {
+          "year": 2021,
+          "text": "Jersey Devil Coaster double presque la mise avec un tracé de 914 m."
+        },
+        {
+          "year": 2022,
+          "text": "Wonder Woman Flight of Courage dépasse 1 000 m, en Californie."
+        }
+      ],
+      "examples": [
+        {
+          "name": "RailBlazer",
+          "park": "California's Great America",
+          "city": "Santa Clara",
+          "country": "États-Unis",
+          "year": 2018,
+          "note": "L'un des deux premiers."
+        },
+        {
+          "name": "Jersey Devil Coaster",
+          "park": "Six Flags Great Adventure",
+          "city": "Jackson, New Jersey",
+          "country": "États-Unis",
+          "year": 2021,
+          "note": "40 m de haut."
+        },
+        {
+          "name": "Wonder Woman Flight of Courage",
+          "park": "Six Flags Magic Mountain",
+          "city": "Valencia, Californie",
+          "country": "États-Unis",
+          "year": 2022,
+          "note": "Le géant du genre."
+        }
+      ],
+      "photos": [
+        {
+          "file": "single_rail_2010",
+          "from": 2010,
+          "caption": "RailBlazer, California's Great America (2018)",
+          "author": "Martin Lewison from Forest Hills, NY, U.S.A.",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:RailBlazer_(44990050352).jpg"
+        },
+        {
+          "file": "single_rail_2020",
+          "from": 2020,
+          "caption": "Wonder Woman Flight of Courage, Six Flags Magic Mountain (2022)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wonder_Woman_Flight_of_Courage_1.jpg"
+        }
+      ]
+    },
+    {
+      "id": "carousel",
+      "presentation": "Des chevaux sculptés montent et descendent au son de l'orgue, sur un plateau qui tourne. Né des jeux équestres, devenu attraction foraine au XIXe siècle grâce à la vapeur, le carrousel est l'attraction la plus universelle : presque aucun parc ne s'en passe.",
+      "dates": [
+        {
+          "year": 1861,
+          "text": "Un manège à vapeur est exploité en Angleterre par Thomas Bradshaw."
+        },
+        {
+          "year": 1955,
+          "text": "Disneyland ouvre avec le carrousel du roi Arthur, vieux de plusieurs décennies."
+        },
+        {
+          "year": 2011,
+          "text": "Jane's Carousel, de 1922, s'installe au pied du pont de Brooklyn dans un pavillon transparent."
+        }
+      ],
+      "examples": [
+        {
+          "name": "King Arthur Carrousel",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1955,
+          "note": "Un manège des années 1920 remonté pour Disneyland."
+        },
+        {
+          "name": "Flying Horses Carousel",
+          "park": "Oak Bluffs",
+          "city": "Martha's Vineyard",
+          "country": "États-Unis",
+          "year": 1876,
+          "note": "Parmi les plus anciens en service aux États-Unis."
+        },
+        {
+          "name": "Jane's Carousel",
+          "park": "Brooklyn Bridge Park",
+          "city": "New York",
+          "country": "États-Unis",
+          "year": 2011,
+          "note": "Restauré pendant plus de vingt ans."
+        }
+      ],
+      "photos": [
+        {
+          "file": "carousel_1950",
+          "from": 1950,
+          "caption": "Carrousel du parc Gorki, Moscou (en 1955)",
+          "author": "Glavarkhiv Moskvy (archives de Moscou)",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:History_of_children's_holidays_by_mos.ru_04.jpg"
+        },
+        {
+          "file": "carousel_1970",
+          "from": 1970,
+          "caption": "King Arthur Carrousel, Disneyland (1955)",
+          "author": "Anthony Giorgio",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:King_Arthur_Carrousel.jpg"
+        },
+        {
+          "file": "carousel_1990",
+          "from": 1990,
+          "caption": "Carrousel de Central Park, New York",
+          "author": "Ajay Suresh from New York, NY, USA",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Central_Park_Carousel_(49019860351).jpg"
+        },
+        {
+          "file": "carousel_2010",
+          "from": 2010,
+          "caption": "Jane's Carousel, New York (2011)",
+          "author": "MusikAnimal",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Jane's_Carousel,_Dumbo_Brooklyn_in_July_2017.jpg"
+        }
+      ]
+    },
+    {
+      "id": "swing_ride",
+      "presentation": "Une couronne tourne, les chaînes s'écartent, et les sièges s'envolent. Simple et poétique, l'attraction existe depuis plus d'un siècle. Les modèles modernes inclinent et ondulent leur toit pour créer un effet de vagues.",
+      "dates": [
+        {
+          "year": 1900,
+          "text": "Les chaises volantes se répandent dans les foires au tournant du siècle (date approchée)."
+        },
+        {
+          "year": 1974,
+          "text": "Le Wellenflug de Zierer, au toit incliné et ondulant, s'impose dans les années 1970 (date approchée)."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Wave Swinger",
+          "park": "Nombreux parcs",
+          "city": "",
+          "country": "Monde",
+          "year": 0,
+          "note": "Le modèle à vagues est devenu le standard."
+        },
+        {
+          "name": "Silly Symphony Swings",
+          "park": "Disney California Adventure",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 2010,
+          "note": "Mickey chef d'orchestre y déclenche la tempête."
+        }
+      ],
+      "photos": [
+        {
+          "file": "swing_ride_1950",
+          "from": 1950,
+          "caption": "Chaises volantes à Stralsund, Allemagne (après 1950)",
+          "author": "Richard Peter",
+          "license": "CC BY-SA 3.0 de",
+          "url": "https://commons.wikimedia.org/wiki/File:Fotothek_df_ps_0005287_Kirchen_^_Basiliken_^_Karussells_^_Kinderkarussells.jpg"
+        },
+        {
+          "file": "swing_ride_1970",
+          "from": 1970,
+          "caption": "Wellenflug, fête foraine de Hanovre",
+          "author": "Christian Hartlep",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wellenflug_01.jpg"
+        },
+        {
+          "file": "swing_ride_1990",
+          "from": 1990,
+          "caption": "Wellenflug, Phantasialand",
+          "author": "Harold R",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wellenflug_Phantasialand.jpg"
+        },
+        {
+          "file": "swing_ride_2010",
+          "from": 2010,
+          "caption": "Chaises volantes à Dülmen, Allemagne (en 2014)",
+          "author": "Dietmar Rabich",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dülmen,_Viktorkirmes_auf_dem_Overbergplatz_--_2014_--_3738.jpg"
+        }
+      ]
+    },
+    {
+      "id": "bumper_cars",
+      "presentation": "Sur une piste de métal sous un plafond grillagé, de petites voitures électriques se poursuivent et se percutent. On conduit soi-même : le passager devient acteur du chaos. L'attraction traverse les époques sans presque changer.",
+      "dates": [
+        {
+          "year": 1920,
+          "text": "Les frères Stoehrer font connaître le Dodgem, dans le Massachusetts."
+        },
+        {
+          "year": 1925,
+          "text": "Les frères Lusse s'imposent dans les années 1920 avec des voitures plus solides (date approchée)."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Autos tamponneuses Lusse",
+          "park": "Knoebels",
+          "city": "Elysburg",
+          "country": "États-Unis",
+          "year": 0,
+          "note": "Des voitures Lusse entretenues avec soin."
+        },
+        {
+          "name": "Autos tamponneuses",
+          "park": "Foire du Trône",
+          "city": "Paris",
+          "country": "France",
+          "year": 0,
+          "note": "Un classique des foires françaises."
+        }
+      ],
+      "photos": [
+        {
+          "file": "bumper_cars_1970",
+          "from": 1970,
+          "caption": "Autos tamponneuses à Amsterdam (en 1972)",
+          "author": "W. Punt for Anefo",
+          "license": "CC0",
+          "url": "https://commons.wikimedia.org/wiki/File:Jordaanfestival,_botsautootjes,_Bestanddeelnr_925-8659.jpg"
+        },
+        {
+          "file": "bumper_cars_2000",
+          "from": 2000,
+          "caption": "Autos tamponneuses du Trocadero, Londres (en 2008)",
+          "author": "Master Man",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:London_Trocadero_bumper_cars.jpg"
+        },
+        {
+          "file": "bumper_cars_2010",
+          "from": 2010,
+          "caption": "Autos tamponneuses d'Amanzimtoti, Afrique du Sud",
+          "author": "Ossewa",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dodgems_Amanzimtoti_02.jpg"
+        }
+      ]
+    },
+    {
+      "id": "rotor",
+      "presentation": "Le cylindre tourne de plus en plus vite, les passagers sont plaqués à la paroi… et le plancher descend ! La force centrifuge suffit à les tenir. Des spectateurs observaient souvent la scène depuis une galerie. Son descendant fermé, le Gravitron, a conquis les fêtes foraines.",
+      "dates": [
+        {
+          "year": 1949,
+          "text": "L'ingénieur allemand Ernst Hoffmeister présente le Rotor à la fin des années 1940."
+        },
+        {
+          "year": 1951,
+          "text": "Des Rotors s'installent à Luna Park Sydney et à Londres, pour le Festival of Britain."
+        },
+        {
+          "year": 1983,
+          "text": "Le Gravitron, version fermée où chacun glisse le long de la paroi, est lancé aux États-Unis."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Rotor",
+          "park": "Luna Park Sydney",
+          "city": "Sydney",
+          "country": "Australie",
+          "year": 1951,
+          "note": "Reconstruit depuis, l'un des derniers en service."
+        }
+      ],
+      "photos": [
+        {
+          "file": "rotor_1960",
+          "from": 1960,
+          "caption": "The Rotor, Cedar Point (années 1960)",
+          "author": "Cedar Fair, L.P.",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Cedar_Point_Rotor_in_the_1960s.jpg"
+        },
+        {
+          "file": "rotor_1980",
+          "from": 1980,
+          "caption": "Gravitron (années 1980)",
+          "author": "Jud McCranie",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Gravitron_1980s.jpg"
+        },
+        {
+          "file": "rotor_2000",
+          "from": 2000,
+          "caption": "Rotor, Luna Park Sydney",
+          "author": "Saberwyn at en.wikipedia",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Rotormidcyclelunapraksyd.JPG"
+        },
+        {
+          "file": "rotor_2020",
+          "from": 2020,
+          "caption": "Rotor forain, Belgique (en 2024)",
+          "author": "LudoMoens",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Rotor_Van_Vugt.jpg"
+        }
+      ]
+    },
+    {
+      "id": "teacups",
+      "presentation": "Trois rotations à la fois : le grand plateau, les petits plateaux, et la tasse que l'on fait tourner soi-même avec le volant central. Doux ou vertigineux, c'est chaque passager qui décide.",
+      "dates": [
+        {
+          "year": 1955,
+          "text": "Les tasses du Chapelier fou tournent dès l'ouverture de Disneyland."
+        },
+        {
+          "year": 1992,
+          "text": "Disneyland Paris ouvre avec ses propres tasses, sous une verrière."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Mad Tea Party",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1955,
+          "note": "Sur le thème d'Alice au pays des merveilles."
+        },
+        {
+          "name": "Mad Hatter's Tea Cups",
+          "park": "Disneyland Park (Paris)",
+          "city": "Marne-la-Vallée",
+          "country": "France",
+          "year": 1992,
+          "note": "Sous une grande verrière."
+        },
+        {
+          "name": "Sirocco",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 1988,
+          "note": "Monsieur Cannibale et ses marmites jusqu'à sa transformation."
+        }
+      ],
+      "photos": [
+        {
+          "file": "teacups_1950",
+          "from": 1950,
+          "caption": "Mad Tea Party, Disneyland (1955)",
+          "author": "Ellen Levy Finch",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:TeacupsMadTeaParty_wb.jpg"
+        },
+        {
+          "file": "teacups_2000",
+          "from": 2000,
+          "caption": "Tasses de Linnanmäki, Helsinki",
+          "author": "Skorpion87",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Kahvikupit_Linnanmäki_Helsinki.JPG"
+        }
+      ]
+    },
+    {
+      "id": "scrambler",
+      "presentation": "Trois bras tournent autour d'un mât, et chaque bras fait lui-même tourner un groupe de nacelles. La trajectoire dessine une étoile : on fonce vers le bord, on frôle les voisins, on repart. Simple à transporter, il est présent sur presque toutes les foires.",
+      "dates": [
+        {
+          "year": 1938,
+          "text": "Richard Harris met au point le Scrambler aux États-Unis."
+        },
+        {
+          "year": 1955,
+          "text": "Eli Bridge lance la production en série."
+        },
+        {
+          "year": 1959,
+          "text": "La version britannique, le Twist, arrive sur les foires."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Scrambler",
+          "park": "Foires américaines",
+          "city": "",
+          "country": "États-Unis",
+          "year": 1955,
+          "note": "Construit par Eli Bridge, dans l'Illinois."
+        },
+        {
+          "name": "Twist",
+          "park": "Foires britanniques",
+          "city": "",
+          "country": "Royaume-Uni",
+          "year": 1959,
+          "note": "La version européenne, aux nacelles très serrées."
+        }
+      ],
+      "photos": [
+        {
+          "file": "scrambler_1950",
+          "from": 1950,
+          "caption": "Scrambler sur une foire américaine",
+          "author": "Corey Coyle",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Scrambler®_-_panoramio_(8).jpg"
+        },
+        {
+          "file": "scrambler_2000",
+          "from": 2000,
+          "caption": "Cha Cha, foire de Batemans Bay, Australie (en 2005)",
+          "author": "Golden Wattle",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:ChaChaBBayBellsFair.jpg"
+        }
+      ]
+    },
+    {
+      "id": "pirate_ship",
+      "presentation": "Un grand navire suspendu à un portique oscille de plus en plus haut. Aux extrémités, on décolle du siège au sommet de chaque balancement. Facile à comprendre et à décorer, il a fait le tour du monde dans les années 1980.",
+      "dates": [
+        {
+          "year": 1897,
+          "text": "L'Américain Charles Albert Marshall construit l'Ocean Wave, une balançoire-bateau."
+        },
+        {
+          "year": 1980,
+          "text": "Intamin et Huss équipent les parcs du monde entier autour de 1980 (date approchée)."
+        },
+        {
+          "year": 1982,
+          "text": "Efteling ouvre le Halve Maen, l'un des plus grands."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Halve Maen",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 1982,
+          "note": "Réplique d'un navire de la Compagnie des Indes orientales."
+        },
+        {
+          "name": "Black Buccaneer",
+          "park": "Chessington World of Adventures",
+          "city": "Chessington",
+          "country": "Royaume-Uni",
+          "year": 0,
+          "note": "Un bateau pirate classique."
+        }
+      ],
+      "photos": [
+        {
+          "file": "pirate_ship_1980",
+          "from": 1980,
+          "caption": "Halve Maen, Efteling (1982)",
+          "author": "Rob Croes for Anefo",
+          "license": "CC0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pretpark_de_Efteling_schommelschip_in_het_pretpark,_Bestanddeelnr_932-2738.jpg"
+        },
+        {
+          "file": "pirate_ship_1990",
+          "from": 1990,
+          "caption": "Halve Maen, Efteling (1982)",
+          "author": "Olivier Bost",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Eft_HalveMaele01.jpg"
+        },
+        {
+          "file": "pirate_ship_2000",
+          "from": 2000,
+          "caption": "Captain Cook's Swinging Ship, Leofoo Village, Taïwan",
+          "author": "milst1",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Captain_Cook's_Swinging_Ship_Leofoo_Village_Theme_Park.jpg"
+        },
+        {
+          "file": "pirate_ship_2010",
+          "from": 2010,
+          "caption": "Bateau forain, Ipswich, Royaume-Uni (en 2014)",
+          "author": "Hamish Griffin",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Swinging_boat,_Christchurch_Park_-_geograph.org.uk_-_4126081.jpg"
+        }
+      ]
+    },
+    {
+      "id": "enterprise",
+      "presentation": "La roue tourne à plat, puis se redresse presque à la verticale. Aucun harnais : c'est la force centrifuge qui tient les passagers, même la tête en bas. Sur les foires, ses cabines fermées et ses lumières évoquent un vaisseau spatial.",
+      "dates": [
+        {
+          "year": 1972,
+          "text": "L'Enterprise de la société allemande Schwarzkopf apparaît ; Huss en construit ensuite beaucoup."
+        },
+        {
+          "year": 1984,
+          "text": "Alton Towers installe la sienne, qui tournera jusqu'en 2015."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Enterprise",
+          "park": "TusenFryd",
+          "city": "Vinterbro",
+          "country": "Norvège",
+          "year": 1988,
+          "note": "Présente depuis l'ouverture du parc."
+        },
+        {
+          "name": "Zodiac",
+          "park": "Thorpe Park",
+          "city": "Chertsey",
+          "country": "Royaume-Uni",
+          "year": 2001,
+          "note": "L'exemplaire de Thorpe Park."
+        }
+      ],
+      "photos": [
+        {
+          "file": "enterprise_1970",
+          "from": 1970,
+          "caption": "Roue inclinable, Dorney Park, États-Unis (en 1975)",
+          "author": "Self Scanned",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:1975_-_Tilting_Ferris_Wheel_-_Dorne_Park_-_Postcard_-_Allentown_PA.jpg"
+        },
+        {
+          "file": "enterprise_1980",
+          "from": 1980,
+          "caption": "Enterprise, Slagharen, Pays-Bas",
+          "author": "Druyts.t",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Enterprise_(1).jpg"
+        },
+        {
+          "file": "enterprise_2000",
+          "from": 2000,
+          "caption": "Nacelles d'une Enterprise foraine (en 2006)",
+          "author": "Gary J. Wood from Toronto, ON, Canada",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fairground_Ride_(240477425).jpg"
+        }
+      ]
+    },
+    {
+      "id": "top_spin",
+      "presentation": "Une longue banquette est tenue entre deux bras puissants. Les bras tournent, la banquette se retourne, et le programme enchaîne suspensions la tête en bas et chutes soudaines. Jets d'eau et flammes complètent souvent le spectacle.",
+      "dates": [
+        {
+          "year": 1990,
+          "text": "Huss présente le Top Spin, vite adopté par les parcs et les foires."
+        },
+        {
+          "year": 1995,
+          "text": "Rameses Revenge ajoute des jets d'eau, à Chessington."
+        },
+        {
+          "year": 2007,
+          "text": "Talocan, à Phantasialand, en fait un spectacle de feu et d'eau."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Talocan",
+          "park": "Phantasialand",
+          "city": "Brühl",
+          "country": "Allemagne",
+          "year": 2007,
+          "note": "Réputé pour sa mise en scène."
+        },
+        {
+          "name": "Rameses Revenge",
+          "park": "Chessington World of Adventures",
+          "city": "Chessington",
+          "country": "Royaume-Uni",
+          "year": 1995,
+          "note": "Au-dessus d'un bassin égyptien."
+        }
+      ],
+      "photos": [
+        {
+          "file": "top_spin_1990",
+          "from": 1990,
+          "caption": "Rameses Revenge, Chessington (1995)",
+          "author": "BenBowser",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:RamesesRevenge2015CWOA.JPG"
+        },
+        {
+          "file": "top_spin_2000",
+          "from": 2000,
+          "caption": "Talocan, Phantasialand (2007)",
+          "author": "Rémih",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Talocan_03.jpg"
+        },
+        {
+          "file": "top_spin_2010",
+          "from": 2010,
+          "caption": "Kieputin, Linnanmäki, Helsinki (en 2010)",
+          "author": "kallerna",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Linnanmäen_Kieputin.jpg"
+        }
+      ]
+    },
+    {
+      "id": "frisbee",
+      "presentation": "Au bout d'un bras géant, un disque de sièges tourne sur lui-même pendant que le balancier monte de plus en plus haut. Les plus grands dépassent 40 mètres et approchent 110 km/h. Il a pris la relève du bateau pirate.",
+      "dates": [
+        {
+          "year": 1994,
+          "text": "Huss commercialise le Frisbee au milieu des années 1990 (date approchée)."
+        },
+        {
+          "year": 2003,
+          "text": "Delirium, à Kings Island, est le premier Giant Frisbee."
+        },
+        {
+          "year": 2017,
+          "text": "Loke ouvre à Liseberg, en Suède : 42 m de haut."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Delirium",
+          "park": "Kings Island",
+          "city": "Mason, Ohio",
+          "country": "États-Unis",
+          "year": 2003,
+          "note": "Le premier Giant Frisbee de Huss."
+        },
+        {
+          "name": "maXair",
+          "park": "Cedar Point",
+          "city": "Sandusky",
+          "country": "États-Unis",
+          "year": 2005,
+          "note": "Plus de 40 m au sommet du balancement."
+        },
+        {
+          "name": "Loke",
+          "park": "Liseberg",
+          "city": "Göteborg",
+          "country": "Suède",
+          "year": 2017,
+          "note": "100 km/h."
+        }
+      ],
+      "photos": [
+        {
+          "file": "frisbee_1990",
+          "from": 1990,
+          "caption": "Pendulus, Pleasure Island, Cleethorpes",
+          "author": "Crazy-dancing",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pendulus.jpg"
+        },
+        {
+          "file": "frisbee_2000",
+          "from": 2000,
+          "caption": "maXair, Cedar Point (2005)",
+          "author": "User Vlastula on en.wikipedia, more photos here",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:MaXair_at_Cedar_point.JPG"
+        },
+        {
+          "file": "frisbee_2010",
+          "from": 2010,
+          "caption": "Giant Frisbee, Nagashima Spa Land",
+          "author": "Freddo",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Giant_Frisbee_Nagashima_Spa_Land.jpg"
+        }
+      ]
+    },
+    {
+      "id": "ferris_wheel",
+      "presentation": "Une roue, des nacelles, et la vue sur le parc. George Ferris construit la sienne pour rivaliser avec la tour Eiffel ; les foires en font ensuite leur emblème. C'est l'attraction que l'on voit de loin, et celle du premier baiser.",
+      "dates": [
+        {
+          "year": 1893,
+          "text": "George Ferris construit sa roue de 80 m pour l'Exposition universelle de Chicago."
+        },
+        {
+          "year": 1900,
+          "text": "William Sullivan fait tourner la première roue transportable d'Eli Bridge."
+        },
+        {
+          "year": 1920,
+          "text": "La Wonder Wheel de Coney Island ajoute des nacelles qui coulissent."
+        },
+        {
+          "year": 1998,
+          "text": "La Pacific Wheel de Santa Monica passe à l'énergie solaire."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Wonder Wheel",
+          "park": "Deno's Wonder Wheel Park",
+          "city": "New York",
+          "country": "États-Unis",
+          "year": 1920,
+          "note": "Nacelles fixes et nacelles coulissantes."
+        },
+        {
+          "name": "Pacific Wheel",
+          "park": "Pacific Park",
+          "city": "Santa Monica",
+          "country": "États-Unis",
+          "year": 1996,
+          "note": "La roue de la jetée."
+        },
+        {
+          "name": "Wiener Riesenrad",
+          "park": "Prater",
+          "city": "Vienne",
+          "country": "Autriche",
+          "year": 1897,
+          "note": "Symbole de la ville."
+        }
+      ],
+      "photos": [
+        {
+          "file": "ferris_wheel_1950",
+          "from": 1950,
+          "caption": "Wonder Wheel, Coney Island (1920)",
+          "author": "DangApricot",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:WonderWheelNewYork.jpg"
+        },
+        {
+          "file": "ferris_wheel_1960",
+          "from": 1960,
+          "caption": "Grande roue de Gröna Lund, Stockholm (années 1960)",
+          "author": "Lindgren, Herbert",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Gröna_Lund_1960a.jpg"
+        },
+        {
+          "file": "ferris_wheel_1990",
+          "from": 1990,
+          "caption": "Pacific Wheel, Santa Monica",
+          "author": "Laura Choate",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Santa_Monica_Pier_Ferris_Wheel.JPG"
+        },
+        {
+          "file": "ferris_wheel_2010",
+          "from": 2010,
+          "caption": "Lisebergshjulet, Liseberg (en 2012)",
+          "author": "Albin Olsson",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lisebergshjulet_2012-07-08.jpg"
+        }
+      ]
+    },
+    {
+      "id": "giant_wheel",
+      "presentation": "Au-delà de 50 mètres, la roue devient un monument. Les villes, les ports et les expositions universelles s'en servent pour marquer le paysage. Les architectes rivalisent : roue sans moyeu, roue sur un pont, roue-horloge…",
+      "dates": [
+        {
+          "year": 1897,
+          "text": "La Riesenrad de Vienne s'élève à près de 65 m."
+        },
+        {
+          "year": 1985,
+          "text": "Le Technocosmos atteint 85 m à l'exposition de Tsukuba, au Japon."
+        },
+        {
+          "year": 1989,
+          "text": "Le Cosmo Clock 21 de Yokohama sert aussi d'horloge géante."
+        },
+        {
+          "year": 2008,
+          "text": "L'Œil de Tianjin tourne au-dessus d'un pont."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Cosmo Clock 21",
+          "park": "Yokohama Cosmo World",
+          "city": "Yokohama",
+          "country": "Japon",
+          "year": 1989,
+          "note": "Une horloge au centre de la roue."
+        },
+        {
+          "name": "Roue de Tempozan",
+          "park": "Tempozan Harbor Village",
+          "city": "Osaka",
+          "country": "Japon",
+          "year": 1997,
+          "note": "112 m, éclairée selon la météo."
+        },
+        {
+          "name": "Œil de Tianjin",
+          "park": "Pont Yongle",
+          "city": "Tianjin",
+          "country": "Chine",
+          "year": 2008,
+          "note": "120 m, bâtie sur un pont."
+        },
+        {
+          "name": "La Grande roue de Montréal",
+          "park": "Vieux-Port",
+          "city": "Montréal",
+          "country": "Canada",
+          "year": 2017,
+          "note": "60 m."
+        }
+      ],
+      "photos": [
+        {
+          "file": "giant_wheel_1980",
+          "from": 1980,
+          "caption": "Technocosmos, exposition de Tsukuba (en 1985)",
+          "author": "Korozou (ja.wikipedia)",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Expo85_tecno.jpg"
+        },
+        {
+          "file": "giant_wheel_1990",
+          "from": 1990,
+          "caption": "Cosmo Clock 21, Yokohama",
+          "author": "Akitsumaru",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:CosmoClock21_2006-05-21.JPG"
+        },
+        {
+          "file": "giant_wheel_2000",
+          "from": 2000,
+          "caption": "Œil de Tianjin (2008)",
+          "author": "KangTyngrwey",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:天津之眼北1.jpg"
+        },
+        {
+          "file": "giant_wheel_2010",
+          "from": 2010,
+          "caption": "La Grande roue de Montréal (2017)",
+          "author": "Jon Kolbert",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Grande_Roue_de_Montréal_at_night_6.jpg"
+        }
+      ]
+    },
+    {
+      "id": "observation_wheel",
+      "presentation": "Ici, les nacelles sont de vraies cabines vitrées et climatisées, placées à l'extérieur de la jante. Un tour dure environ une demi-heure. On ne cherche pas le frisson mais le panorama ; c'est aussi un investissement touristique pour toute une ville.",
+      "dates": [
+        {
+          "year": 2000,
+          "text": "Le London Eye, 135 m, accueille ses premiers passagers."
+        },
+        {
+          "year": 2008,
+          "text": "La Singapore Flyer monte à 165 m."
+        },
+        {
+          "year": 2014,
+          "text": "La High Roller de Las Vegas atteint 168 m."
+        },
+        {
+          "year": 2021,
+          "text": "Ain Dubai, 250 m, devient la plus haute du monde."
+        }
+      ],
+      "examples": [
+        {
+          "name": "London Eye",
+          "park": "South Bank",
+          "city": "Londres",
+          "country": "Royaume-Uni",
+          "year": 2000,
+          "note": "32 capsules au bord de la Tamise."
+        },
+        {
+          "name": "Singapore Flyer",
+          "park": "Marina Centre",
+          "city": "Singapour",
+          "country": "Singapour",
+          "year": 2008,
+          "note": "165 m."
+        },
+        {
+          "name": "High Roller",
+          "park": "The LINQ",
+          "city": "Las Vegas",
+          "country": "États-Unis",
+          "year": 2014,
+          "note": "168 m."
+        },
+        {
+          "name": "Ain Dubai",
+          "park": "Bluewaters Island",
+          "city": "Dubaï",
+          "country": "Émirats arabes unis",
+          "year": 2021,
+          "note": "250 m."
+        }
+      ],
+      "photos": [
+        {
+          "file": "observation_wheel_2000",
+          "from": 2000,
+          "caption": "London Eye, Londres (2000)",
+          "author": "Khamtran",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:London-Eye-2009.JPG"
+        },
+        {
+          "file": "observation_wheel_2010",
+          "from": 2010,
+          "caption": "High Roller, Las Vegas (2014)",
+          "author": "Roman Eugeniusz",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Downtown,_Las_Vegas,_NV,_USA_-_panoramio_(6).jpg"
+        },
+        {
+          "file": "observation_wheel_2020",
+          "from": 2020,
+          "caption": "Ain Dubai, Dubaï (2021)",
+          "author": "anoldent",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2022_Ain_Dubai_6_(51824167326).jpg"
+        }
+      ]
+    },
+    {
+      "id": "drop_tower",
+      "presentation": "Monter lentement, attendre, tomber. La tour de chute libre concentre la peur en quelques secondes ; les freins magnétiques ont rendu la chute plus haute et l'arrêt plus doux. Certaines font tourner ou basculer les sièges vers le sol.",
+      "dates": [
+        {
+          "year": 1982,
+          "text": "Le Freefall d'Intamin, en forme de L, arrive aux États-Unis."
+        },
+        {
+          "year": 1998,
+          "text": "The Giant Drop, en Australie, monte à 119 m."
+        },
+        {
+          "year": 2014,
+          "text": "Falcon's Fury fait basculer les passagers face au sol."
+        },
+        {
+          "year": 2014,
+          "text": "Zumanjaro, 126 m, devient la plus haute du monde."
+        }
+      ],
+      "examples": [
+        {
+          "name": "The Giant Drop",
+          "park": "Dreamworld",
+          "city": "Gold Coast",
+          "country": "Australie",
+          "year": 1998,
+          "note": "119 m."
+        },
+        {
+          "name": "Hurakan Condor",
+          "park": "PortAventura Park",
+          "city": "Salou",
+          "country": "Espagne",
+          "year": 2005,
+          "note": "100 m, dans un décor maya."
+        },
+        {
+          "name": "Falcon's Fury",
+          "park": "Busch Gardens Tampa Bay",
+          "city": "Tampa",
+          "country": "États-Unis",
+          "year": 2014,
+          "note": "102 m, face au sol."
+        }
+      ],
+      "photos": [
+        {
+          "file": "drop_tower_1980",
+          "from": 1980,
+          "caption": "Freefall, Six Flags Over Georgia",
+          "author": "WillMcC at English Wikipedia",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Freefall_at_SFOG.jpg"
+        },
+        {
+          "file": "drop_tower_1990",
+          "from": 1990,
+          "caption": "The Giant Drop, Dreamworld (1998)",
+          "author": "Mark & Danielle",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Giant_Drop_-_Dreamworld.jpg"
+        },
+        {
+          "file": "drop_tower_2000",
+          "from": 2000,
+          "caption": "Hurakan Condor, PortAventura Park (2005)",
+          "author": "Andy C",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:PortAventura_Hurakan_Kondor.JPG"
+        },
+        {
+          "file": "drop_tower_2010",
+          "from": 2010,
+          "caption": "Falcon's Fury, Busch Gardens Tampa Bay (2014)",
+          "author": "marq sutton",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Falcon's_Fury_(August_17,_2014).jpg"
+        }
+      ]
+    },
+    {
+      "id": "space_shot",
+      "presentation": "L'inverse de la chute libre : l'air comprimé catapulte les passagers vers le ciel, puis ils redescendent en rebondissant. S&S, dans l'Utah, en a vendu partout dans le monde, parfois au sommet d'une tour.",
+      "dates": [
+        {
+          "year": 1994,
+          "text": "S&S Power, dans l'Utah, met au point sa tour à air comprimé (date approchée)."
+        },
+        {
+          "year": 1996,
+          "text": "Big Shot ouvre au sommet de la Stratosphere de Las Vegas."
+        },
+        {
+          "year": 1998,
+          "text": "Power Tower et Supreme Scream réunissent plusieurs tours."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Big Shot",
+          "park": "The Strat",
+          "city": "Las Vegas",
+          "country": "États-Unis",
+          "year": 1996,
+          "note": "À environ 300 m au-dessus de la ville."
+        },
+        {
+          "name": "Supreme Scream",
+          "park": "Knott's Berry Farm",
+          "city": "Buena Park",
+          "country": "États-Unis",
+          "year": 1998,
+          "note": "Trois tours côte à côte."
+        },
+        {
+          "name": "Power Tower",
+          "park": "Cedar Point",
+          "city": "Sandusky",
+          "country": "États-Unis",
+          "year": 1998,
+          "note": "Quatre tours : deux propulsent, deux font tomber."
+        }
+      ],
+      "photos": [
+        {
+          "file": "space_shot_1990",
+          "from": 1990,
+          "caption": "Supreme Scream, Knott's Berry Farm (1998)",
+          "author": "https://www.flickr.com/photos/nostri-imago/",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Supreme_Scream.jpg"
+        },
+        {
+          "file": "space_shot_2000",
+          "from": 2000,
+          "caption": "Maliboomer, Disney California Adventure (2001)",
+          "author": "LordBleen",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:DCA_Maliboomer.jpg"
+        },
+        {
+          "file": "space_shot_2010",
+          "from": 2010,
+          "caption": "Space Shot, Linnanmäki, Helsinki",
+          "author": "User:Mazku",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Space_Shot.jpg"
+        }
+      ]
+    },
+    {
+      "id": "star_flyer",
+      "presentation": "Les chaises volantes de toujours… mais accrochées à une tour qui peut dépasser 100 mètres. Une étoile de bras monte le long du mât en tournant. Le calme du vol contraste avec l'altitude.",
+      "dates": [
+        {
+          "year": 2006,
+          "text": "Himmelskibet, à Tivoli, emmène ses passagers à 80 m au-dessus de Copenhague."
+        },
+        {
+          "year": 2010,
+          "text": "Le Praterturm de Vienne atteint 117 m."
+        },
+        {
+          "year": 2018,
+          "text": "L'Orlando StarFlyer dépasse 130 m."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Himmelskibet",
+          "park": "Tivoli",
+          "city": "Copenhague",
+          "country": "Danemark",
+          "year": 2006,
+          "note": "80 m, la vue sur toute la ville."
+        },
+        {
+          "name": "Praterturm",
+          "park": "Prater",
+          "city": "Vienne",
+          "country": "Autriche",
+          "year": 2010,
+          "note": "117 m."
+        },
+        {
+          "name": "Orlando StarFlyer",
+          "park": "ICON Park",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2018,
+          "note": "Plus de 130 m."
+        }
+      ],
+      "photos": [
+        {
+          "file": "star_flyer_2000",
+          "from": 2000,
+          "caption": "Himmelskibet, Tivoli (2006)",
+          "author": "Philaweb",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Himmelskibet_panorama_2015.jpg"
+        },
+        {
+          "file": "star_flyer_2010",
+          "from": 2010,
+          "caption": "WindSeeker, Cedar Point (2011)",
+          "author": "Eric Gunderson",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Windseeker_Cedar_Point.jpg"
+        },
+        {
+          "file": "star_flyer_2020",
+          "from": 2020,
+          "caption": "Orlando StarFlyer, ICON Park (2018)",
+          "author": "Benoît Prieur",
+          "license": "CC0",
+          "url": "https://commons.wikimedia.org/wiki/File:Orlando_Starflyer_de_nuit_en_février_2022_(4).jpg"
+        }
+      ]
+    },
+    {
+      "id": "observation_tower",
+      "presentation": "Une cabine en anneau grimpe le long d'un mât en tournant lentement : tout le monde profite du panorama. Populaire dans les parcs des années 1970, elle sert aussi de point de repère. Les plus récentes deviennent de véritables tours touristiques.",
+      "dates": [
+        {
+          "year": 1975,
+          "text": "La Kissing Tower s'élève à Hersheypark."
+        },
+        {
+          "year": 1987,
+          "text": "La Pagode d'Efteling soulève un temple entier à 45 m."
+        },
+        {
+          "year": 2016,
+          "text": "Brighton i360, 162 m, ouvre au bord de la Manche."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Pagode",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 1987,
+          "note": "Un temple thaïlandais volant."
+        },
+        {
+          "name": "La Gyrotour",
+          "park": "Futuroscope",
+          "city": "Chasseneuil-du-Poitou",
+          "country": "France",
+          "year": 1990,
+          "note": "45 m au-dessus du parc."
+        },
+        {
+          "name": "Brighton i360",
+          "park": "Front de mer",
+          "city": "Brighton",
+          "country": "Royaume-Uni",
+          "year": 2016,
+          "note": "162 m."
+        }
+      ],
+      "photos": [
+        {
+          "file": "observation_tower_1970",
+          "from": 1970,
+          "caption": "Kissing Tower, Hersheypark (1975)",
+          "author": "Jim, the Photographer",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Hersheypark_Kissing_Tower.jpg"
+        },
+        {
+          "file": "observation_tower_1980",
+          "from": 1980,
+          "caption": "Pagode, Efteling (1987)",
+          "author": "Brinkie",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Efteling_Pagode.jpg"
+        },
+        {
+          "file": "observation_tower_2010",
+          "from": 2010,
+          "caption": "Brighton i360 (2016)",
+          "author": "Roger Cornfoot",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:I360_tower,_Brighton_-_geograph.org.uk_-_7356976.jpg"
+        }
+      ]
+    },
+    {
+      "id": "dark_drop",
+      "presentation": "La chute libre devient une histoire. On visite un lieu abandonné, on prend place dans un ascenseur, et tout déraille dans le noir. Des moteurs tirent la cabine vers le bas plus vite que la gravité, et chaque tour peut suivre un scénario différent.",
+      "dates": [
+        {
+          "year": 1994,
+          "text": "The Twilight Zone Tower of Terror ouvre en Floride."
+        },
+        {
+          "year": 1998,
+          "text": "Mystery Castle ouvre à Phantasialand, dans une haute tour."
+        },
+        {
+          "year": 2006,
+          "text": "Tokyo DisneySea invente sa propre légende, autour d'une idole maudite."
+        },
+        {
+          "year": 2017,
+          "text": "La version californienne devient Guardians of the Galaxy."
+        }
+      ],
+      "examples": [
+        {
+          "name": "The Twilight Zone Tower of Terror",
+          "park": "Disney's Hollywood Studios",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 1994,
+          "note": "L'original."
+        },
+        {
+          "name": "Tower of Terror",
+          "park": "Tokyo DisneySea",
+          "city": "Urayasu",
+          "country": "Japon",
+          "year": 2006,
+          "note": "L'hôtel maudit de Harrison Hightower."
+        },
+        {
+          "name": "La Tour de la Terreur",
+          "park": "Disney Adventure World",
+          "city": "Marne-la-Vallée",
+          "country": "France",
+          "year": 2007,
+          "note": "Dans l'Hollywood Tower Hotel."
+        }
+      ],
+      "photos": [
+        {
+          "file": "dark_drop_1990",
+          "from": 1990,
+          "caption": "The Twilight Zone Tower of Terror, Orlando (1994)",
+          "author": "Benjamin D. Esham (bdesham)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Hollywood_Tower_Hotel.jpg"
+        },
+        {
+          "file": "dark_drop_2000",
+          "from": 2000,
+          "caption": "Tower of Terror, Tokyo DisneySea (2006)",
+          "author": "Freddo",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Tower_of_Terror_TDS.JPG"
+        },
+        {
+          "file": "dark_drop_2010",
+          "from": 2010,
+          "caption": "Guardians of the Galaxy, Disney California Adventure (2017)",
+          "author": "Contributor19",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Guardians_of_the_Galaxy_Mission_Breakout.jpg"
+        }
+      ]
+    },
+    {
+      "id": "shoot_the_chute",
+      "presentation": "Un grand bateau, une rampe, un bassin : le principe n'a pas changé depuis la fin du XIXe siècle. La gerbe d'eau fait le spectacle, pour les passagers comme pour les curieux du pont voisin. La version moderne embarque souvent vingt personnes.",
+      "dates": [
+        {
+          "year": 1884,
+          "text": "J. P. Newberg construit une première glissade à bateaux, dans l'Illinois."
+        },
+        {
+          "year": 1895,
+          "text": "Paul Boyton en fait la vedette de son parc de Coney Island."
+        },
+        {
+          "year": 1996,
+          "text": "Jurassic Park: The Ride termine son aventure par une grande chute."
+        },
+        {
+          "year": 2000,
+          "text": "Perilous Plunge, en Californie, est l'une des plus hautes et des plus raides."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Jurassic World: The Ride",
+          "park": "Universal Studios Hollywood",
+          "city": "Los Angeles",
+          "country": "États-Unis",
+          "year": 1996,
+          "note": "Ouvert sous le nom de Jurassic Park: The Ride."
+        },
+        {
+          "name": "Tidal Wave",
+          "park": "Thorpe Park",
+          "city": "Chertsey",
+          "country": "Royaume-Uni",
+          "year": 2000,
+          "note": "Une vague qui trempe aussi les spectateurs."
+        },
+        {
+          "name": "Escape from Pompeii",
+          "park": "Busch Gardens Williamsburg",
+          "city": "Williamsburg",
+          "country": "États-Unis",
+          "year": 1995,
+          "note": "Une fuite devant l'éruption."
+        }
+      ],
+      "photos": [
+        {
+          "file": "shoot_the_chute_1950",
+          "from": 1950,
+          "caption": "Shoot the Chutes, Wonderland, Indianapolis (en 1906)",
+          "author": "Unknown authorUnknown author",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:\"Shoot_the_Chutes\"_waterslide_at_Wonderland_Amusement_Park,_Indianapolis,_Indiana_(1906).jpg"
+        },
+        {
+          "file": "shoot_the_chute_1990",
+          "from": 1990,
+          "caption": "Snake River Falls, Cedar Point (1993)",
+          "author": "User Vlastula on en.wikipedia, more photos here",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Snake_River_Falls-Cedar_Point.jpg"
+        },
+        {
+          "file": "shoot_the_chute_2000",
+          "from": 2000,
+          "caption": "Tidal Wave, Thorpe Park (2000)",
+          "author": "Hywel Williams",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Tidal_Wave_at_Thorpe_Park_-_geograph.org.uk_-_145463.jpg"
+        },
+        {
+          "file": "shoot_the_chute_2010",
+          "from": 2010,
+          "caption": "Shoot the Chute, Happy Valley Shanghai",
+          "author": "Freddo",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Shoot_the_Chute.jpg"
+        }
+      ]
+    },
+    {
+      "id": "boat_ride",
+      "presentation": "Pas de chute ni de vitesse : on se laisse porter au fil de l'eau, entre jardins, maisons miniatures ou jungle. Les bateaux sont souvent guidés par un rail ou un câble invisible. C'est l'attraction que les grands-parents et les tout-petits partagent.",
+      "dates": [
+        {
+          "year": 1877,
+          "text": "Les bateaux-cygnes de Boston naviguent dans le jardin public ; ils y sont encore."
+        },
+        {
+          "year": 1955,
+          "text": "Disneyland ouvre avec la Jungle Cruise, dont les pilotes deviennent célèbres pour leurs plaisanteries."
+        },
+        {
+          "year": 1981,
+          "text": "La Gondoletta d'Efteling traverse un grand étang fleuri."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Swan Boats",
+          "park": "Boston Public Garden",
+          "city": "Boston",
+          "country": "États-Unis",
+          "year": 1877,
+          "note": "Propulsés au pédalier par le capitaine."
+        },
+        {
+          "name": "Jungle Cruise",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1955,
+          "note": "Une croisière parmi des animaux mécaniques."
+        },
+        {
+          "name": "Gondoletta",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 1981,
+          "note": "Une promenade en barque couverte."
+        }
+      ],
+      "photos": [
+        {
+          "file": "boat_ride_1950",
+          "from": 1950,
+          "caption": "Swan Boats, Boston (1877)",
+          "author": "Captain-tucker",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Boston_Swan_Boat_Lagoon_Bridge.jpg"
+        },
+        {
+          "file": "boat_ride_1980",
+          "from": 1980,
+          "caption": "Jungle Cruise, Disneyland (en 1985)",
+          "author": "Figaro at en.wikipedia",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Jungle_Cruise_-_Disneyland-1985-5b.jpg"
+        },
+        {
+          "file": "boat_ride_1990",
+          "from": 1990,
+          "caption": "Gondoletta, Efteling (1981)",
+          "author": "Eliedion",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Gondoletta_bridge_Pagode_Efteling.jpg"
+        },
+        {
+          "file": "boat_ride_2010",
+          "from": 2010,
+          "caption": "Jungle Cruise, Disneyland (en 2011)",
+          "author": "Boris Dzhingarov",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Disneyland_park_-_Anaheim_Los_Angeles_California_USA_(9894255866).jpg"
+        }
+      ]
+    },
+    {
+      "id": "log_flume",
+      "presentation": "Le parcours imite les canaux qui descendaient le bois des montagnes. Les passagers s'assoient dans un tronc creux, flottent, montent, puis dévalent la rampe finale. C'est l'une des attractions aquatiques les plus répandues du monde.",
+      "dates": [
+        {
+          "year": 1963,
+          "text": "El Aserradero, d'Arrow, ouvre à Six Flags Over Texas : la première rivière à bûches moderne."
+        },
+        {
+          "year": 1969,
+          "text": "Knott's Berry Farm construit une montagne entière autour de la sienne."
+        },
+        {
+          "year": 1989,
+          "text": "Splash Mountain mêle chute, chansons et personnages animés."
+        },
+        {
+          "year": 2014,
+          "text": "Chiapas, à Phantasialand, finit par une chute à 53 degrés."
+        }
+      ],
+      "examples": [
+        {
+          "name": "El Aserradero",
+          "park": "Six Flags Over Texas",
+          "city": "Arlington",
+          "country": "États-Unis",
+          "year": 1963,
+          "note": "La première."
+        },
+        {
+          "name": "Timber Mountain Log Ride",
+          "park": "Knott's Berry Farm",
+          "city": "Buena Park",
+          "country": "États-Unis",
+          "year": 1969,
+          "note": "Un camp de bûcherons dans la montagne."
+        },
+        {
+          "name": "Chiapas",
+          "park": "Phantasialand",
+          "city": "Brühl",
+          "country": "Allemagne",
+          "year": 2014,
+          "note": "Une descente à 53 degrés."
+        },
+        {
+          "name": "Valhalla",
+          "park": "Pleasure Beach Resort",
+          "city": "Blackpool",
+          "country": "Royaume-Uni",
+          "year": 2000,
+          "note": "Un drakkar dans le noir, l'eau et le feu."
+        }
+      ],
+      "photos": [
+        {
+          "file": "log_flume_1960",
+          "from": 1960,
+          "caption": "El Aserradero, Six Flags Over Texas (1963)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:El_Aserradero_1.jpg"
+        },
+        {
+          "file": "log_flume_1980",
+          "from": 1980,
+          "caption": "Splash Mountain, Disneyland (1989)",
+          "author": "Cd637",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Splash_Mountain_at_Disneyland.JPG"
+        },
+        {
+          "file": "log_flume_2000",
+          "from": 2000,
+          "caption": "Logger's Leap, Thorpe Park (en 2006)",
+          "author": "Sebastian Ballard",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Off_to_get_wet_-_geograph.org.uk_-_1293811.jpg"
+        },
+        {
+          "file": "log_flume_2010",
+          "from": 2010,
+          "caption": "Chiapas, Phantasialand (2014)",
+          "author": "Partonez",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chiapas,_Phantasialand.jpg"
+        }
+      ]
+    },
+    {
+      "id": "river_rapids",
+      "presentation": "De grandes bouées rondes tournoient sur un torrent artificiel. Personne ne sait qui sera trempé : c'est tout le jeu. Des pompes géantes remontent l'eau, et des obstacles règlent les vagues.",
+      "dates": [
+        {
+          "year": 1980,
+          "text": "Thunder River, d'Intamin, ouvre à AstroWorld, à Houston."
+        },
+        {
+          "year": 1983,
+          "text": "Piraña ouvre à Efteling, aux Pays-Bas."
+        },
+        {
+          "year": 2001,
+          "text": "Grizzly River Run dévale une montagne en forme d'ours, en Californie."
+        },
+        {
+          "year": 2018,
+          "text": "Infinity Falls ajoute une grande chute, à Orlando."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Piraña",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 1983,
+          "note": "Dans des ruines précolombiennes."
+        },
+        {
+          "name": "Romus et Rapidus",
+          "park": "Parc Astérix",
+          "city": "Plailly",
+          "country": "France",
+          "year": 1989,
+          "note": "Ouverte avec le parc."
+        },
+        {
+          "name": "Grizzly River Run",
+          "park": "Disney California Adventure",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 2001,
+          "note": "Les bouées tournent pendant la chute."
+        }
+      ],
+      "photos": [
+        {
+          "file": "river_rapids_1980",
+          "from": 1980,
+          "caption": "Thunder River, Six Flags St. Louis",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Thunder_River_(Six_Flags_St._Louis)_1.jpg"
+        },
+        {
+          "file": "river_rapids_1990",
+          "from": 1990,
+          "caption": "Piraña, Efteling (1983)",
+          "author": "Stefan Scheer",
+          "license": "CC BY 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Efteling_Pirana.jpg"
+        },
+        {
+          "file": "river_rapids_2010",
+          "from": 2010,
+          "caption": "Infinity Falls, SeaWorld Orlando (2018)",
+          "author": "Adog104",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Infinity_Falls_layout_drop.jpg"
+        }
+      ]
+    },
+    {
+      "id": "ghost_train",
+      "presentation": "Un wagonnet pousse une porte battante et s'enfonce dans le noir. Squelettes, cris et fils qui frôlent le visage : le train fantôme joue avec nos peurs depuis un siècle. Le virage soudain cache chaque surprise jusqu'au dernier instant.",
+      "dates": [
+        {
+          "year": 1928,
+          "text": "Leon Cassidy fonde Pretzel, dans le New Jersey, et popularise le wagonnet à rail unique."
+        },
+        {
+          "year": 1930,
+          "text": "Blackpool ouvre son Ghost Train et popularise ce nom."
+        },
+        {
+          "year": 1955,
+          "text": "Spook-A-Rama ouvre à Coney Island."
+        },
+        {
+          "year": 2016,
+          "text": "Derren Brown mêle train fantôme, acteurs et réalité virtuelle à Thorpe Park."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Ghost Train",
+          "park": "Pleasure Beach Resort",
+          "city": "Blackpool",
+          "country": "Royaume-Uni",
+          "year": 1930,
+          "note": "Il a donné son nom au genre."
+        },
+        {
+          "name": "Spook-A-Rama",
+          "park": "Deno's Wonder Wheel Park",
+          "city": "New York",
+          "country": "États-Unis",
+          "year": 1955,
+          "note": "Un classique de Coney Island."
+        },
+        {
+          "name": "Haunted Mansion",
+          "park": "Knoebels",
+          "city": "Elysburg",
+          "country": "États-Unis",
+          "year": 1973,
+          "note": "Réputé parmi les meilleurs traditionnels."
+        }
+      ],
+      "photos": [
+        {
+          "file": "ghost_train_1950",
+          "from": 1950,
+          "caption": "Spook-A-Rama, Coney Island (1955)",
+          "author": "Mttbme",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Spookoramacar.JPG"
+        },
+        {
+          "file": "ghost_train_1970",
+          "from": 1970,
+          "caption": "Ghost Train, Blackpool (1930)",
+          "author": "Christophe Badoux",
+          "license": "CC0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ghost_train_(Pleasure_Beach_Blackpool).JPG"
+        },
+        {
+          "file": "ghost_train_2000",
+          "from": 2000,
+          "caption": "Train fantôme de l'Oktoberfest, Munich (en 2008)",
+          "author": "Usien",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ghost_train_Oktoberfest_Muenchen.JPG"
+        },
+        {
+          "file": "ghost_train_2010",
+          "from": 2010,
+          "caption": "Train fantôme forain, Francfort",
+          "author": "Dr. Thomas Liptak",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Frankfurt_am_Main,_Wäldchestag,_ghost_train.jpg"
+        }
+      ]
+    },
+    {
+      "id": "boat_dark_ride",
+      "presentation": "Des barques glissent de scène en scène, au rythme de l'eau. Décors grandeur nature, automates et musique racontent une histoire presque sans explication. Le débit est énorme, ce qui en fait la reine des parcs très fréquentés.",
+      "dates": [
+        {
+          "year": 1966,
+          "text": "It's a Small World, créée pour la Foire de New York de 1964, rejoint Disneyland."
+        },
+        {
+          "year": 1967,
+          "text": "Pirates of the Caribbean ouvre, quelques mois après la mort de Walt Disney."
+        },
+        {
+          "year": 1986,
+          "text": "Fata Morgana transporte les visiteurs d'Efteling dans les Mille et Une Nuits."
+        },
+        {
+          "year": 2016,
+          "text": "La version de Shanghai combine bateaux pilotés et écrans géants."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Pirates of the Caribbean",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1967,
+          "note": "Elle a inspiré la série de films."
+        },
+        {
+          "name": "It's a Small World",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1966,
+          "note": "Des centaines de poupées du monde entier."
+        },
+        {
+          "name": "Fata Morgana",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 1986,
+          "note": "La ville interdite."
+        },
+        {
+          "name": "Piraten in Batavia",
+          "park": "Europa-Park",
+          "city": "Rust",
+          "country": "Allemagne",
+          "year": 1987,
+          "note": "Reconstruite en 2020 après un incendie."
+        }
+      ],
+      "photos": [
+        {
+          "file": "boat_dark_ride_1960",
+          "from": 1960,
+          "caption": "It's a Small World, Disneyland (1966)",
+          "author": "Steven Lopez 7",
+          "license": "CC0",
+          "url": "https://commons.wikimedia.org/wiki/File:\"it's_a_small_world\"_Facade_and_Entrance_Sign,_June_2025.jpg"
+        },
+        {
+          "file": "boat_dark_ride_1980",
+          "from": 1980,
+          "caption": "Pirates of the Caribbean, Disneyland (en 1985)",
+          "author": "Figaro at English Wikipedia",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Pirates_of_the_Caribbean_building_-_Disneyland-1985-6.jpg"
+        },
+        {
+          "file": "boat_dark_ride_1990",
+          "from": 1990,
+          "caption": "Pirates of the Caribbean, Disneyland Paris (1992)",
+          "author": "Jason Puddephatt",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pirates_of_the_Caribbean_-_panoramio.jpg"
+        },
+        {
+          "file": "boat_dark_ride_2010",
+          "from": 2010,
+          "caption": "Pirates of the Caribbean, Shanghai Disneyland (2016)",
+          "author": "xiquinhosilva",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Entrane_to_Pirates_of_the_Caribbean_Battle_for_the_Sunken_Treasure_at_Shanghai_Disneyland_Park.jpg"
+        }
+      ]
+    },
+    {
+      "id": "omnimover",
+      "presentation": "Une chaîne sans fin de véhicules défile sans jamais s'arrêter. Chaque nacelle pivote pour cadrer la scène, comme une caméra. Les passagers montent depuis un tapis roulant, et le débit est l'un des plus élevés de tous les parcs.",
+      "dates": [
+        {
+          "year": 1967,
+          "text": "Adventure Thru Inner Space inaugure l'Omnimover à Disneyland."
+        },
+        {
+          "year": 1969,
+          "text": "The Haunted Mansion accueille ses premiers visiteurs."
+        },
+        {
+          "year": 1982,
+          "text": "Spaceship Earth grimpe dans la sphère d'EPCOT."
+        },
+        {
+          "year": 1993,
+          "text": "Droomvlucht, à Efteling, suspend ses nacelles au-dessus d'une forêt féerique."
+        }
+      ],
+      "examples": [
+        {
+          "name": "The Haunted Mansion",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1969,
+          "note": "Les « Doom Buggies » dans le manoir hanté."
+        },
+        {
+          "name": "Phantom Manor",
+          "park": "Disneyland Park (Paris)",
+          "city": "Marne-la-Vallée",
+          "country": "France",
+          "year": 1992,
+          "note": "Une version plus sombre, au Far West."
+        },
+        {
+          "name": "Spaceship Earth",
+          "park": "EPCOT",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 1982,
+          "note": "L'histoire de la communication."
+        },
+        {
+          "name": "Droomvlucht",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 1993,
+          "note": "Elfes, trolls et châteaux volants."
+        }
+      ],
+      "photos": [
+        {
+          "file": "omnimover_1960",
+          "from": 1960,
+          "caption": "Doom Buggies, The Haunted Mansion, Disneyland (1969)",
+          "author": "Cory Doctorow",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Doombuggies,_Haunted_Mansion,_Disneyland.jpg"
+        },
+        {
+          "file": "omnimover_1980",
+          "from": 1980,
+          "caption": "Spaceship Earth, EPCOT (1982)",
+          "author": "Jedi94",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Spaceship_Earth_(3-4_crop).jpg"
+        },
+        {
+          "file": "omnimover_1990",
+          "from": 1990,
+          "caption": "Phantom Manor, Disneyland Paris (1992)",
+          "author": "Jeremy Thompson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Disneyland_Paris_-_4481390960.jpg"
+        },
+        {
+          "file": "omnimover_2010",
+          "from": 2010,
+          "caption": "The Little Mermaid, Disney California Adventure (2011)",
+          "author": "Anna Fox from San Jose, CA, USA",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_Little_Mermaid_-_Ariels_Undersea_Adventure_entrance.jpg"
+        }
+      ]
+    },
+    {
+      "id": "interactive_dark",
+      "presentation": "On ne regarde plus, on joue : un pistolet laser, des cibles, un score affiché à bord. Chacun veut battre son voisin, donc tout le monde revient. Les écrans et la capture de mouvement prennent peu à peu la place des cibles réelles.",
+      "dates": [
+        {
+          "year": 1998,
+          "text": "Buzz Lightyear's Space Ranger Spin ouvre au Magic Kingdom."
+        },
+        {
+          "year": 2000,
+          "text": "Men in Black fait s'affronter deux véhicules, à Universal."
+        },
+        {
+          "year": 2008,
+          "text": "Toy Story Mania! remplace les cibles par des écrans en relief."
+        },
+        {
+          "year": 2021,
+          "text": "Web Slingers lit les gestes des mains, sans pistolet."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Buzz Lightyear's Space Ranger Spin",
+          "park": "Magic Kingdom",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 1998,
+          "note": "Pistolets laser et nacelles à piloter."
+        },
+        {
+          "name": "Maus au Chocolat",
+          "park": "Phantasialand",
+          "city": "Brühl",
+          "country": "Allemagne",
+          "year": 2011,
+          "note": "Des souris à chasser à la poche à douille."
+        },
+        {
+          "name": "Toy Story Mania!",
+          "park": "Disney's Hollywood Studios",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2008,
+          "note": "Une fête foraine en 3D."
+        }
+      ],
+      "photos": [
+        {
+          "file": "interactive_dark_2000",
+          "from": 2000,
+          "caption": "Men in Black: Alien Attack, Universal Studios Florida (2000)",
+          "author": "Eliedion",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Men_in_Black_Alien_Attack_building.JPG"
+        },
+        {
+          "file": "interactive_dark_2010",
+          "from": 2010,
+          "caption": "Toy Story Mania!, Disney's Hollywood Studios (2008)",
+          "author": "Theme Park Tourist",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Toy_Story_Mania_(23822754735).jpg"
+        },
+        {
+          "file": "interactive_dark_2020",
+          "from": 2020,
+          "caption": "Web Slingers, Disney California Adventure (2021)",
+          "author": "Jeremy Thompson from Los Angeles, California",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Disney_California_Adventure_(51242306845).jpg"
+        }
+      ]
+    },
+    {
+      "id": "motion_simulator",
+      "presentation": "Une cabine posée sur des vérins bouge en accord avec un film. Le cerveau croit à la vitesse alors que l'on avance à peine. La technique vient des simulateurs de vol pour pilotes ; il suffit de changer le film pour renouveler l'attraction.",
+      "dates": [
+        {
+          "year": 1987,
+          "text": "Star Tours ouvre à Disneyland avec des simulateurs issus de l'aviation."
+        },
+        {
+          "year": 1991,
+          "text": "Back to the Future: The Ride fait voler des DeLorean sous un écran géant."
+        },
+        {
+          "year": 2003,
+          "text": "Mission: Space reproduit les forces d'un décollage dans une centrifugeuse."
+        },
+        {
+          "year": 2019,
+          "text": "Smugglers Run confie les commandes du Faucon Millenium aux passagers."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Star Tours",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1987,
+          "note": "Devenue The Adventures Continue en 2011."
+        },
+        {
+          "name": "The Simpsons Ride",
+          "park": "Universal Studios Florida",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2008,
+          "note": "À la place de Retour vers le futur."
+        },
+        {
+          "name": "Mission: Space",
+          "park": "EPCOT",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2003,
+          "note": "Une vraie centrifugeuse."
+        }
+      ],
+      "photos": [
+        {
+          "file": "motion_simulator_1980",
+          "from": 1980,
+          "caption": "Star Tours, Disneyland (1987)",
+          "author": "Carterhawk",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Star_Tours_Entrance_DLR.jpg"
+        },
+        {
+          "file": "motion_simulator_1990",
+          "from": 1990,
+          "caption": "Back to the Future: The Ride, Orlando (1991)",
+          "author": "Mike Bean",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Back_to_the_Future_The_Ride_(Universal_Studios_Florida)_1.jpg"
+        },
+        {
+          "file": "motion_simulator_2000",
+          "from": 2000,
+          "caption": "Mission: Space, EPCOT (2003)",
+          "author": "Jedi94",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Mission_Space_Epcot.jpg"
+        },
+        {
+          "file": "motion_simulator_2010",
+          "from": 2010,
+          "caption": "Star Tours: The Adventures Continue, Tokyo Disneyland",
+          "author": "Dick Thomas Johnson from Tokyo, Japan",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Tokyo_Disneyland_Star_Tours_The_Adventures_Continue_(53442168354).jpg"
+        },
+        {
+          "file": "motion_simulator_2020",
+          "from": 2020,
+          "caption": "Millennium Falcon: Smugglers Run (2019)",
+          "author": "elisfkc from Orlando, FL, United States",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Millennium_Falcon_Smugglers_Run_Entrance_(48512181687).jpg"
+        }
+      ]
+    },
+    {
+      "id": "trackless",
+      "presentation": "Les véhicules suivent leur chemin sans rail visible, chacun différent, parfois en dansant ensemble. Balises, fils enterrés ou positionnement local les guident avec une grande précision. Le public a l'impression d'une magie pure.",
+      "dates": [
+        {
+          "year": 2000,
+          "text": "Pooh's Hunny Hunt ouvre à Tokyo Disneyland : la grande première."
+        },
+        {
+          "year": 2014,
+          "text": "Ratatouille promène ses souris à l'ombre des fourneaux, près de Paris."
+        },
+        {
+          "year": 2017,
+          "text": "Symbolica fait visiter le palais d'Efteling."
+        },
+        {
+          "year": 2019,
+          "text": "Rise of the Resistance mêle plusieurs technologies, en Floride."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Pooh's Hunny Hunt",
+          "park": "Tokyo Disneyland",
+          "city": "Urayasu",
+          "country": "Japon",
+          "year": 2000,
+          "note": "Des pots de miel sans rail."
+        },
+        {
+          "name": "Ratatouille : L'Aventure",
+          "park": "Disney Adventure World",
+          "city": "Marne-la-Vallée",
+          "country": "France",
+          "year": 2014,
+          "note": "À la taille d'une souris."
+        },
+        {
+          "name": "Symbolica",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 2017,
+          "note": "Trois parcours au choix."
+        },
+        {
+          "name": "Star Wars: Rise of the Resistance",
+          "park": "Disney's Hollywood Studios",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2019,
+          "note": "Une longue aventure en plusieurs actes."
+        }
+      ],
+      "photos": [
+        {
+          "file": "trackless_2000",
+          "from": 2000,
+          "caption": "Pooh's Hunny Hunt, Tokyo Disneyland (2000)",
+          "author": "Freddo",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pooh's_Hunny_Hunt_scene_TDL.JPG"
+        },
+        {
+          "file": "trackless_2010",
+          "from": 2010,
+          "caption": "Symbolica, Efteling (2017)",
+          "author": "Joordi",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Symbolica_(Efteling)_20170521.jpg"
+        },
+        {
+          "file": "trackless_2020",
+          "from": 2020,
+          "caption": "Star Wars: Rise of the Resistance (2019)",
+          "author": "Bluesnote",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Rise_of_the_Resistance.jpg"
+        }
+      ]
+    },
+    {
+      "id": "robot_arm",
+      "presentation": "Le siège est fixé au bout d'un bras industriel, celui qui assemble les voitures dans les usines. Il peut s'approcher, se coucher, se retourner : peu d'attractions offrent autant de mouvements. La mise au point et l'entretien sont redoutables.",
+      "dates": [
+        {
+          "year": 2001,
+          "text": "KUKA adapte un robot d'usine au transport de passagers, le Robocoaster (date approchée)."
+        },
+        {
+          "year": 2010,
+          "text": "Harry Potter and the Forbidden Journey fait voyager ces bras dans le château de Poudlard, à Orlando."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Harry Potter and the Forbidden Journey",
+          "park": "Islands of Adventure",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 2010,
+          "note": "Les bancs enchantés de Poudlard."
+        },
+        {
+          "name": "Harry Potter and the Forbidden Journey",
+          "park": "Universal Studios Japan",
+          "city": "Osaka",
+          "country": "Japon",
+          "year": 2014,
+          "note": "La version japonaise."
+        }
+      ],
+      "photos": [
+        {
+          "file": "robot_arm_2000",
+          "from": 2000,
+          "caption": "Robocoaster, Legoland Billund",
+          "author": "Cmglee",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Legoland_Billund_Robocoaster.jpg"
+        },
+        {
+          "file": "robot_arm_2010",
+          "from": 2010,
+          "caption": "Harry Potter and the Forbidden Journey, Orlando (2010)",
+          "author": "Carlos Cruz",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wizarding_World_of_Harry_Potter_Castle.jpg"
+        }
+      ]
+    },
+    {
+      "id": "flying_theater",
+      "presentation": "Des rangées de sièges se soulèvent face à un écran géant en dôme. Les pieds pendent, le vent et les parfums accompagnent l'image : on survole le monde sans quitter le bâtiment. Accessible à presque tous, c'est devenu un classique des villes touristiques.",
+      "dates": [
+        {
+          "year": 2001,
+          "text": "Soarin' Over California ouvre à Disney California Adventure."
+        },
+        {
+          "year": 2013,
+          "text": "FlyOver Canada s'installe sur le port de Vancouver."
+        },
+        {
+          "year": 2017,
+          "text": "Voletarium ouvre à l'entrée d'Europa-Park."
+        },
+        {
+          "year": 2019,
+          "text": "FlyOver Iceland ouvre à Reykjavik."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Soarin'",
+          "park": "Disney California Adventure",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 2001,
+          "note": "Le premier."
+        },
+        {
+          "name": "Voletarium",
+          "park": "Europa-Park",
+          "city": "Rust",
+          "country": "Allemagne",
+          "year": 2017,
+          "note": "Un survol de l'Europe."
+        },
+        {
+          "name": "FlyOver Canada",
+          "park": "Canada Place",
+          "city": "Vancouver",
+          "country": "Canada",
+          "year": 2013,
+          "note": "Le pays d'un océan à l'autre."
+        }
+      ],
+      "photos": [
+        {
+          "file": "flying_theater_2000",
+          "from": 2000,
+          "caption": "Nacelles de Soarin', Disney California Adventure (2001)",
+          "author": "Cory Doctorow",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Soarin'_Over_California_Seats_2007.jpg"
+        },
+        {
+          "file": "flying_theater_2010",
+          "from": 2010,
+          "caption": "Voletarium, Europa-Park (2017)",
+          "author": "Freddo",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Voletarium_Europa-Park1.jpg"
+        }
+      ]
+    },
+    {
+      "id": "park_train",
+      "presentation": "Il fait le tour du parc, dessert les quartiers et repose les jambes. Certains utilisent de vraies locomotives à vapeur, parfois centenaires. Pour Walt Disney comme pour d'autres fondateurs de parcs, tout a commencé par un train.",
+      "dates": [
+        {
+          "year": 1928,
+          "text": "La Liliputbahn de Vienne roule dans le Prater."
+        },
+        {
+          "year": 1955,
+          "text": "Walt Disney, passionné de trains, entoure Disneyland d'une voie ferrée."
+        },
+        {
+          "year": 1963,
+          "text": "Le Cedar Point & Lake Erie Railroad roule à la vapeur au bord du lac Érié."
+        },
+        {
+          "year": 1992,
+          "text": "Disneyland Paris ouvre avec ses propres locomotives à vapeur."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Disneyland Railroad",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1955,
+          "note": "Présent dès l'ouverture."
+        },
+        {
+          "name": "Efteling Stoomtrein",
+          "park": "Efteling",
+          "city": "Kaatsheuvel",
+          "country": "Pays-Bas",
+          "year": 1969,
+          "note": "De vraies locomotives à vapeur."
+        },
+        {
+          "name": "Liliputbahn",
+          "park": "Prater",
+          "city": "Vienne",
+          "country": "Autriche",
+          "year": 1928,
+          "note": "Environ quatre kilomètres à travers le parc."
+        },
+        {
+          "name": "Dresdner Parkeisenbahn",
+          "park": "Großer Garten",
+          "city": "Dresde",
+          "country": "Allemagne",
+          "year": 1950,
+          "note": "Exploitée en grande partie par des enfants."
+        }
+      ],
+      "photos": [
+        {
+          "file": "park_train_1950",
+          "from": 1950,
+          "caption": "Disneyland Railroad, Disneyland (1955)",
+          "author": "Hallidie1873",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Disneyland_200707_Number5_NewOrleansSquare.jpg"
+        },
+        {
+          "file": "park_train_1970",
+          "from": 1970,
+          "caption": "Efteling Stoomtrein, Efteling (1969)",
+          "author": "Maarten (Superchango) on Flickr",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Efteling_Stoomtrein.jpg"
+        },
+        {
+          "file": "park_train_1990",
+          "from": 1990,
+          "caption": "C.K. Holliday, Disneyland Paris (1992)",
+          "author": "Raisin Morben from near Wigan, England",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:CK_Holliday_Fantasyland_(4258310247).jpg"
+        },
+        {
+          "file": "park_train_2010",
+          "from": 2010,
+          "caption": "Dresdner Parkeisenbahn, Dresde",
+          "author": "Henry Mühlpfordt",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Parkeisenbahn_Dresden_Dampflokomotive_Moritz_-_Bf_Am_Strassburger_Platz_2008-08-31.jpg"
+        }
+      ]
+    },
+    {
+      "id": "chairlift",
+      "presentation": "Emprunté aux stations de ski, le câble traverse le parc au-dessus des allées. On se déplace et on admire à la fois. Les télécabines fermées ont souvent remplacé les sièges ouverts, pour la sécurité comme pour la capacité.",
+      "dates": [
+        {
+          "year": 1956,
+          "text": "Le Skyway ouvre à Disneyland ; il traversera ensuite le Matterhorn."
+        },
+        {
+          "year": 1974,
+          "text": "La Skyride survole les animaux de Busch Gardens Tampa."
+        },
+        {
+          "year": 2019,
+          "text": "Le Disney Skyliner relie hôtels et parcs, en Floride."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Skyway",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1956,
+          "note": "Fermé en 1994."
+        },
+        {
+          "name": "Sky Glider",
+          "park": "Santa Cruz Beach Boardwalk",
+          "city": "Santa Cruz",
+          "country": "États-Unis",
+          "year": 1967,
+          "note": "Au-dessus de la plage."
+        },
+        {
+          "name": "Skyride",
+          "park": "Busch Gardens Tampa Bay",
+          "city": "Tampa",
+          "country": "États-Unis",
+          "year": 1974,
+          "note": "Au-dessus de la savane."
+        }
+      ],
+      "photos": [
+        {
+          "file": "chairlift_1950",
+          "from": 1950,
+          "caption": "Skyway, Disneyland (1956)",
+          "author": "Robert J. Levy",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Matterhorn_Skyway_straight_on.jpg"
+        },
+        {
+          "file": "chairlift_1970",
+          "from": 1970,
+          "caption": "Astroway, AstroWorld, Houston",
+          "author": "Chris Hagerman",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:AstroWorld_Astroway.jpg"
+        },
+        {
+          "file": "chairlift_2000",
+          "from": 2000,
+          "caption": "Sky Glider, Santa Cruz (1967)",
+          "author": "FASTILY",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Santa_Cruz_Beach_Boardwalk_8_2018-07-02.jpg"
+        },
+        {
+          "file": "chairlift_2010",
+          "from": 2010,
+          "caption": "Disney Skyliner, Walt Disney World (2019)",
+          "author": "Jedi94",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Disney_Skyliner,_October_2019.jpg"
+        }
+      ]
+    },
+    {
+      "id": "monorail",
+      "presentation": "Un train futuriste à cheval sur une seule poutre, silencieux et perché. Dans les années 1950 et 1960, on y voyait le transport de demain. Les parcs en ont fait une promenade panoramique et une vraie navette pour leurs hôtels.",
+      "dates": [
+        {
+          "year": 1901,
+          "text": "La ville allemande de Wuppertal met en service son monorail suspendu."
+        },
+        {
+          "year": 1959,
+          "text": "Le Disneyland-Alweg ouvre : le premier monorail quotidien des États-Unis."
+        },
+        {
+          "year": 1971,
+          "text": "Walt Disney World relie ses hôtels et son parc par monorail."
+        },
+        {
+          "year": 2001,
+          "text": "La Disney Resort Line ouvre à Tokyo, avec des fenêtres en forme de Mickey."
+        }
+      ],
+      "examples": [
+        {
+          "name": "Disneyland Monorail",
+          "park": "Disneyland",
+          "city": "Anaheim",
+          "country": "États-Unis",
+          "year": 1959,
+          "note": "Conçu avec la société Alweg."
+        },
+        {
+          "name": "Walt Disney World Monorail",
+          "park": "Walt Disney World",
+          "city": "Orlando",
+          "country": "États-Unis",
+          "year": 1971,
+          "note": "Il traverse le hall d'un hôtel."
+        },
+        {
+          "name": "Disney Resort Line",
+          "park": "Tokyo Disney Resort",
+          "city": "Urayasu",
+          "country": "Japon",
+          "year": 2001,
+          "note": "Une vraie ligne de transport."
+        }
+      ],
+      "photos": [
+        {
+          "file": "monorail_1950",
+          "from": 1950,
+          "caption": "Disneyland-Alweg Monorail (en 1963)",
+          "author": "Robert J. Boser (EditorASC)",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:6308-DisneyLandMonoRail-ParkStation.jpg"
+        },
+        {
+          "file": "monorail_1970",
+          "from": 1970,
+          "caption": "Walt Disney World Monorail (1971)",
+          "author": "WillMcC",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Monorail_Coral.jpg"
+        },
+        {
+          "file": "monorail_1990",
+          "from": 1990,
+          "caption": "Monorail d'Europa-Park",
+          "author": "Jérémy-Günther-Heinz Jähnick",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Europa-Park_-_Monorail-Bahn_(11).JPG"
+        },
+        {
+          "file": "monorail_2000",
+          "from": 2000,
+          "caption": "Disney Resort Line, Tokyo (2001)",
+          "author": "Nyohoho",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:DRL-TypeC121-wiki.jpg"
+        },
+        {
+          "file": "monorail_2010",
+          "from": 2010,
+          "caption": "Disneyland Monorail, rame Mark VII",
+          "author": "Hawaiian717",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Disneyland_Mark_VII_Monorail_Red.jpg"
+        }
+      ]
+    }
+  ]
+}

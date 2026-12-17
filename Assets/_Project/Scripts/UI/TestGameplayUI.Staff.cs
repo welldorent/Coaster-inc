@@ -27,7 +27,7 @@ namespace CoasterInc.UI
         private const float STAFF_ROW_HEIGHT = 60f;
         private const float CANDIDATE_CARD_HEIGHT = 212f;
         private const float STAFF_TABLE_RESERVED = 560f;    // hauteur occupée au-dessus et au-dessous du tableau
-        private static readonly float[] COLUMN_WIDTHS = { 52f, 0f, 250f, 170f, 130f, 150f };   // 0 = colonne extensible
+        private static readonly float[] COLUMN_WIDTHS = { 52f, 0f, 200f, 240f, 120f, 140f };   // 0 = colonne extensible
 
         // ===================================================================
         // ONGLET
@@ -90,7 +90,7 @@ namespace CoasterInc.UI
             HeaderCell(header, 0, "", null);
             HeaderCell(header, 1, "Nom · spécialité", StaffSort.Name);
             HeaderCell(header, 2, "Occupation", StaffSort.Specialty);
-            HeaderCell(header, 3, "Compétence", StaffSort.Skill);
+            HeaderCell(header, 3, "Points ingé/théma/auto", StaffSort.Skill);
             HeaderCell(header, 4, "Salaire", StaffSort.Salary);
             HeaderCell(header, 5, "Moral", StaffSort.Morale);
 
@@ -220,11 +220,7 @@ namespace CoasterInc.UI
             bool busy = StaffWidgets.IsBusy(m);
             Cell(row, 2, StaffWidgets.Occupation(m), 18f, m.InTraining ? UIFactory.Accent : busy ? UIFactory.TextMain : UIFactory.Warning);
 
-            string skills = m.IsResearcher ? $"Rech. <b>{m.research:0.0}</b>"
-                          : $"<color={UIFactory.Hex(UIFactory.Engineering)}>{m.skills[0]:0.0}</color> " +
-                            $"<color={UIFactory.Hex(AxisChart.AxisColor(ProductionAxis.Theming))}>{m.skills[1]:0.0}</color> " +
-                            $"<color={UIFactory.Hex(AxisChart.AxisColor(ProductionAxis.Safety))}>{m.skills[2]:0.0}</color>";
-            Cell(row, 3, skills, 19f);
+            Cell(row, 3, StaffWidgets.PointsText(m), 18f);
             Cell(row, 4, m.isFounder ? "-" : UIFactory.Money(m.salary), 19f);
 
             // Moral : jauge colorée + valeur
@@ -269,6 +265,9 @@ namespace CoasterInc.UI
             UIFactory.SetWidth(title.rectTransform, 300f, 1f);
 
             StaffWidgets.SkillBars(card, m, 26f);
+            if (!m.IsResearcher)
+                UIFactory.CreateText(card, $"Total <b>{StaffManager.TotalPoints(m):0}</b> points · moyenne <b>{StaffManager.AveragePoints(m):0}</b> " +
+                                           $"(100 points sur un axe = 1 salarié plein sur sa courbe)", 20f, UIFactory.TextMuted);
             UIFactory.CreateText(card, $"Occupation : <b>{StaffWidgets.Occupation(m)}</b> · productivité <b>{StaffManager.Productivity(m) * 100f:F0} %</b>", 22f, UIFactory.TextMain);
 
             if (!m.isFounder)
@@ -326,7 +325,7 @@ namespace CoasterInc.UI
             {
                 float cost = StaffManager.TrainingCost(year);
                 UIFactory.CreateText(card, $"Formation : {GameConstants.TRAINING_MONTHS} mois d'absence, {UIFactory.Money(cost)}, " +
-                                           $"+{GameConstants.TRAINING_SKILL_GAIN:0.0} de compétence et du moral.", 20f, UIFactory.TextMuted);
+                                           $"+{GameConstants.TRAINING_SKILL_GAIN:0} points de compétence et du moral.", 20f, UIFactory.TextMuted);
                 RectTransform row = UIFactory.CreateRow(card, 60f, 10f);
                 if (m.IsResearcher) TrainingButton(row, m, StaffMember.AXIS_RESEARCH, "Recherche", UIFactory.Research);
                 else

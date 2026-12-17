@@ -40,8 +40,15 @@ namespace CoasterInc.UI
         private const float SCENE_MIN_HEIGHT = 420f;
         private const float SCENE_MAX_HEIGHT = 560f;
         private const float WIDE_ASPECT = 0.8f;          // largeur / hauteur au-delà de laquelle l'écran est « large »
-        private const float WIDE_SCENE_SHARE = 0.55f;
-        private const float TAB_BAR_HEIGHT = 150f;
+        private const float WIDE_SCENE_SHARE = 0.32f;    // le tableau de bord, à droite, passe sur deux colonnes si besoin
+        private const float TAB_BAR_HEIGHT = 150f;           // portrait (téléphone) : gros onglets pour le pouce
+        private const float TAB_BAR_HEIGHT_LANDSCAPE = 92f;  // paysage (PC, souris) : onglets compacts, plus de place pour le contenu
+        private const int TAB_BAR_PADDING = 16;
+        private const int TAB_BAR_PADDING_LANDSCAPE = 10;
+        private float TabBarHeight => UIFactory.IsLandscape ? TAB_BAR_HEIGHT_LANDSCAPE : TAB_BAR_HEIGHT;
+        private RectTransform tabBar;
+        private CanvasScaler scaler;
+        private Vector2Int lastScreenSize;
         // Boutons compacts (sous-onglets, réglages) : pas de boutons géants
         private const float SUB_TAB_HEIGHT = 60f;
         private const float SMALL_BUTTON_HEIGHT = 60f;
@@ -49,10 +56,22 @@ namespace CoasterInc.UI
         private const float TOAST_SECONDS = 3f;
         private const float MONTH_BAR_HEIGHT = 6f;
         private const float OPTION_HEIGHT = 70f;          // bouton d'option de l'Atelier (deux lignes)
-        private const float STEP_BUTTON_WIDTH = 80f;      // boutons -10 / -1 / +1 / +10
-        private const float CHART_HEIGHT = 310f;          // graphique d'un axe (écran Production)
-        private const float PREVIEW_CHART_HEIGHT = 180f;  // aperçu d'un axe (page Planning)
-        private const float BLUEPRINT_HEIGHT = 420f;      // plan de l'attraction
+        private const float STEP_BUTTON_WIDTH = 80f;      // boutons -1 / +1
+        private const float LAUNCH_HINT_WIDTH = 290f;     // explication de la vitesse, à gauche des systèmes de lancement
+        private const float SLIDER_LABEL_WIDTH = 400f;    // libellé et exigence, à gauche d'un réglage à coulisser
+        private const float CHART_HEIGHT = 420f;          // graphique d'un axe (écran Production), au plus
+        private const float MIN_CHART_HEIGHT = 170f;      // en dessous, le graphique devient illisible
+        private const float CHART_SPACING = 8f;
+        private const float PREVIEW_CHART_HEIGHT = 190f;  // aperçu d'un axe (page Planning, trois côte à côte), au plus
+        private const float MIN_PREVIEW_CHART_HEIGHT = 120f;
+        private const float MIN_ENGRAVING_HEIGHT = 110f;
+        private const float COLUMN_GAP = 24f;
+        private const float FIT_MARGIN = 6f;              // marge de sécurité quand un élément est réduit pour tenir
+        private const float MIN_TREE_HEIGHT = 300f;       // arbre des technologies : hauteur minimale visée             // écart entre deux colonnes (écran large)
+        private const float COLUMN_BREAK_PENALTY = 60f;   // coût d'une coupure de colonne ailleurs qu'avant un titre    // gravure de la Gazette réduite au plus à cette hauteur
+        private const float CONTENT_SPACING = 20f;        // espacement vertical des écrans (UIFactory.CreateScrollView)
+        private const float WORKSHOP_SPACING = 12f;       // Atelier : plus serré
+        private RectTransform planningCharts;             // aperçus de la page Planning (hauteur ajustée à l'écran)
         private const float SPEED_BUTTON_WIDTH = 64f;     // boutons x1 / x2 / x3
         private static readonly Color PauseButton = new Color32(0xE7, 0x6F, 0x51, 0xFF);
 
@@ -63,7 +82,7 @@ namespace CoasterInc.UI
         // ===================================================================
 
         private enum Tab { Office, Contracts, Workshop, Research, Staff, Journal }
-        private enum WorkshopPage { Track, Elements, Planning, Summary }
+        private enum WorkshopPage { Engineering, Theming, Automation, Planning, Summary }
 
         private Canvas canvas;
         private RectTransform safeRoot;
@@ -91,6 +110,8 @@ namespace CoasterInc.UI
         private string selectedTechId;
         private bool showCompany;
         private bool showOffers;
+        private int offerPage;                            // au-delà de 3 offres, un second onglet (aucun défilement)
+        private const int OFFERS_PER_PAGE = 3;
 
         private float lastMoney = float.NaN;
 
@@ -103,10 +124,11 @@ namespace CoasterInc.UI
         private Tab lastBuiltTab = Tab.Office;
         private RectTransform sceneArea, middle;
         private bool dirty;
+        private RectTransform workshopFooter;                // résumé et boutons de la Planification
 
         private int workshopContractId = -1;
         private CoasterDesign draft;
-        private WorkshopPage workshopPage = WorkshopPage.Track;
+        private WorkshopPage workshopPage = WorkshopPage.Engineering;
         private enum WorkshopView { Design, Production }
         private WorkshopView workshopView = WorkshopView.Design;   // sous-onglet de l'Atelier
         private int productionProjectId = -1;
@@ -145,6 +167,7 @@ namespace CoasterInc.UI
         private void Update()
         {
             if (Screen.safeArea != lastSafeArea) ApplySafeArea();
+            if (Screen.width != lastScreenSize.x || Screen.height != lastScreenSize.y) ApplyScreenProfile();
             if (safeRoot != null && safeRoot.rect.size != lastLayoutSize) MarkDirty();
             if (monthFill != null && GM.IsInitialized) monthFill.anchorMax = new Vector2(GM.MonthFraction, 1f);
         }
@@ -155,7 +178,7 @@ namespace CoasterInc.UI
             if (deliveries.Count > 0 && popup == null && intro == null && overlay == null && mainMenu == null)
                 ShowInauguration(deliveries.Dequeue());
 
-            if (!dirty) return;
+            if (!dirty || ParamSlider.IsDragging) return;   // ne pas détruire le wagon tenu par le joueur
             dirty = false;
             Refresh();
         }
@@ -185,6 +208,8 @@ namespace CoasterInc.UI
             ContractSystem cs = GameManager.Contracts;
             cs.OnContractAccepted  += HandleContractAccepted;
             cs.OnContractCompleted += HandleContractCompleted;
+            cs.OnAudienceDiscovered += HandleAudienceDiscovered;
+            cs.OnAudienceArrived += HandleAudienceArrived;
             cs.OnContractFailed    += HandleContractFailed;
             cs.OnContractExpired   += HandleContractExpired;
             cs.OnContractsGenerated += HandleContractsGenerated;
@@ -238,6 +263,8 @@ namespace CoasterInc.UI
                 ContractSystem cs = GameManager.Contracts;
                 cs.OnContractAccepted  -= HandleContractAccepted;
                 cs.OnContractCompleted -= HandleContractCompleted;
+                cs.OnAudienceDiscovered -= HandleAudienceDiscovered;
+                cs.OnAudienceArrived -= HandleAudienceArrived;
                 cs.OnContractFailed    -= HandleContractFailed;
                 cs.OnContractExpired   -= HandleContractExpired;
                 cs.OnContractsGenerated -= HandleContractsGenerated;
@@ -355,8 +382,8 @@ namespace CoasterInc.UI
             bool research = axis == StaffMember.AXIS_RESEARCH;
             string axisName = research ? "Recherche" : ProductionModel.AxisName(ProductionModel.Axes[axis]);
             float value = research ? m.research : m.skills[axis];
-            Log($"<color={UIFactory.Hex(UIFactory.Success)}>{m.name} progresse en {axisName.ToLowerInvariant()} : {value:0.0}</color>");
-            Toast($"{m.name} progresse : {axisName} {value:0.0}", UIFactory.Success);
+            Log($"<color={UIFactory.Hex(UIFactory.Success)}>{m.name} progresse en {axisName.ToLowerInvariant()} : {value:0} points</color>");
+            Toast($"{m.name} progresse : {axisName} {value:0} pts", UIFactory.Success);
         }
 
         /// <summary>Ouvre la présentation du jeu (le temps est arrêté pendant la lecture)</summary>
@@ -438,17 +465,17 @@ namespace CoasterInc.UI
         private void HandleProjectStarted(CoasterProject p)
         {
             string payer = p.contractId >= 0 ? "payés par le client" : "à votre charge";
-            Log($"Construction lancée : {p.name} ({p.monthsTotal} mois, {UIFactory.Money(p.totalCost)} {payer}).");
+            Log($"Conception lancée : {p.name} ({p.monthsTotal} mois, {UIFactory.Money(p.totalCost)} {payer}).");
             if (!firstProjectTip)
             {
                 firstProjectTip = true;
-                Toast("Production lancée ! Affectez des salariés à chaque axe avec + et - pour suivre les pointillés.", UIFactory.Sensation);
+                Toast("Conception lancée ! Affectez des salariés à chaque axe avec + et - pour suivre les pointillés.", UIFactory.Sensation);
             }
         }
 
         private void HandleProjectReady(CoasterProject p)
         {
-            Log($"<color={UIFactory.Hex(UIFactory.Success)}>Construction terminée : {p.name}. Livrez-le quand vous voulez : en attendant, l'équipe peaufine (bugs corrigés, petit gain de qualité).</color>");
+            Log($"<color={UIFactory.Hex(UIFactory.Success)}>Conception terminée : {p.name}. Livrez-le quand vous voulez : en attendant, l'équipe peaufine (bugs corrigés, petit gain de qualité).</color>");
             Toast($"{p.name} est prêt : touchez « Livrer » quand vous le souhaitez.", UIFactory.Success);
             AudioManager.Play(Sfx.Success);
             MarkDirty();
@@ -482,7 +509,7 @@ namespace CoasterInc.UI
             Log($"Coaster terminé : {p.name}, note du public {p.PublicScore:0.0}/10.");
             deliveries.Enqueue(p);
         }
-        private void HandleProjectCancelled(CoasterProject p) => Log($"<color={UIFactory.Hex(UIFactory.Warning)}>Construction arrêtée : {p.name}.</color>");
+        private void HandleProjectCancelled(CoasterProject p) => Log($"<color={UIFactory.Hex(UIFactory.Warning)}>Conception arrêtée : {p.name}.</color>");
 
         private void HandleGameOver(string message)
         {
@@ -510,6 +537,7 @@ namespace CoasterInc.UI
         {
             canvas = UIFactory.CreateCanvas("PrototypeCanvas", 10);
             canvas.transform.SetParent(transform, false);
+            scaler = canvas.GetComponent<CanvasScaler>();
 
             RectTransform bg = UIFactory.CreatePanel(canvas.transform, "Background", UIFactory.Background, raycast: true);
             UIFactory.Stretch(bg);
@@ -520,6 +548,7 @@ namespace CoasterInc.UI
 
             BuildTopBar();
             BuildTabBar();
+            ApplyScreenProfile();
 
             // Mise en scène du bureau, sous la barre du haut
             RectTransform sceneRect = sceneArea = UIFactory.CreateRect(safeRoot, "SceneArea");
@@ -532,7 +561,7 @@ namespace CoasterInc.UI
             scene.Build(sceneRect);
 
             middle = UIFactory.CreateRect(safeRoot, "Middle");
-            UIFactory.Stretch(middle, 0, 0, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
+            UIFactory.Stretch(middle, 0, 0, TOP_BAR_HEIGHT, TabBarHeight);
             content = UIFactory.CreateScrollView(middle, out scroll);
             UIFactory.Stretch((RectTransform)scroll.transform);
 
@@ -649,18 +678,19 @@ namespace CoasterInc.UI
                 onNewStory: () => { mainMenu = null; HideOverlay(); GM.StartNewGame(difficulty); },
                 onContinue: onContinue,
                 onOptions: () => OptionsPanel.Show(canvas.transform, MarkDirty),
+                onGlossary: () => GlossaryPanel.Show(canvas.transform, null, inProgress ? Year : 0),
                 continueDetail: detail);
         }
 
         private void BuildTabBar()
         {
-            RectTransform bar = UIFactory.CreatePanel(safeRoot, "TabBar", UIFactory.Surface);
+            RectTransform bar = tabBar = UIFactory.CreatePanel(safeRoot, "TabBar", UIFactory.Surface);
             bar.anchorMin = Vector2.zero;
             bar.anchorMax = new Vector2(1, 0);
             bar.pivot = new Vector2(0.5f, 0);
-            bar.sizeDelta = new Vector2(0, TAB_BAR_HEIGHT);
+            bar.sizeDelta = new Vector2(0, TabBarHeight);
             bar.anchoredPosition = Vector2.zero;
-            UIFactory.AddHorizontal(bar.gameObject, 10f, new RectOffset(16, 16, 16, 16));
+            UIFactory.AddHorizontal(bar.gameObject, 10f, new RectOffset(TAB_BAR_PADDING, TAB_BAR_PADDING, TAB_BAR_PADDING, TAB_BAR_PADDING));
 
             string[] labels = { "Bureau", "Contrats", "Atelier", "Recherche", "Équipe", "Journal" };
             for (int i = 0; i < labels.Length; i++)
@@ -670,6 +700,26 @@ namespace CoasterInc.UI
                 tabImages[i] = b.GetComponent<Image>();
                 tabLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
             }
+        }
+
+        /// <summary>
+        /// Adapte l'interface à l'écran : échelle (portrait téléphone ou paysage PC) et hauteur de la barre d'onglets.
+        /// Appelé à la construction et à chaque changement de taille (fenêtre PC redimensionnée, rotation).
+        /// </summary>
+        private void ApplyScreenProfile()
+        {
+            lastScreenSize = new Vector2Int(Screen.width, Screen.height);
+            if (scaler != null) UIFactory.ApplyScreenProfile(scaler);
+            if (tabBar != null)
+            {
+                float height = TabBarHeight;
+                int pad = UIFactory.IsLandscape ? TAB_BAR_PADDING_LANDSCAPE : TAB_BAR_PADDING;
+                tabBar.sizeDelta = new Vector2(0f, height);
+                tabBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(pad, pad, pad, pad);
+                for (int i = 0; i < tabBar.childCount; i++)
+                    UIFactory.SetHeight((RectTransform)tabBar.GetChild(i), height - 2 * pad);
+            }
+            MarkDirty();
         }
 
         /// <summary>Désactive les Canvas posés à la main dans la scène (ancienne UI de test)</summary>
@@ -715,9 +765,11 @@ namespace CoasterInc.UI
             bool sameTab = currentTab == lastBuiltTab;
 
             ClearContent();
+            // Atelier : espacement resserré pour que les pages tiennent sans défilement
+            content.GetComponent<VerticalLayoutGroup>().spacing = currentTab == Tab.Workshop ? WORKSHOP_SPACING : CONTENT_SPACING;
             switch (currentTab)
             {
-                case Tab.Office:    BuildOfficeTab();    break;
+                case Tab.Office:    BuildOfficeTab(); ReflowColumns(1); break;
                 case Tab.Contracts: BuildContractsTab(); break;
                 case Tab.Workshop:  BuildWorkshopTab();  break;
                 case Tab.Research:  BuildResearchTab();  break;
@@ -743,7 +795,7 @@ namespace CoasterInc.UI
 
             if (!office)
             {
-                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
+                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT, TabBarHeight);
                 return;
             }
 
@@ -753,20 +805,20 @@ namespace CoasterInc.UI
                 sceneArea.anchorMin = Vector2.zero;
                 sceneArea.anchorMax = new Vector2(0f, 1f);
                 sceneArea.pivot = new Vector2(0f, 1f);
-                sceneArea.offsetMin = new Vector2(0f, TAB_BAR_HEIGHT);
+                sceneArea.offsetMin = new Vector2(0f, TabBarHeight);
                 sceneArea.offsetMax = new Vector2(width, -TOP_BAR_HEIGHT);
-                UIFactory.Stretch(middle, width, 0f, TOP_BAR_HEIGHT, TAB_BAR_HEIGHT);
+                UIFactory.Stretch(middle, width, 0f, TOP_BAR_HEIGHT, TabBarHeight);
             }
             else
             {
-                float available = r.height - TOP_BAR_HEIGHT - TAB_BAR_HEIGHT;
+                float available = r.height - TOP_BAR_HEIGHT - TabBarHeight;
                 float height = Mathf.Round(Mathf.Clamp(available * SCENE_SHARE, SCENE_MIN_HEIGHT, SCENE_MAX_HEIGHT));
                 sceneArea.anchorMin = new Vector2(0f, 1f);
                 sceneArea.anchorMax = Vector2.one;
                 sceneArea.pivot = new Vector2(0.5f, 1f);
                 sceneArea.sizeDelta = new Vector2(0f, height);
                 sceneArea.anchoredPosition = new Vector2(0f, -TOP_BAR_HEIGHT);
-                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT + height, TAB_BAR_HEIGHT);
+                UIFactory.Stretch(middle, 0f, 0f, TOP_BAR_HEIGHT + height, TabBarHeight);
             }
         }
 
@@ -825,7 +877,7 @@ namespace CoasterInc.UI
             stats.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
             UIFactory.CreateStatTile(stats, "Contrats", $"{cs.ActiveContracts.Count}/{GameConstants.MAX_ACTIVE_CONTRACTS}", compact: true);
             UIFactory.CreateStatTile(stats, "Offres", $"{cs.AvailableContracts.Count}", cs.AvailableContracts.Count > 0 ? UIFactory.Sensation : UIFactory.TextMain, compact: true);
-            UIFactory.CreateStatTile(stats, "Chantiers", $"{cm.Projects.Count}/{GameConstants.MAX_CONCURRENT_PROJECTS}", compact: true);
+            UIFactory.CreateStatTile(stats, "Conceptions", $"{cm.Projects.Count}/{GameConstants.MAX_CONCURRENT_PROJECTS}", compact: true);
             UIFactory.CreateStatTile(stats, "Livrés", $"{cm.BuiltCoasters.Count}", UIFactory.Success, compact: true);
             UIFactory.CreateStatTile(stats, "Brevets", $"{activePatents}", UIFactory.Accent, compact: true);
 
@@ -919,7 +971,7 @@ namespace CoasterInc.UI
             // --- Chantiers : une carte, une ligne par projet ---
             if (cm.Projects.Count > 0)
             {
-                SmallSection("Chantiers");
+                SmallSection("En conception");
                 RectTransform card = CompactCard();
                 bool first = true;
                 foreach (CoasterProject p in cm.Projects)
@@ -975,6 +1027,7 @@ namespace CoasterInc.UI
         private void SmallSection(string title)
         {
             UIFactory.CreateSpacer(content, 2f);
+            content.GetChild(content.childCount - 1).name = UIFactory.SECTION_BREAK;
             UIFactory.CreateText(content, title, 30f, UIFactory.Accent, bold: true);
         }
 
@@ -1027,8 +1080,21 @@ namespace CoasterInc.UI
             // --- Sous-onglets : tout tient à l'écran sans défilement ---
             RectTransform tabs = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 10f);
             Color tabColor = UIFactory.TabColors[(int)Tab.Contracts];
-            SubTab(tabs, $"Mes contrats ({cs.ActiveContracts.Count}/{GameConstants.MAX_ACTIVE_CONTRACTS})", !showOffers, tabColor, () => { showOffers = false; MarkDirty(); });
-            SubTab(tabs, $"Offres ({cs.AvailableContracts.Count})", showOffers, tabColor, () => { showOffers = true; MarkDirty(); });
+            SubTab(tabs, $"Mes contrats ({cs.ActiveContracts.Count}/{GameConstants.MAX_ACTIVE_CONTRACTS})", !showOffers && !showAudiences, tabColor,
+                   () => { showOffers = false; showAudiences = false; MarkDirty(); });
+            int offers = cs.AvailableContracts.Count;
+            int offerPages = Mathf.Max(1, Mathf.CeilToInt(offers / (float)OFFERS_PER_PAGE));
+            offerPage = Mathf.Clamp(offerPage, 0, offerPages - 1);
+            for (int i = 0; i < offerPages; i++)
+            {
+                int page = i, first = i * OFFERS_PER_PAGE + 1, last = Mathf.Min(offers, (i + 1) * OFFERS_PER_PAGE);
+                string label = offerPages == 1 ? $"Offres ({offers})" : first == last ? $"Offre {first}" : $"Offres {first} à {last}";
+                SubTab(tabs, label, showOffers && !showAudiences && offerPage == i, tabColor,
+                       () => { showOffers = true; showAudiences = false; offerPage = page; MarkDirty(); });
+            }
+            SubTab(tabs, "Clientèles", showAudiences, tabColor, () => { showAudiences = true; MarkDirty(); });
+            SubTab(tabs, "Contrat test", false, tabColor, OpenTestContract);   // CONTRAT TEST (à supprimer)
+            if (showAudiences) { BuildAudiencesView(); return; }
 
             // --- Rappel du principe (bureau d'études, GDD § 2.0) ---
             UIFactory.CreateText(content,
@@ -1052,7 +1118,7 @@ namespace CoasterInc.UI
                     CoasterProject project = cm.GetProjectForContract(c.id);
                     if (project != null && project.IsReady)
                     {
-                        UIFactory.CreateText(card, $"Construction terminée · {project.PhaseLabel.ToLowerInvariant()} · {project.defects} bug(s) restant(s)",
+                        UIFactory.CreateText(card, $"Conception terminée · {project.PhaseLabel.ToLowerInvariant()} · {project.defects} bug(s) restant(s)",
                                              22f, UIFactory.Success, bold: true);
                         RectTransform readyRow = UIFactory.CreateRow(card, SMALL_BUTTON_HEIGHT, 10f);
                         readyRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
@@ -1065,7 +1131,7 @@ namespace CoasterInc.UI
                     }
                     if (project != null)
                     {
-                        UIFactory.CreateText(card, $"En construction : {project.PhaseLabel}",
+                        UIFactory.CreateText(card, $"En conception : {project.PhaseLabel}",
                                              22f, UIFactory.Success, bold: true);
                         UIFactory.CreateProgressBar(card, project.Progress, UIFactory.Success, 12f);
                         UIFactory.CreateText(card, PenaltyText(c), 20f, UIFactory.TextMuted);
@@ -1093,8 +1159,9 @@ namespace CoasterInc.UI
             if (cs.AvailableContracts.Count == 0)
                 Muted("Aucune offre pour le moment. De nouvelles arrivent chaque mois.");
 
-            foreach (Contract c in cs.AvailableContracts)
+            for (int i = offerPage * OFFERS_PER_PAGE; i < Mathf.Min(offers, (offerPage + 1) * OFFERS_PER_PAGE); i++)
             {
+                Contract c = cs.AvailableContracts[i];
                 RectTransform card = ContractCard(c, active: false);
 
                 int id = c.id;
@@ -1121,7 +1188,7 @@ namespace CoasterInc.UI
         {
             RectTransform card = UIFactory.CreateCard(content);
             var layout = card.GetComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(20, 20, 12, 12);
+            layout.padding = new RectOffset(20, 20, 9, 9);
             layout.spacing = 6f;
 
             // Ligne 1 : pastille de difficulté + titre
@@ -1140,20 +1207,19 @@ namespace CoasterInc.UI
             UIFactory.SetWidth(title.rectTransform, 300f, 1f);
 
             // Ligne 2 : client, type, inversions, validité de l'offre
-            var r = c.requirements;
-            string inversions = r.minInversions > 0 ? $" · {r.minInversions} inversion(s) min." : "";
             string validity = active ? "" : $" · offre valable jusqu'en {TimeManager.GetMonthName(c.expiryMonth).ToLowerInvariant()} {c.expiryYear}";
             TextMeshProUGUI info = UIFactory.CreateText(card,
-                $"{c.clientName} · <b>{CalculationSystem.GetTypeName(c.RideTypeId)}</b>{inversions}{validity}", 22f, UIFactory.TextMuted);
+                $"{c.clientName} · <b>{CalculationSystem.GetTypeName(c.RideTypeId)}</b> · clientèle <b>{AudienceSystem.AudienceText(c)}</b>{validity}", 22f, UIFactory.TextMuted);
             info.textWrappingMode = TextWrappingModes.NoWrap;
             info.overflowMode = TextOverflowModes.Ellipsis;
 
-            // Ligne 3 : chiffres clés
+            // Ligne 3 : exigences du client (de zéro à six, D67), puis chiffres clés
             RectTransform stats = UIFactory.CreateStatRow(card, 76f);
             stats.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
-            UIFactory.CreateStatTile(stats, "Vitesse min.", $"{r.minSpeed:F0} km/h", compact: true);
-            UIFactory.CreateStatTile(stats, "Longueur min.", $"{r.minTrackLength:F0} m", compact: true);
-            UIFactory.CreateStatTile(stats, "Honoraires", UIFactory.Money(c.fee), UIFactory.Success, compact: true);
+            List<(string label, string value)> demands = Demands(c);
+            foreach ((string label, string value) in demands) UIFactory.CreateStatTile(stats, $"{label} min.", value, compact: true);
+            if (demands.Count == 0) UIFactory.CreateStatTile(stats, "Exigences du client", "Aucune : carte blanche", UIFactory.Primary, compact: true);
+            UIFactory.CreateStatTile(stats, "Honoraires à la livraison", UIFactory.Money(c.fee), UIFactory.Success, compact: true);
             if (active)
                 UIFactory.CreateStatTile(stats, c.MonthsLate > 0 ? "Retard" : c.monthsRemaining == 0 ? "Échéance" : "Reste",
                                          c.MonthsLate > 0 ? $"{c.MonthsLate} mois" : c.monthsRemaining == 0 ? "ce mois" : $"{c.monthsRemaining} mois",
@@ -1208,7 +1274,7 @@ namespace CoasterInc.UI
         {
             workshopContractId = contractId;
             draft = null;
-            workshopPage = WorkshopPage.Track;
+            workshopPage = WorkshopPage.Engineering;
             workshopView = WorkshopView.Design;
             SwitchTab(Tab.Workshop);
         }
@@ -1218,7 +1284,7 @@ namespace CoasterInc.UI
             foreach (Contract c in GameManager.Contracts.ActiveContracts)
                 if (c.id == workshopContractId && GameManager.Coasters.GetProjectForContract(c.id) == null)
                     return c;
-            return null;
+            return workshopContractId == TEST_CONTRACT_ID ? testContract : null;
         }
 
         /// <summary>
@@ -1233,10 +1299,11 @@ namespace CoasterInc.UI
             Contract contract = GetWorkshopContract();
             CoasterManager cm = GameManager.Coasters;
             Color tabColor = UIFactory.TabColors[(int)Tab.Workshop];
+            planningCharts = null;
 
             RectTransform modes = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 8f);
-            SubTab(modes, "Conception", workshopView == WorkshopView.Design, tabColor, () => { workshopView = WorkshopView.Design; MarkDirty(); });
-            SubTab(modes, $"Production ({cm.Projects.Count})", workshopView == WorkshopView.Production, tabColor, () => { workshopView = WorkshopView.Production; MarkDirty(); });
+            SubTab(modes, "Planification", workshopView == WorkshopView.Design, tabColor, () => { workshopView = WorkshopView.Design; MarkDirty(); });
+            SubTab(modes, $"Conception ({cm.Projects.Count})", workshopView == WorkshopView.Production, tabColor, () => { workshopView = WorkshopView.Production; MarkDirty(); });
             if (workshopView == WorkshopView.Production)
             {
                 BuildProductionView();
@@ -1277,11 +1344,12 @@ namespace CoasterInc.UI
             RectTransform info = CompactCard();
             info.GetComponent<Image>().color = UIFactory.SurfaceAlt;
             UIFactory.CreateText(info, contract.title, 26f, UIFactory.TextMain, bold: true);
-            UIFactory.CreateText(info, $"{contract.clientName} · honoraires <b>{UIFactory.Money(contract.fee)}</b> · " +
-                                       $"<color={UIFactory.Hex(DeadlineColor(contract, UIFactory.TextMuted))}>{DeadlineText(contract)}</color>", 22f, UIFactory.TextMuted);
-            UIFactory.CreateText(info, $"Exigences : {RequirementsText(contract)}", 22f);
+            string audienceLabel = contract.secondaryAudience == Audience.None ? "Clientèle visée" : "Clientèles visées";
+            UIFactory.CreateText(info, $"Temps : <color={UIFactory.Hex(DeadlineColor(contract, UIFactory.TextMain))}><b>{DeadlineText(contract)}</b></color>  ·  " +
+                                       $"{audienceLabel} : <b>{AudienceSystem.AudienceText(contract)}</b>", 22f);
 
-            string lockReason = TypeLockReason(contract.RideTypeId);
+            if (contract.isTest) TestContractBar(modes);   // CONTRAT TEST (à supprimer)
+            string lockReason = contract.isTest ? null : TypeLockReason(contract.RideTypeId);
             if (type == null || lockReason != null)
             {
                 Muted(lockReason ?? "Ce type d'attraction n'existe pas encore dans le jeu.");
@@ -1297,7 +1365,7 @@ namespace CoasterInc.UI
 
             // --- Sous-onglets ---
             RectTransform tabs = UIFactory.CreateRow(content, SUB_TAB_HEIGHT, 8f);
-            string[] pageNames = { "Tracé", "Éléments", "Planning", "Bilan" };
+            string[] pageNames = { "Ingénierie", "Thématisation", "Automatisation", "Planning", "Bilan" };
             for (int i = 0; i < pageNames.Length; i++)
             {
                 WorkshopPage page = (WorkshopPage)i;
@@ -1307,89 +1375,286 @@ namespace CoasterInc.UI
             RectTransform card = CompactCard();
             switch (workshopPage)
             {
-                case WorkshopPage.Track:    BuildTrackPage(card, type, stats);          break;
-                case WorkshopPage.Elements: BuildElementsPage(card, type, contract);     break;
+                case WorkshopPage.Engineering: BuildTrackPage(card, type, stats, contract); break;
+                case WorkshopPage.Theming:     BuildThemingPage(card, contract, stats);    break;
+                case WorkshopPage.Automation:  BuildAutomationPage(card, contract, stats); break;
                 case WorkshopPage.Planning: BuildPlanningPage(card, contract);          break;
                 default:                    BuildSummaryPage(card, contract, stats);     break;
             }
 
-            // --- Résumé toujours visible ---
+            // --- Résumé et actions toujours visibles (recalculés pendant le glissement d'un réglage) ---
+            workshopFooter = UIFactory.CreateRect(content, "WorkshopFooter");
+            UIFactory.AddVertical(workshopFooter.gameObject, WORKSHOP_SPACING, new RectOffset(), fitHeight: false);
+            BuildWorkshopFooter(type, contract, stats);
+            FitPlanningCharts();
+        }
+
+        /// <summary>Bas de la Planification : qualité, délai, coût, difficulté, raison du blocage et boutons</summary>
+        private void BuildWorkshopFooter(CoasterData type, Contract contract, CoasterStats stats)
+        {
+            CoasterManager cm = GameManager.Coasters;
+            for (int i = workshopFooter.childCount - 1; i >= 0; i--)
+            {
+                GameObject child = workshopFooter.GetChild(i).gameObject;
+                child.SetActive(false);
+                Destroy(child);
+            }
+
             int late = contract.ExpectedMonthsLate(stats.buildMonths);
             bool tooLate = late > GameConstants.CONTRACT_LATE_MAX_MONTHS;
             bool tooExpensive = contract.costCap > 0f && stats.cost > contract.costCap;
             int difficulty = ProductionModel.ComputeDifficulty(draft, stats, contract);
 
-            RectTransform summary = UIFactory.CreateStatRow(content, 76f);
+            RectTransform summary = UIFactory.CreateStatRow(workshopFooter, 76f);
             summary.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
-            UIFactory.CreateStatTile(summary, "Qualité du plan", $"{stats.quality:P0}", QualityColor(stats.quality), compact: true);
+            UIFactory.CreateStatTile(summary, "Qualité technique", $"{stats.quality:P0}", QualityColor(stats.quality), compact: true);
             UIFactory.CreateStatTile(summary, late > 0 ? $"Retard {late} mois" : "Délai",
                                      $"{stats.buildMonths} mois", tooLate ? UIFactory.Danger : late > 0 ? UIFactory.Warning : UIFactory.TextMain, compact: true);
             UIFactory.CreateStatTile(summary, "Construction", UIFactory.Money(stats.cost), tooExpensive ? UIFactory.Danger : UIFactory.TextMain, compact: true);
             UIFactory.CreateStatTile(summary, "Difficulté", $"{difficulty}/{GameConstants.MAX_TECH_DIFFICULTY}", DifficultyColor(difficulty), compact: true);
 
             // Raison du blocage, sur une ligne
-            bool canLaunch = stats.isValid && stats.meetsRequirements && !tooLate && cm.CanStartNewProject;
-            string blocker = !stats.isValid ? stats.errors[0]
+            bool canLaunch = !contract.isTest && stats.isValid && stats.meetsRequirements && !tooLate && cm.CanStartNewProject;
+            string blocker = contract.isTest && stats.isValid ? "Contrat test : sert à essayer les réglages, la conception ne peut pas être lancée."
+                           : !stats.isValid ? stats.errors[0]
                            : tooExpensive ? $"Trop cher : le client plafonne la construction à {UIFactory.Money(contract.costCap)}."
                            : !stats.meetsRequirements ? "Le plan ne respecte pas les exigences du client (voir Bilan)."
                            : tooLate ? "Livraison à plus d'un an de retard : le client résilierait."
-                           : !cm.CanStartNewProject ? $"Atelier complet : {GameConstants.MAX_CONCURRENT_PROJECTS} constructions au maximum en même temps."
+                           : !cm.CanStartNewProject ? $"Atelier complet : {GameConstants.MAX_CONCURRENT_PROJECTS} conceptions au maximum en même temps."
                            : late > 0 ? $"Livraison en retard de {late} mois : {ContractSystem.LatePenaltyRate(late):P0} des honoraires retenus."
                            : "Plan conforme : prêt à lancer.";
-            TextMeshProUGUI status = UIFactory.CreateText(content, blocker, 22f, canLaunch ? (late > 0 ? UIFactory.Warning : UIFactory.Success) : UIFactory.Danger);
+            TextMeshProUGUI status = UIFactory.CreateText(workshopFooter, blocker, 22f, canLaunch ? (late > 0 ? UIFactory.Warning : UIFactory.Success) : UIFactory.Danger);
             status.textWrappingMode = TextWrappingModes.NoWrap;
             status.overflowMode = TextOverflowModes.Ellipsis;
 
             // --- Actions ---
-            RectTransform actions = UIFactory.CreateRow(content, SMALL_BUTTON_HEIGHT, 10f);
+            RectTransform actions = UIFactory.CreateRow(workshopFooter, SMALL_BUTTON_HEIGHT, 10f);
             UIFactory.CreateButton(actions, "Revenir aux exigences", () =>
             {
                 draft = DraftFromRequirements(type, contract);
                 MarkDirty();
             }, UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, fontSize: SMALL_BUTTON_FONT);
-            UIFactory.CreateButton(actions, "Lancer la construction", () => LaunchProject(contract), UIFactory.Success, SMALL_BUTTON_HEIGHT, canLaunch, SMALL_BUTTON_FONT);
+            UIFactory.CreateButton(actions, "Lancer la conception", () => LaunchProject(contract), UIFactory.Success, SMALL_BUTTON_HEIGHT, canLaunch, SMALL_BUTTON_FONT);
         }
 
-        /// <summary>Page Tracé : une ligne compacte par réglage chiffré</summary>
-        private void BuildTrackPage(RectTransform card, CoasterData type, CoasterStats stats)
+        /// <summary>Page Planning : réduit les aperçus de courbes pour que la page tienne sans défilement</summary>
+        private void FitPlanningCharts()
         {
-            UIFactory.CreateText(card, $"Plan : {type.coasterName} <size=20><color={UIFactory.Hex(UIFactory.TextMuted)}>({CoasterData.FamilyName(type.family)})</color></size>",
+            if (planningCharts == null || middle == null || middle.rect.height < 100f) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float overflow = LayoutUtility.GetPreferredHeight(content) - middle.rect.height;
+            if (overflow <= 0f) return;
+            float height = Mathf.Max(MIN_PREVIEW_CHART_HEIGHT, PREVIEW_CHART_HEIGHT - overflow);
+            UIFactory.SetHeight(planningCharts, height);
+            foreach (AxisChart chart in planningCharts.GetComponentsInChildren<AxisChart>()) chart.Resize(height);
+        }
+
+        /// <summary>
+        /// Écran large (PC) : si la page dépasse de l'écran, répartit ses éléments (après les keep premiers, laissés
+        /// en pleine largeur) sur deux colonnes de hauteurs voisines, en coupant de préférence avant un titre de section.
+        /// Exploite la largeur au lieu de faire défiler.
+        /// </summary>
+        private void ReflowColumns(int keep)
+        {
+            if (!UIFactory.IsLandscape || middle == null || middle.rect.height < 100f) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            if (LayoutUtility.GetPreferredHeight(content) <= middle.rect.height) return;
+
+            float spacing = content.GetComponent<VerticalLayoutGroup>().spacing;
+            var items = new List<RectTransform>();
+            for (int i = keep; i < content.childCount; i++)
+            {
+                var rt = (RectTransform)content.GetChild(i);
+                if (rt.gameObject.activeSelf) items.Add(rt);
+            }
+            if (items.Count < 2) return;
+
+            float total = 0f;
+            var heights = new float[items.Count];
+            for (int i = 0; i < items.Count; i++) { heights[i] = LayoutUtility.GetPreferredHeight(items[i]); total += heights[i] + spacing; }
+            int best = -1;
+            float bestCost = float.MaxValue, left = 0f;
+            for (int b = 1; b < items.Count; b++)
+            {
+                left += heights[b - 1] + spacing;
+                float cost = Mathf.Max(left, total - left);
+                if (items[b].name != UIFactory.SECTION_BREAK) cost += COLUMN_BREAK_PENALTY;
+                if (items[b - 1].name == UIFactory.SECTION_BREAK) cost += COLUMN_BREAK_PENALTY * 4f;   // espaceur orphelin
+                if (cost < bestCost) { bestCost = cost; best = b; }
+            }
+
+            RectTransform row = UIFactory.CreateRect(content, "Columns");
+            HorizontalLayoutGroup h = UIFactory.AddHorizontal(row.gameObject, COLUMN_GAP);
+            h.childForceExpandHeight = false;
+            h.childAlignment = TextAnchor.UpperLeft;
+            RectTransform colA = UIFactory.CreateRect(row, "ColumnA"), colB = UIFactory.CreateRect(row, "ColumnB");
+            foreach (RectTransform col in new[] { colA, colB })
+            {
+                UIFactory.AddVertical(col.gameObject, spacing, new RectOffset(), fitHeight: false);
+                var le = col.gameObject.AddComponent<LayoutElement>();
+                le.flexibleWidth = 1f;
+                le.preferredWidth = 100f;
+            }
+            for (int i = 0; i < items.Count; i++) items[i].SetParent(i < best ? colA : colB, false);
+            row.SetSiblingIndex(keep);
+        }
+
+        /// <summary>
+        /// Gazette : si la page dépasse de l'écran (petit téléphone, fenêtre PC basse), réduit la gravure de la Une,
+        /// seul élément dont la hauteur n'est pas indispensable, pour éviter tout défilement
+        /// </summary>
+        private void FitEngravings()
+        {
+            if (middle == null || middle.rect.height < 100f) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float overflow = LayoutUtility.GetPreferredHeight(content) - middle.rect.height;
+            if (overflow <= 0f) return;
+            overflow += FIT_MARGIN;
+            foreach (Engraving e in content.GetComponentsInChildren<Engraving>())
+            {
+                var rt = (RectTransform)e.transform;
+                float h = LayoutUtility.GetPreferredHeight(rt);
+                float shrunk = Mathf.Max(MIN_ENGRAVING_HEIGHT, h - overflow);
+                UIFactory.SetHeight(rt, shrunk);
+                overflow -= h - shrunk;
+                if (overflow <= 0f) break;
+            }
+        }
+
+        /// <summary>Page Ingénierie : tracé (une ligne compacte par réglage chiffré) puis éléments</summary>
+        private void BuildTrackPage(RectTransform card, CoasterData type, CoasterStats stats, Contract contract)
+        {
+            UIFactory.CreateText(card, $"Ingénierie : {type.coasterName} <size=20><color={UIFactory.Hex(UIFactory.TextMuted)}>({CoasterData.FamilyName(type.family)})</color></size>",
                                  26f, UIFactory.TextMain, bold: true);
+            // Écran large : réglages à gauche, éléments à droite, pour tenir sans défilement avec toutes les recherches
+            RectTransform left = card, right = card;
+            if (UIFactory.IsLandscape && AvailableElements(type, contract).Count > 0)
+            {
+                RectTransform columns = UIFactory.CreateRect(card, "Columns");
+                HorizontalLayoutGroup h = UIFactory.AddHorizontal(columns.gameObject, COLUMN_GAP);
+                h.childForceExpandHeight = false;
+                h.childAlignment = TextAnchor.UpperLeft;
+                left = TrackColumn(columns, 1.5f);
+                right = TrackColumn(columns, 1f);
+            }
             float range = stats.maxLength - stats.minLength;
-            float big = range >= 1000f ? 100f : range >= 200f ? 25f : range >= 40f ? 5f : 2f;
-            float small = range >= 1000f ? 25f : range >= 200f ? 10f : 1f;
-            ParamRow(card, type.sizeLabel, $"{draft.trackLength:F0} {type.SizeUnit}", new[] { -big, -small, small, big },
-                     d => draft.trackLength = Mathf.Clamp(draft.trackLength + d, stats.minLength, stats.maxLength));
+            float lengthStep = range >= 1000f ? 25f : range >= 200f ? 10f : 1f;
+            ContractRequirements req = contract.requirements;
+            System.Action live = () => BuildWorkshopFooter(type, contract, GameManager.Coasters.Evaluate(draft, contract));
+            SliderRow(left, type.sizeLabel, type.SizeUnit, draft.trackLength, stats.minLength, stats.maxLength, lengthStep, req.minTrackLength,
+                      v => { draft.trackLength = v; live(); });
+            ParamSlider speed = null;
+            System.Action<float> showSpeed = null;
+            TextMeshProUGUI speedHint = null;
+            // La hauteur limite la vitesse (D64) : le wagon de la vitesse est repoussé pendant qu'on baisse la hauteur
+            System.Action limitSpeed = () =>
+            {
+                CoasterStats s = GameManager.Coasters.Evaluate(draft, contract);
+                draft.maxSpeed = speed.SetLimit(Mathf.Max(CalculationSystem.MinSpeed(type), s.reachableSpeed));
+                showSpeed(draft.maxSpeed);
+                if (speedHint != null) speedHint.text = SpeedHint(s, draft.height);
+            };
+            if (type.HasHeight)
+                SliderRow(left, "Hauteur", "m", draft.height, stats.minHeight, stats.maxHeight, 1f, req.minHeight,
+                          v => { draft.height = v; limitSpeed(); live(); });
             float minSpeed = CalculationSystem.MinSpeed(type);
-            ParamRow(card, "Vitesse max.", $"{draft.maxSpeed:F0} km/h", type.maxSpeed >= 30f ? new[] { -10f, -1f, 1f, 10f } : new[] { -1f, 1f },
-                     d => draft.maxSpeed = Mathf.Clamp(draft.maxSpeed + d, minSpeed, Mathf.Max(minSpeed, stats.speedCap)));
+            speed = SliderRow(left, "Vitesse max.", "km/h", draft.maxSpeed, minSpeed, Mathf.Max(minSpeed, stats.speedCap), 1f, req.minSpeed,
+                              v => { draft.maxSpeed = v; live(); }, out showSpeed);
+            if (type.HasHeight)
+            {
+                speedHint = LaunchRow(left, type, contract);
+                limitSpeed();
+            }
             if (type.maxInversions > 0)
-                ParamRow(card, "Inversions", $"{draft.inversions}", new[] { -1f, 1f },
+                ParamRow(left, "Inversions" + RequirementTag(req.minInversions > 0 ? $"{req.minInversions} min." : "aucune"), $"{draft.inversions}", new[] { -1f, 1f },
                          d => draft.inversions = Mathf.Clamp(draft.inversions + (int)d, 0, stats.inversionCap));
-            UIFactory.CreateText(card, $"Limites : {stats.speedCap:F0} km/h · {stats.minLength:F0} à {stats.maxLength:F0} {type.SizeUnit}" +
-                                       (type.maxInversions > 0 ? $" · {stats.inversionCap} inversion(s)" : "") +
-                                       $" · conception {type.designMonthsMin} à {type.designMonthsMax} mois", 22f, UIFactory.TextMuted);
-            UIFactory.CreateText(card, $"Construction sur site estimée à {type.siteBuildMonths} mois (phase chantier à venir dans le jeu).", 20f, UIFactory.TextMuted);
+            BuildElementsPage(right, type, contract);
+            AudienceHint(card, contract, stats, ProductionAxis.Engineering);
+        }
+
+        private static string SpeedHint(CoasterStats s, float height)
+        {
+            if (s.launchSpeed > 0f && s.launchSpeed >= CalculationSystem.GravitySpeed(height))
+                return $"Lancé : <b>{s.reachableSpeed:F0} km/h</b> au plus, quelle que soit la hauteur.";
+            return $"{height:F0} m de haut : <b>{s.reachableSpeed:F0} km/h</b> au plus" + (s.reachableSpeed < s.speedCap ? ". Plus haut ou lancé, il irait plus vite." : ".");
+        }
+
+        /// <summary>
+        /// Choix du système de lancement (D64) : lift classique, ou une technologie de lancement maîtrisée, avec son prix.
+        /// Retourne le texte qui explique la vitesse permise (à remplir par SpeedHint).
+        /// </summary>
+        private TextMeshProUGUI LaunchRow(Transform parent, CoasterData type, Contract contract)
+        {
+            List<TechnologyData> systems = CalculationSystem.LaunchSystems(type, t => contract.isTest || GameManager.Technologies.IsUnlocked(t.id));
+            if (systems.Count == 0) return UIFactory.CreateText(parent, "", 19f, UIFactory.TextMuted);
+            if (type.HasBuiltInLaunch)
+            {
+                UIFactory.CreateText(parent, $"Lancement : <b>{systems[0].technologyName}</b> (compris dans ce type)", 22f, UIFactory.TextMain);
+                return UIFactory.CreateText(parent, "", 19f, UIFactory.TextMuted);
+            }
+            RectTransform row = UIFactory.CreateRow(parent, SMALL_BUTTON_HEIGHT, 8f);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            TextMeshProUGUI hint = UIFactory.CreateText(row, "", 18f, UIFactory.TextMuted, TextAlignmentOptions.MidlineLeft);
+            hint.enableAutoSizing = true;
+            hint.fontSizeMin = 13f;
+            hint.fontSizeMax = 18f;
+            UIFactory.SetWidth(hint.rectTransform, LAUNCH_HINT_WIDTH);
+            LaunchButton(row, "", "Lift classique", "compris", contract);
+            foreach (TechnologyData t in systems)
+                LaunchButton(row, t.id, t.technologyName, $"{t.launchSpeed:F0} km/h, +{UIFactory.Money(t.implementationCost * CalculationSystem.Inflation(Year))}", contract);
+            return hint;
+        }
+
+        private void LaunchButton(Transform row, string id, string name, string detail, Contract contract)
+        {
+            bool on = (draft.launchTechId ?? "") == id;
+            Button b = UIFactory.CreateButton(row, $"{name}\n<size=17>{detail}</size>", () =>
+            {
+                draft.launchTechId = id;
+                ClampDraft(contract);
+                MarkDirty();
+            }, on ? UIFactory.Success : UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, fontSize: 20f);
+            TextMeshProUGUI text = b.GetComponentInChildren<TextMeshProUGUI>();
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 14f;
+            text.fontSizeMax = 20f;
+            UIFactory.SetWidth((RectTransform)b.transform, 0f, 1f);
+        }
+
+        private static RectTransform TrackColumn(Transform parent, float share)
+        {
+            RectTransform col = UIFactory.CreateRect(parent, "Column");
+            UIFactory.AddVertical(col.gameObject, 6f, new RectOffset(), fitHeight: false);
+            UIFactory.SetWidth(col, 0f, share);
+            return col;
+        }
+
+        /// <summary>Éléments à cocher pour ce type (la thématisation se règle par les décors)</summary>
+        private static List<TechnologyData> AvailableElements(CoasterData type, Contract contract)
+        {
+            var options = new List<TechnologyData>();
+            foreach (TechnologyData t in GameDatabase.Technologies)
+                if (t.isOptional && t.id != CalculationSystem.THEMING_TECH && (contract.isTest || GameManager.Technologies.IsUnlocked(t.id)) && t.IsCompatibleWith(type.coasterType))
+                    options.Add(t);
+            return options;
         }
 
         /// <summary>Page Éléments : options de conception sur deux colonnes de boutons compacts</summary>
         private void BuildElementsPage(RectTransform card, CoasterData type, Contract contract)
         {
-            UIFactory.CreateText(card, "Éléments et options", 26f, UIFactory.TextMain, bold: true);
-            var options = new List<TechnologyData>();
-            foreach (TechnologyData t in GameDatabase.Technologies)
-                if (t.isOptional && GameManager.Technologies.IsUnlocked(t.id) && t.IsCompatibleWith(type.coasterType)) options.Add(t);
+            List<TechnologyData> options = AvailableElements(type, contract);
 
             if (options.Count == 0)
             {
-                Muted("Aucune option disponible pour ce type. Recherchez des éléments (airtime, thématisation, looping...).", card);
+                UIFactory.CreateText(card, "Éléments : aucun disponible pour ce type (recherchez airtime, looping...).", 20f, UIFactory.TextMuted);
                 return;
             }
 
+            const int columns = 2;
             RectTransform row = null;
             for (int i = 0; i < options.Count; i++)
             {
-                if (i % 2 == 0) row = UIFactory.CreateRow(card, OPTION_HEIGHT, 8f);
+                if (i % columns == 0) row = UIFactory.CreateRow(card, OPTION_HEIGHT, 8f);
                 TechnologyData t = options[i];
                 bool on = draft.optionTechIds.Contains(t.id);
                 Color tagColor = on ? UIFactory.TextOnDark : UIFactory.Accent;
@@ -1410,7 +1675,7 @@ namespace CoasterInc.UI
                 text.overflowMode = TextOverflowModes.Ellipsis;
             }
             // Dernière ligne incomplète : un vide garde la largeur des colonnes
-            if (options.Count % 2 == 1) UIFactory.SetWidth(UIFactory.CreateRect(row, "Empty"), 0f, 1f);
+            for (int i = options.Count % columns; i > 0 && i < columns; i++) UIFactory.SetWidth(UIFactory.CreateRect(row, "Empty"), 0f, 1f);
         }
 
         /// <summary>
@@ -1423,13 +1688,15 @@ namespace CoasterInc.UI
             CoasterManager cm = GameManager.Coasters;
             UIFactory.CreateText(card,
                 $"Planning · difficulté <color={UIFactory.Hex(DifficultyColor(plan.difficulty))}><b>{plan.difficulty}/{GameConstants.MAX_TECH_DIFFICULTY}</b> " +
-                $"({ProductionModel.DifficultyName(plan.difficulty)})</color> · <b>{plan.months} mois</b> théoriques", 24f, UIFactory.TextMain);
-            UIFactory.CreateText(card,
-                $"Salariés requis sur les {Mathf.Min(GameConstants.PLANNING_WINDOW_MONTHS, plan.months)} premiers mois (pointillés) · " +
-                $"équipe : {cm.FreeStaff} libre(s) sur {cm.TotalStaff}", 20f, UIFactory.TextMuted);
+                $"({ProductionModel.DifficultyName(plan.difficulty)})</color> · <b>{plan.months} mois</b> théoriques " +
+                $"<size=80%><color={UIFactory.Hex(UIFactory.TextMuted)}>· charge requise en pointillés (1 = 100 points) · " +
+                $"{cm.FreeStaff} libre(s) sur {cm.TotalStaff}</color></size>", 22f, UIFactory.TextMain);
+            // Les trois axes côte à côte, puis l'équipe : la page tient sans défilement
+            RectTransform charts = UIFactory.CreateRow(card, PREVIEW_CHART_HEIGHT, 10f);
+            planningCharts = charts;
+            charts.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
             foreach (ProductionAxis axis in ProductionModel.Axes)
-                AxisChart.CreatePreview(card, plan, axis, PREVIEW_CHART_HEIGHT);
-            UIFactory.CreateText(card, "Votre équipe", 22f, UIFactory.Accent, bold: true);
+                AxisChart.CreatePreview(charts, plan, axis, PREVIEW_CHART_HEIGHT);
             StaffBoard.Create(card, -1, compact: true);
         }
 
@@ -1455,7 +1722,7 @@ namespace CoasterInc.UI
             CoasterManager cm = GameManager.Coasters;
             if (cm.Projects.Count == 0)
             {
-                Muted("Aucun projet en production. Concevez un coaster (sous-onglet Conception) puis lancez sa construction.");
+                Muted("Aucune conception en cours. Planifiez une attraction (sous-onglet Planification) puis lancez sa conception.");
                 return;
             }
 
@@ -1475,37 +1742,49 @@ namespace CoasterInc.UI
                 }
             }
 
-            TextMeshProUGUI title = UIFactory.CreateText(content, $"<b>{p.name}</b>", 26f, UIFactory.TextMain);
+            // Barre de résumé (qualité en étoiles, avancement, bugs, Livrer), puis le titre du projet
+            int projectId = p.id;
+            ProductionSummary.Create(content, p, () => Deliver(projectId));
+            TextMeshProUGUI title = UIFactory.CreateText(content, $"<b>{p.name}</b>", 24f, UIFactory.TextMain);
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.overflowMode = TextOverflowModes.Ellipsis;
 
-            RectTransform row = UIFactory.CreateRow(content, 3 * CHART_HEIGHT + 2 * 10f, 12f);
+            // Hauteur restante : tout doit tenir sans défilement (graphiques et plan s'adaptent)
+            const float LEGEND_HEIGHT = 30f;
+            float spacing = content.GetComponent<VerticalLayoutGroup>().spacing;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float used = LayoutUtility.GetPreferredHeight(content);
+            float area = (middle != null && middle.rect.height > 100f ? middle.rect.height : 1600f) - used - 2f * spacing - LEGEND_HEIGHT;
+            area = Mathf.Max(3f * MIN_CHART_HEIGHT + 2f * CHART_SPACING, area);
+            float chartHeight = Mathf.Min(CHART_HEIGHT, (area - 2f * CHART_SPACING) / 3f);
+            float columnHeight = 3f * chartHeight + 2f * CHART_SPACING;
+
+            RectTransform row = UIFactory.CreateRow(content, columnHeight, 12f);
             row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
 
             RectTransform left = UIFactory.CreateRect(row, "Charts");
-            UIFactory.AddVertical(left.gameObject, 10f, new RectOffset(), fitHeight: false);
-            UIFactory.SetWidth(left, 0f, 1.45f);
+            UIFactory.AddVertical(left.gameObject, CHART_SPACING, new RectOffset(), fitHeight: false);
+            UIFactory.SetWidth(left, 0f, 1.3f);
             foreach (ProductionAxis axis in ProductionModel.Axes)
-                AxisChart.Create(left, p, axis, CHART_HEIGHT);
+                AxisChart.Create(left, p, axis, chartHeight);
 
+            // À droite : tableau des salariés (on y attrape les pastilles) au-dessus du plan de l'attraction
             RectTransform right = UIFactory.CreateRect(row, "Plan");
-            UIFactory.AddVertical(right.gameObject, 10f, new RectOffset(), fitHeight: false);
+            UIFactory.AddVertical(right.gameObject, CHART_SPACING, new RectOffset(), fitHeight: false);
             UIFactory.SetWidth(right, 0f, 1f);
-            BlueprintView.Create(right, p, BLUEPRINT_HEIGHT);
-            int projectId = p.id;
-            ProductionSummary.Create(right, p, () => Deliver(projectId));
+            StaffBoard board = StaffBoard.Create(right, p.id, compact: true);
+            float boardHeight = board.Height;
+            BlueprintView.Create(right, p, Mathf.Max(100f, columnHeight - boardHeight - CHART_SPACING - BlueprintView.EXTRA_HEIGHT));
 
-            // Tableau des salariés : on y attrape les pastilles pour les glisser sur un axe
-            StaffBoard.Create(content, p.id, compact: true);
-
-            // Légende des graphiques
+            // Légende des graphiques (une ligne)
             string Dot(Color c, string label) => $"<color={UIFactory.Hex(c)}><b>|||</b></color> {label}";
-            UIFactory.CreateText(content,
-                $"<color=#7A7F91>- - -</color> objectif   {Dot(UIFactory.Success, "aligné")}   {Dot(UIFactory.Warning, "trop de monde (bugs)")}   " +
-                $"{Dot(UIFactory.Danger, "pas assez (lent, bugs)")}   {Dot(UIFactory.Gold, "peaufinage")}\n" +
-                "Glissez une pastille sur un axe (ou touchez-la : elle part là où il manque du monde). Touchez une pastille d'un axe pour la retirer. " +
-                "Objectif atteint : ceux qui restent peaufinent.",
-                19f, UIFactory.TextMuted);
+            TextMeshProUGUI legend = UIFactory.CreateText(content,
+                $"<color=#7A7F91>- - -</color> objectif  {Dot(AxisChart.GoodColor, "adapté")}  {Dot(AxisChart.OverColor, "trop de compétences")}  " +
+                $"{Dot(AxisChart.UnderColor, "pas assez")}  {Dot(UIFactory.Gold, "peaufinage")}  · glissez une pastille sur un axe, touchez-la pour la retirer",
+                18f, UIFactory.TextMuted);
+            legend.textWrappingMode = TextWrappingModes.NoWrap;
+            legend.overflowMode = TextOverflowModes.Ellipsis;
+            UIFactory.SetHeight(legend.rectTransform, LEGEND_HEIGHT);
         }
 
         /// <summary>Page Bilan : détail chiffré du plan et alertes</summary>
@@ -1523,7 +1802,7 @@ namespace CoasterInc.UI
             sb.AppendLine($"Honoraires : <b>{UIFactory.Money(contract.fee)}</b>" +
                           (penalty > 0f ? $" <color={UIFactory.Hex(UIFactory.Danger)}>- {UIFactory.Money(penalty)} de retard</color>" : "") +
                           $" · prime +{UIFactory.Money(bonus)} si qualité finale de {GameConstants.QUALITY_BONUS_THRESHOLD:P0} ou plus");
-            sb.AppendLine($"Plaisir {stats.pleasure:F0}/100 · Innovation {stats.innovation:F0}/100 · Qualité du plan {stats.quality:P0}");
+            sb.AppendLine($"Plaisir {stats.pleasure:F0}/100 · Innovation {stats.innovation:F0}/100 · Qualité technique {stats.quality:P0}");
             sb.Append($"Durée du tour {stats.durationSeconds:F0} s · {stats.hourlyCapacity} pers./h");
             UIFactory.CreateText(card, sb.ToString(), 22f);
 
@@ -1531,7 +1810,7 @@ namespace CoasterInc.UI
                 UIFactory.CreateText(card, e, 22f, UIFactory.Danger);
             foreach (string w in stats.warnings)
                 UIFactory.CreateText(card, w, 22f, w.StartsWith("Synergie") ? UIFactory.Success : UIFactory.Warning);
-            UIFactory.CreateText(card, "La qualité finale dépendra aussi du suivi du planning (salariés sur chaque axe) et des bugs restants.", 20f, UIFactory.TextMuted);
+            UIFactory.CreateText(card, "La qualité finale dépendra surtout de l'accueil de la clientèle cible (ses attentes ne sont pas affichées), puis du suivi du planning et des bugs restants.", 20f, UIFactory.TextMuted);
         }
 
         private static Color QualityColor(float q) =>
@@ -1540,15 +1819,27 @@ namespace CoasterInc.UI
         private static Color DifficultyColor(int difficulty) =>
             difficulty <= 2 ? UIFactory.Success : difficulty <= 3 ? UIFactory.TextMain : difficulty <= 4 ? UIFactory.Warning : UIFactory.Danger;
 
+        private const float DRAFT_FREE_SHARE = 0.3f;   // réglage laissé libre par le client : 30 % de la plage au départ
+
         private CoasterDesign DraftFromRequirements(CoasterData type, Contract contract)
         {
+            // Point de départ : les exigences du client ; ce qu'il laisse libre démarre à une valeur moyenne
+            ContractRequirements req = contract.requirements;
+            CoasterStats limits = GameManager.Coasters.Evaluate(new CoasterDesign { coasterId = type.id }, contract);
+            float minSpeed = CalculationSystem.MinSpeed(type);
             draft = new CoasterDesign
             {
-                coasterId = type.id,
-                trackLength = Mathf.Clamp(contract.requirements.minTrackLength, type.minTrackLength, type.maxTrackLength),
-                maxSpeed = Mathf.Clamp(contract.requirements.minSpeed, CalculationSystem.MinSpeed(type), type.maxSpeed),
-                inversions = contract.requirements.minInversions
+                coasterId = type.id,                                   // ramené dans les limites par ClampDraft
+                trackLength = req.minTrackLength > 0f ? req.minTrackLength : Mathf.Round(Mathf.Lerp(limits.minLength, limits.maxLength, DRAFT_FREE_SHARE)),
+                maxSpeed = req.minSpeed > 0f ? req.minSpeed : Mathf.Round(Mathf.Lerp(minSpeed, Mathf.Max(minSpeed, limits.speedCap), DRAFT_FREE_SHARE)),
+                height = req.minHeight > 0f ? req.minHeight : Mathf.Round(Mathf.Lerp(limits.minHeight, limits.maxHeight, DRAFT_FREE_SHARE)),
+                inversions = req.minInversions,
+                decorLevel = Mathf.Max(1, req.minDecorLevel),
+                automationLevel = Mathf.Max(1, req.minAutomationLevel)
             };
+            // Assez haut pour tenir la vitesse exigée sans lancement (D64)
+            if (type.HasHeight && !type.HasBuiltInLaunch)
+                draft.height = Mathf.Max(draft.height, Mathf.Ceil(CalculationSystem.HeightForSpeed(draft.maxSpeed)));
 
             // Cocher automatiquement le minimum d'éléments nécessaires aux inversions exigées (coasters)
             if (draft.inversions > 0 && type.IsCoaster)
@@ -1557,13 +1848,14 @@ namespace CoasterInc.UI
                 foreach (TechnologyData t in GameDatabase.Technologies)
                 {
                     if (capacity >= draft.inversions) break;
-                    if (t.isOptional && t.inversionsBonus > 0 && GameManager.Technologies.IsUnlocked(t.id) && t.IsCompatibleWith(type.coasterType))
+                    if (t.isOptional && t.inversionsBonus > 0 && (contract.isTest || GameManager.Technologies.IsUnlocked(t.id)) && t.IsCompatibleWith(type.coasterType))
                     {
                         draft.optionTechIds.Add(t.id);
                         capacity += t.inversionsBonus;
                     }
                 }
             }
+            ClampDraft(contract);
             return draft;
         }
 
@@ -1573,7 +1865,10 @@ namespace CoasterInc.UI
             CoasterStats stats = GameManager.Coasters.Evaluate(draft, contract);
             CoasterData type = GameDatabase.GetCoaster(draft.coasterId);
             float minSpeed = type != null ? CalculationSystem.MinSpeed(type) : 20f;
-            draft.maxSpeed = Mathf.Clamp(draft.maxSpeed, minSpeed, Mathf.Max(minSpeed, stats.speedCap));
+            draft.trackLength = Mathf.Clamp(draft.trackLength, stats.minLength, stats.maxLength);
+            draft.height = Mathf.Clamp(draft.height, stats.minHeight, stats.maxHeight);
+            stats = GameManager.Coasters.Evaluate(draft, contract);      // la vitesse permise dépend de la hauteur (D64)
+            draft.maxSpeed = Mathf.Clamp(draft.maxSpeed, minSpeed, Mathf.Max(minSpeed, stats.reachableSpeed));
             draft.inversions = Mathf.Clamp(draft.inversions, 0, stats.inversionCap);
         }
 
@@ -1588,8 +1883,53 @@ namespace CoasterInc.UI
             }
             else
             {
-                Log($"<color={UIFactory.Hex(UIFactory.Danger)}>Construction impossible : {reason}</color>");
+                Log($"<color={UIFactory.Hex(UIFactory.Danger)}>Conception impossible : {reason}</color>");
             }
+        }
+
+        private static string RequirementTag(string requirement) =>
+            $" <size=20><color={UIFactory.Hex(UIFactory.TextMuted)}>(exigence : {requirement})</color></size>";
+
+        /// <summary>
+        /// Réglage à coulisser : « libellé (exigence)   valeur   [-] wagon sur son rail [+] ».
+        /// Les boutons - / + avancent d'un cran, pour les réglages précis.
+        /// </summary>
+        private ParamSlider SliderRow(Transform parent, string label, string unit, float value, float min, float max, float step, float required,
+                                      System.Action<float> apply) =>
+            SliderRow(parent, label, unit, value, min, max, step, required, apply, out _);
+
+        /// <param name="showValue">met à jour la valeur affichée sans déplacer le wagon</param>
+        private ParamSlider SliderRow(Transform parent, string label, string unit, float value, float min, float max, float step, float required,
+                                      System.Action<float> apply, out System.Action<float> showValue)
+        {
+            RectTransform row = UIFactory.CreateRow(parent, SMALL_BUTTON_HEIGHT, 8f);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+
+            TextMeshProUGUI l = UIFactory.CreateText(row, label + RequirementTag(required > 0f ? $"{required:0.#} {unit} min." : "aucune"), 24f, UIFactory.TextMain, TextAlignmentOptions.MidlineLeft);
+            l.textWrappingMode = TextWrappingModes.NoWrap;
+            l.overflowMode = TextOverflowModes.Ellipsis;
+            UIFactory.SetWidth(l.rectTransform, SLIDER_LABEL_WIDTH);
+            TextMeshProUGUI v = UIFactory.CreateText(row, "", 26f, UIFactory.TextMain, TextAlignmentOptions.MidlineRight, true);
+            v.textWrappingMode = TextWrappingModes.NoWrap;
+            UIFactory.SetWidth(v.rectTransform, 130f);
+            System.Action<float> show = x =>
+            {
+                v.text = $"{x:0.#} {unit}";
+                v.color = x >= required - 0.01f ? UIFactory.Success : UIFactory.Warning;
+            };
+            show(value);
+            showValue = show;
+
+            ParamSlider slider = null;
+            System.Action<int> nudge = dir => { apply(slider.Snap(slider.Value + dir * step)); MarkDirty(); };
+            Button minus = UIFactory.CreateButton(row, "-", () => nudge(-1), UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, value > min, SMALL_BUTTON_FONT);
+            UIFactory.SetWidth((RectTransform)minus.transform, SMALL_BUTTON_HEIGHT);
+            slider = ParamSlider.Create(row, value, min, max, step, required, UIFactory.TabColors[(int)Tab.Workshop],
+                                        x => { show(x); apply(x); }, MarkDirty);
+            UIFactory.SetWidth((RectTransform)slider.transform, 200f, 1f);
+            Button plus = UIFactory.CreateButton(row, "+", () => nudge(1), UIFactory.SurfaceAlt, SMALL_BUTTON_HEIGHT, value < max, SMALL_BUTTON_FONT);
+            UIFactory.SetWidth((RectTransform)plus.transform, SMALL_BUTTON_HEIGHT);
+            return slider;
         }
 
         /// <summary>
@@ -1791,8 +2131,12 @@ namespace CoasterInc.UI
             SubTab(tabs, "La Gazette", !showCompany, UIFactory.Ink, () => { showCompany = false; MarkDirty(); });
             SubTab(tabs, "Mon entreprise", showCompany, UIFactory.TabColors[(int)Tab.Journal], () => { showCompany = true; MarkDirty(); });
 
-            if (showCompany) BuildCompanyView();
-            else GazettePage.Build(content, GM.CompanyName);
+            if (showCompany) { BuildCompanyView(); ReflowColumns(1); }
+            else
+            {
+                GazettePage.Build(content, GM.CompanyName);
+                FitEngravings();
+            }
         }
 
         /// <summary>Statistiques de l'entreprise, registre des événements et réglages</summary>
@@ -1944,6 +2288,8 @@ namespace CoasterInc.UI
             ch.childAlignment = TextAnchor.MiddleCenter;
             UIFactory.CreateCounter(counters, UIFactory.Engineering, $"Planning suivi à {p.Alignment * 100f:F0} %", out _);
             UIFactory.CreateCounter(counters, UIFactory.Defect, $"{p.defects} bug(s)", out _);
+            if (p.audienceFit >= 0f)
+                UIFactory.CreateCounter(counters, UIFactory.Accent, $"Accueil de la clientèle {p.audienceFit * 100f:F0} %", out _);
 
             UIFactory.CreateText(box, p.feedback, UIFactory.FONT_SMALL, UIFactory.Accent, TextAlignmentOptions.Center);
 
@@ -1988,7 +2334,7 @@ namespace CoasterInc.UI
             t.anchorMax = new Vector2(0.96f, 0f);
             t.pivot = new Vector2(0.5f, 0f);
             t.sizeDelta = new Vector2(0f, 110f);
-            t.anchoredPosition = new Vector2(0f, TAB_BAR_HEIGHT + 20f);
+            t.anchoredPosition = new Vector2(0f, TabBarHeight + 20f);
             TextMeshProUGUI label = UIFactory.CreateText(t, message, 30f, UIFactory.ContrastText(color), TextAlignmentOptions.Center, true);
             UIFactory.Stretch(label.rectTransform, 24f, 24f, 8f, 8f);
             label.enableAutoSizing = true;
@@ -2041,6 +2387,7 @@ namespace CoasterInc.UI
         private void Section(string title)
         {
             UIFactory.CreateSpacer(content, 8f);
+            content.GetChild(content.childCount - 1).name = UIFactory.SECTION_BREAK;
             UIFactory.CreateText(content, title, UIFactory.FONT_TITLE - 6f, UIFactory.Accent, bold: true);
         }
 
@@ -2051,11 +2398,25 @@ namespace CoasterInc.UI
 
         private static string RequirementsText(Contract c)
         {
-            var r = c.requirements;
+            var parts = new List<string> { CalculationSystem.GetTypeName(c.RideTypeId) };
+            foreach ((string label, string value) in Demands(c)) parts.Add($"{label.ToLowerInvariant()} {value} min.");
+            if (parts.Count == 1) parts.Add("aucune exigence");
+            return string.Join(" · ", parts);
+        }
+
+        /// <summary>Ce que le client impose (libellé, valeur) ; liste vide = carte blanche (D67)</summary>
+        private static List<(string label, string value)> Demands(Contract c)
+        {
+            ContractRequirements r = c.requirements;
             CoasterData type = GameDatabase.GetCoaster(c.RideTypeId);
-            string size = type != null ? $"{type.sizeLabel.ToLowerInvariant()} {r.minTrackLength:F0} {type.SizeUnit} min." : $"{r.minTrackLength:F0} m min.";
-            string inv = r.minInversions > 0 ? $" · {r.minInversions} inversion(s) min." : "";
-            return $"{CalculationSystem.GetTypeName(c.RideTypeId)} · {r.minSpeed:F0} km/h min. · {size}{inv}";
+            var list = new List<(string, string)>();
+            if (r.minSpeed > 0f) list.Add(("Vitesse", $"{r.minSpeed:F0} km/h"));
+            if (r.minTrackLength > 0f) list.Add((type != null ? type.sizeLabel : "Longueur", $"{r.minTrackLength:F0} {(type != null ? type.SizeUnit : "m")}"));
+            if (r.minHeight > 0f) list.Add(("Hauteur", $"{r.minHeight:F0} m"));
+            if (r.minInversions > 0) list.Add(("Inversions", $"{r.minInversions}"));
+            if (r.minDecorLevel > 0) list.Add(("Décors", AudienceSystem.DecorLevelName(r.minDecorLevel)));
+            if (r.minAutomationLevel > 0) list.Add(("Automatisation", AudienceSystem.AutomationLevelName(r.minAutomationLevel)));
+            return list;
         }
 
         /// <summary>Message si le joueur ne sait pas encore concevoir ce type (null sinon)</summary>
@@ -2082,7 +2443,10 @@ namespace CoasterInc.UI
         {
             var parts = new List<string>();
             if (t.isOptional) parts.Add("option de conception");
+            if (t.IsLaunch) parts.Add($"lance le train à {t.launchSpeed:F0} km/h, quelle que soit la hauteur");
             if (t.speedBonus > 0) parts.Add($"+{t.speedBonus:F0} km/h");
+            if (t.heightShare > 0) parts.Add("hauteur maximale accrue");
+            if (t.lengthShare > 0) parts.Add("longueur maximale accrue");
             if (t.inversionsBonus > 0) parts.Add($"jusqu'à {t.inversionsBonus} inversion(s)");
             if (t.pleasureBonus > 0) parts.Add($"+{t.pleasureBonus:F0} plaisir");
             if (t.capacityBonus > 0) parts.Add($"+{t.capacityBonus * 100f:F0} % capacité");
@@ -2094,7 +2458,7 @@ namespace CoasterInc.UI
             return string.Join(" · ", parts);
         }
 
-        private static string CategoryName(TechnologyCategory c) => c switch
+        public static string CategoryName(TechnologyCategory c) => c switch
         {
             TechnologyCategory.Speed     => "Vitesse",
             TechnologyCategory.Track     => "Rails",
@@ -2105,7 +2469,7 @@ namespace CoasterInc.UI
             TechnologyCategory.Train     => "Train",
             TechnologyCategory.Capacity  => "Capacité",
             TechnologyCategory.Safety    => "Sécurité",
-            TechnologyCategory.Marketing => "Marketing",
+            TechnologyCategory.Marketing => "Décors",
             TechnologyCategory.Structure => "Structure",
             TechnologyCategory.Water     => "Eau",
             TechnologyCategory.Show      => "Spectacle",

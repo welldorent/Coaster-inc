@@ -359,6 +359,35 @@ namespace CoasterInc
         /// <summary>Qualité à partir de laquelle une livraison est « exceptionnelle »</summary>
         public const float QUALITY_EXCEPTIONAL_THRESHOLD = 0.9f;
 
+        // --- Exigences du client (D67) ---
+        /// <summary>Probabilité qu'un client laisse totalement libre, et probabilité égale qu'il impose tout ; sinon, part au hasard</summary>
+        public const float REQUIREMENTS_EXTREME_CHANCE = 0.1f;
+        /// <summary>Honoraires d'un contrat sans aucune exigence, et d'un contrat où tout est imposé (multiplicateurs)</summary>
+        public const float FEE_FACTOR_FREE = 0.9f;
+        public const float FEE_FACTOR_ALL = 1.15f;
+        /// <summary>Le budget du client permet toujours un plan idéal pour son public, avec cette marge</summary>
+        public const float COST_CAP_IDEAL_MARGIN = 1.15f;
+
+        // --- Clientèles et attentes cachées (D61) ---
+        /// <summary>Part de la clientèle principale quand le contrat en a deux</summary>
+        public const float AUDIENCE_PRIMARY_SHARE = 0.8f;
+        /// <summary>Probabilité qu'un contrat ait une clientèle secondaire</summary>
+        public const float AUDIENCE_SECONDARY_CHANCE = 0.33f;
+        /// <summary>Qualité finale qui dévoile les attentes d'une clientèle pour ce type d'attraction</summary>
+        public const float AUDIENCE_DISCOVERY_QUALITY = 0.95f;
+        /// <summary>Honoraires multipliés quand le contrat vise les chasseurs de records (rares et difficiles, D66)</summary>
+        public const float RECORD_HUNTERS_FEE = 1.5f;
+        /// <summary>Écart toléré entre le plan et une attente (0 à 1) sans perte d'adéquation</summary>
+        public const float AUDIENCE_TOLERANCE = 0.1f;
+        /// <summary>Perte d'adéquation par point d'écart moyen au-delà de la tolérance</summary>
+        public const float AUDIENCE_FIT_SENSITIVITY = 2.2f;
+        /// <summary>Qualité du plan = part technique (plaisir) + part adéquation à la clientèle</summary>
+        public const float QUALITY_TECH_WEIGHT = 0.3f;
+        public const float QUALITY_FIT_WEIGHT = 0.7f;
+        /// <summary>Surcoût par niveau de décors et d'automatisation (part du coût de base du type)</summary>
+        public const float DECOR_COST_PER_LEVEL = 0.12f;
+        public const float AUTOMATION_COST_PER_LEVEL = 0.08f;
+
         /// <summary>Nombre de projets de construction menés en parallèle</summary>
         public const int MAX_CONCURRENT_PROJECTS = 2;
 
@@ -385,10 +414,16 @@ namespace CoasterInc
         // ===================================================================
 
         /// <summary>
-        /// Compétence du fondateur sur chacun des trois axes (profil moyen). Au départ, il est le seul salarié :
-        /// il passe d'un axe à l'autre selon les besoins. La charge d'un axe = somme des compétences des salariés affectés.
+        /// Compétences en POINTS (D58) : SKILL_POINTS_PER_STAFF points sur un axe = un salarié « plein » sur la courbe
+        /// (charge 1) ; 130 points = 1,3. Un débutant a environ 100 points répartis sur les trois axes.
         /// </summary>
-        public const float FOUNDER_SKILL = 1f;
+        public const float SKILL_POINTS_PER_STAFF = 100f;
+
+        /// <summary>
+        /// Compétence du fondateur sur chacun des trois axes (points). Au départ, il est le seul salarié :
+        /// il passe d'un axe à l'autre selon les besoins. La charge d'un axe = somme des points des salariés affectés / 100.
+        /// </summary>
+        public const float FOUNDER_SKILL = 100f;
 
         /// <summary>Charge requise au sommet du profil d'un axe : GUIDELINE_PEAK_BASE à difficulté 1, + GUIDELINE_PEAK_PER_DIFFICULTY par niveau</summary>
         public const float GUIDELINE_PEAK_BASE = 0.9f;
@@ -455,9 +490,13 @@ namespace CoasterInc
         /// <summary>Effectif maximal du bureau d'études (fondateur compris)</summary>
         public const int MAX_STAFF = 60;
 
-        /// <summary>Salaire mensuel d'un salarié de compétence moyenne 1 (€ de 1950), puis x compétence moyenne ^ STAFF_SALARY_EXPONENT</summary>
-        public const float STAFF_SALARY_BASE = 900f;
-        public const float STAFF_SALARY_EXPONENT = 1.6f;
+        /// <summary>
+        /// Salaire mensuel (€ de 1950) d'un salarié de 100 points au total (débutant), puis x (total / 100) ^ STAFF_SALARY_EXPONENT.
+        /// Un chercheur compte RESEARCHER_SALARY_FACTOR x ses points de recherche.
+        /// </summary>
+        public const float STAFF_SALARY_BASE = 500f;
+        public const float STAFF_SALARY_EXPONENT = 1.3f;
+        public const float RESEARCHER_SALARY_FACTOR = 1.5f;
 
         /// <summary>Frais d'embauche (mois de salaire) et indemnité de licenciement (mois de salaire)</summary>
         public const float HIRE_FEE_MONTHS = 1f;
@@ -468,15 +507,25 @@ namespace CoasterInc
         public const int CANDIDATES_MAX = 5;
         public const int CANDIDATES_REFRESH_MONTHS = 3;
 
-        /// <summary>Compétences d'un candidat : spécialité et autres axes (avant bonus de réputation)</summary>
-        public const float CANDIDATE_SPECIALTY_MIN = 0.9f;
-        public const float CANDIDATE_SPECIALTY_MAX = 1.6f;
-        public const float CANDIDATE_OTHER_MIN = 0.4f;
-        public const float CANDIDATE_OTHER_MAX = 0.9f;
+        /// <summary>
+        /// Points totaux d'un candidat concepteur (trois axes) : débutant entre MIN et MAX, + jusqu'à CANDIDATE_REPUTATION_POINTS
+        /// selon la réputation (les meilleurs profils viennent aux entreprises réputées)
+        /// </summary>
+        public const float CANDIDATE_TOTAL_MIN = 90f;
+        public const float CANDIDATE_TOTAL_MAX = 130f;
+        public const float CANDIDATE_REPUTATION_POINTS = 150f;
 
-        /// <summary>Progression : gain de compétence par mois passé sur un axe, qui ralentit jusqu'à STAFF_SKILL_MAX</summary>
-        public const float STAFF_XP_PER_MONTH = 0.03f;
-        public const float STAFF_SKILL_MAX = 2f;
+        /// <summary>Part des points d'un spécialiste sur sa spécialité</summary>
+        public const float CANDIDATE_SPECIALTY_SHARE_MIN = 0.5f;
+        public const float CANDIDATE_SPECIALTY_SHARE_MAX = 0.7f;
+
+        /// <summary>Points de recherche d'un candidat chercheur (débutant), + jusqu'à CANDIDATE_REPUTATION_POINTS / 2</summary>
+        public const float CANDIDATE_RESEARCH_MIN = 70f;
+        public const float CANDIDATE_RESEARCH_MAX = 110f;
+
+        /// <summary>Progression : points gagnés par mois passé sur un axe, gain qui ralentit jusqu'à STAFF_SKILL_MAX points</summary>
+        public const float STAFF_XP_PER_MONTH = 3f;
+        public const float STAFF_SKILL_MAX = 150f;
 
         // ===================================================================
         // RESSOURCES HUMAINES : CHERCHEURS, MORAL, FORMATION (D56)
@@ -521,20 +570,20 @@ namespace CoasterInc
         /// <summary>Formation : coût (€ de 1950), durée (mois, salarié indisponible), gain de compétence</summary>
         public const float TRAINING_COST = 1500f;
         public const int TRAINING_MONTHS = 2;
-        public const float TRAINING_SKILL_GAIN = 0.2f;
+        public const float TRAINING_SKILL_GAIN = 20f;
 
         // ===================================================================
         // RECHERCHE : LABORATOIRE ET CENTRES EXTERNES (D57)
         // ===================================================================
 
-        /// <summary>Les durées des données (mois) correspondent à cette équipe de référence (chercheurs de compétence 1)</summary>
+        /// <summary>Les durées des données (mois) correspondent à cette équipe de référence (chercheurs de 100 points)</summary>
         public const float RESEARCH_REFERENCE_TEAM = 2f;
 
         /// <summary>Laboratoire interne : part du coût de recherche payée (matériel, prototypes ; les salaires sont déjà payés)</summary>
         public const float RESEARCH_INTERNAL_COST_SHARE = 0.5f;
 
         /// <summary>Gain de compétence d'un chercheur par mois de recherche</summary>
-        public const float RESEARCH_XP_PER_MONTH = 0.02f;
+        public const float RESEARCH_XP_PER_MONTH = 2f;
 
         /// <summary>Redevance par brevet de la concurrence exploité par un type d'attraction (part des honoraires), et plafond</summary>
         public const float RIDE_ROYALTY_RATE = 0.05f;

@@ -64,7 +64,10 @@ namespace CoasterInc.Systems
         public static readonly ProductionAxis[] Axes = { ProductionAxis.Engineering, ProductionAxis.Theming, ProductionAxis.Safety };
 
         // Poids des axes (avant profil) et forme du profil dans le temps (u = avancement de 0 à 1)
-        private const float THEMING_OPTION_WEIGHT = 0.8f;     // la thématisation est cochée
+        private const float DECOR_BASE_WEIGHT = 0.25f;        // thématisation sans décors
+        private const float DECOR_WEIGHT_PER_LEVEL = 0.3f;    // par niveau de décors
+        private const float AUTOMATION_BASE_WEIGHT = 0.45f;   // automatisation manuelle
+        private const float AUTOMATION_WEIGHT_PER_LEVEL = 0.25f;
         private const float OPTION_WEIGHT = 0.1f;             // par option de conception
 
         public static string AxisName(ProductionAxis axis) => axis switch
@@ -93,6 +96,7 @@ namespace CoasterInc.Systems
             float speedRatio = stats.speedCap > 0f ? Mathf.Clamp01(design.maxSpeed / stats.speedCap) : 0f;
             float invRatio = stats.inversionCap > 0 ? Mathf.Clamp01((float)design.inversions / stats.inversionCap) : 0f;
             float score = speedRatio * speedRatio * 1.5f + invRatio * 1.2f + design.optionTechIds.Count * 0.3f
+                        + Mathf.Max(0, design.decorLevel - 1) * 0.3f + Mathf.Max(0, design.automationLevel - 1) * 0.3f
                         + (contract != null ? (int)contract.difficulty * 0.5f : 0f);
             return Mathf.Clamp(1 + Mathf.RoundToInt(score), 1, GameConstants.MAX_TECH_DIFFICULTY);
         }
@@ -111,7 +115,10 @@ namespace CoasterInc.Systems
                 h = h * 31 + Mathf.RoundToInt(design.trackLength);
                 h = h * 31 + Mathf.RoundToInt(design.maxSpeed);
                 h = h * 31 + design.inversions;
+                h = h * 31 + Mathf.RoundToInt(design.height);
                 foreach (string id in design.optionTechIds) h = h * 31 + id.GetHashCode();
+                h = h * 31 + design.decorLevel;
+                h = h * 31 + design.automationLevel;
                 return h;
             }
         }
@@ -134,13 +141,14 @@ namespace CoasterInc.Systems
             float speedRatio = stats.speedCap > 0f ? Mathf.Clamp01(design.maxSpeed / stats.speedCap) : 0f;
             float invRatio = stats.inversionCap > 0 ? Mathf.Clamp01((float)design.inversions / stats.inversionCap) : 0f;
             float lengthRatio = stats.maxLength > stats.minLength ? Mathf.InverseLerp(stats.minLength, stats.maxLength, design.trackLength) : 0.5f;
-            bool themed = design.optionTechIds.Contains("theming");
-
+            float heightRatio = stats.maxHeight > stats.minHeight ? Mathf.InverseLerp(stats.minHeight, stats.maxHeight, design.height) : 0f;
+            // Charge de chaque compétence selon les réglages de la Planification (D61) : plus un réglage est
+            // ambitieux, plus il faut de compétences cumulées sur l'axe correspondant
             float[] weights =
             {
-                0.9f + 0.3f * speedRatio + 0.2f * lengthRatio,                                        // ingénierie
-                0.6f + (themed ? THEMING_OPTION_WEIGHT : 0f) + OPTION_WEIGHT * design.optionTechIds.Count, // thématisation
-                0.8f + 0.3f * invRatio + 0.2f * speedRatio                                            // sécurité
+                0.7f + 0.35f * speedRatio + 0.25f * lengthRatio + 0.15f * heightRatio + 0.3f * invRatio + OPTION_WEIGHT * design.optionTechIds.Count, // ingénierie
+                DECOR_BASE_WEIGHT + DECOR_WEIGHT_PER_LEVEL * design.decorLevel,                                                // thématisation
+                AUTOMATION_BASE_WEIGHT + AUTOMATION_WEIGHT_PER_LEVEL * design.automationLevel + 0.15f * invRatio              // automatisation
             };
 
             // Profil du type d'attraction : un parcours scénique demande surtout de la thématisation (D55)

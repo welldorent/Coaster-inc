@@ -404,7 +404,8 @@ namespace CoasterInc.Systems
             if (types.Count == 0) return;
 
             CoasterData type = types[UnityEngine.Random.Range(0, types.Count)];
-            float length = Mathf.Round(UnityEngine.Random.Range(type.minTrackLength, type.maxTrackLength) / 10f) * 10f;
+            CalculationSystem.SizeCaps(type, t => t.unlockedAtStart || t.historicalFirstYear <= year, out float eraLength, out _);
+            float length = Mathf.Round(UnityEngine.Random.Range(type.minTrackLength, eraLength) / 10f) * 10f;
             float speed = Mathf.Round(type.maxSpeed * UnityEngine.Random.Range(MIN_SPEED_SHARE, 1f));
             int inversions = 0;
             int firstInversionYear = FirstInversionYear();

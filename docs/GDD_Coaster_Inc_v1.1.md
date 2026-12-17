@@ -9,9 +9,9 @@
 
 | Élément | Détail |
 |---------|--------|
-| **Version** | 1.7 - Tous les types d'attractions, recherche par équipes, ressources humaines |
+| **Version** | 1.13 - Exigences au hasard |
 | **Date** | 08/12/2026 |
-| **Plateforme** | Mobile (Android/iOS) puis PC |
+| **Plateforme** | PC et Android, en paysage ; iOS envisageable |
 | **Moteur** | Unity (C#) |
 | **Genre** | Simulation / Gestion / Tycoon |
 | **Public cible** | Joueurs amateurs de jeux de gestion et de stratégie |
@@ -30,6 +30,12 @@
 | 1.5 | 08/12/2026 | § 2.1.1 : production à trois axes, courbes de charge, plan par paliers |
 | 1.6 | 10/12/2026 | § 2.1.1 : peaufinage après l'objectif d'un axe, série parfaite, qualité en étoiles ; salariés (recrutement, salaires, progression) ; § 4 : sauvegarde automatique et manuelle |
 | 1.7 | 12/12/2026 | § 2.1.5 : 60 types d'attractions à rechercher (technologies + brevets), contrats 25 % types maîtrisés / 75 % types existants, durées de conception par type ; recherche par le laboratoire interne ou des centres externes ; ressources humaines (métiers, moral, formation, augmentation) |
+| 1.8 | 13/12/2026 | § 2.1.5 : compétences en points (100 points sur un axe = charge 1), débutant à environ 100 points ; Atelier : résumé en barre, équipe au-dessus du plan |
+| 1.9 | 13/12/2026 | § 2.1.6 : clientèles cibles des contrats et attentes cachées par clientèle x type, découvertes à 95/100 ; Planification par compétence (décors, automatisation) ; Atelier : Planification puis Conception |
+| 1.10 | 15/12/2026 | § 2.1.7 : dimensions maximales (longueur, hauteur) qui progressent avec les technologies ; réglage de la hauteur ; cinq technologies de structure |
+| 1.11 | 16/12/2026 | § 2.1.8 : la hauteur limite la vitesse, sauf avec un système de lancement ; § 2.1.9 : glossaire illustré des types d'attractions |
+| 1.12 | 17/12/2026 | § 2.1.6 : huit clientèles, dont quatre nouvelles, qui arrivent avec les époques |
+| 1.13 | 17/12/2026 | § 2.1.6 : exigences du client de « aucune » à « toutes », décors et automatisation compris ; doubles clientèles cohérentes |
 
 ---
 
@@ -218,6 +224,8 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 - le **laboratoire interne** : les chercheurs salariés y travaillent ensemble sur un seul projet ; il ne paie que le matériel (50 % du coût de base) ; durée = travail / puissance des chercheurs ;
 - un **centre de recherche externe** (un projet chacun) : quatre centres, ouverts selon l'époque, qui diffèrent par le nombre de chercheurs, la marge (20 % à 110 %) et le risque de retard (3 % à 25 % par mois).
 
+**Compétences en points (v1.8).** Chaque concepteur a des points d'ingénierie, de thématisation et d'automatisation (0 à 150 par axe) ; un débutant en a environ 100 au total, répartis selon sa spécialité ; la réputation attire de meilleurs profils. Sur la courbe d'un axe, un salarié apporte ses points / 100 (100 points = 1, 130 points = 1,3). Le fondateur a 100 points partout. Le salaire suit le total des points.
+
 **Ressources humaines (onglet Équipe).** Deux métiers : concepteurs (trois compétences, ingénierie, thématisation, automatisation) et chercheurs (une compétence, recherche). Spécialité = compétence la plus haute ; **généraliste** quand l'écart avec la deuxième est inférieur à 25 % de la plus haute.
 - **Moral** (0 à 100) : tend vers une cible qui dépend du salaire comparé au marché et de l'inactivité ; un salarié mécontent travaille moins bien (productivité 75 % à 110 %) et peut démissionner sous 25.
 - **Actions** : augmentation de 10 %, formation (2 mois d'absence, +0,2 de compétence), licenciement avec indemnité.
@@ -225,6 +233,64 @@ Inspiré de Console Tycoon, le joueur débloque progressivement :
 - Dans l'Atelier, un tableau spécialité x occupation (disponibles / occupés) montre toute l'équipe ; on **glisse une pastille** de salarié sur un axe pour l'y affecter.
 
 ## 2.2 Phase 2 : Gestionnaire de Parcs d'Attractions
+
+
+### 2.1.6 Clientèles et attentes cachées (v1.9, 13/12/2026)
+
+**Exigences visibles et attentes cachées.** Chaque contrat affiche ses exigences minimales (type, vitesse, longueur, inversions) et sa **clientèle cible** : une clientèle (100 %) ou deux (principale 80 %, secondaire 20 %) parmi huit (voir « Les huit clientèles »). Le contrat ne dit pas ce que ces clientèles attendent.
+
+**Attentes.** Pour chaque couple clientèle x type d'attraction, il existe des attentes sur cinq paramètres de la Planification : vitesse, taille, inversions (ingénierie), décors (thématisation), automatisation (sécurité & automatisation). Profils de base : les familles aiment les décors et la douceur ; les jeunes, la vitesse et les frissons ; les passionnés, les sensations et les grands parcours ; les novices, un peu de vitesse et une exploitation rassurante. Chaque type d'attraction nuance ces profils (un parcours scénique est attendu plus décoré). Le public n'attend pas plus que ce que permettent les technologies de l'époque.
+
+**Les huit clientèles (v1.12).** Elles arrivent avec les époques ; le joueur est prévenu, et celles à venir sont grisées avec leur année dans Contrats > Clientèles.
+
+| Clientèle | Arrivée | Profil de base | Attractions concernées |
+|---|---|---|---|
+| Familles, Jeunes, Novices | 1950 | voir ci-dessus | toutes |
+| Tout-petits | 1950 | très petit, très décoré, rassurant, sans vitesse | 45 km/h au plus |
+| Passionnés | 1970 | sensations, grand parcours | toutes, surtout les rapides |
+| Touristes | 1980 | très grand, décors spectaculaires, presque sans inversions | toutes, surtout roues et tours |
+| Seniors | 1985 | douceur, beaux décors, automatisation élevée | 65 km/h au plus |
+| Chasseurs de records | 1989 | vitesse et taille extrêmes, indifférents aux décors | montagnes russes d'au moins 90 km/h, contrats difficiles ou experts, honoraires x 1,5 |
+
+Le détail chiffré, par clientèle et par type, est dans `docs/CLIENTELES.md`. Un critère indifférent ne compte ni en bien ni en mal dans l'adéquation.
+
+**Doubles clientèles (v1.13).** Un contrat sur trois environ vise deux publics, uniquement s'ils vont ensemble : Familles avec Tout-petits, Jeunes, Novices, Seniors ou Touristes ; Jeunes avec Passionnés ou Touristes ; Passionnés avec Chasseurs de records ; Seniors avec Novices, Tout-petits ou Touristes ; Novices avec Touristes.
+
+**Exigences du client (v1.13).** Le client peut imposer un minimum sur six paramètres : vitesse, longueur (ou taille), hauteur, inversions, décors, automatisation. Leur nombre est tiré au hasard : certains clients laissent carte blanche, d'autres imposent tout. Elles sont tirées **sans tenir compte du public visé** : une exigence peut le contredire, au joueur de trouver le compromis. Une exigence non tenue empêche de lancer la conception ; une exigence hors de portée des technologies empêche d'accepter le contrat. Les honoraires vont de x 0,90 (aucune exigence) à x 1,15 (toutes). Le budget et le délai du client sont calculés sur son projet complet, qu'il l'impose ou non.
+
+**Planification par compétence (paramètres concrets).** La page Planification de l'Atelier a cinq sous-pages : **Ingénierie** (longueur, vitesse, inversions, éléments), **Thématisation** (décors : aucun, simples, thème complet [Thématisation], spectacle [technologie de spectacle]), **Automatisation** (manuelle, assistée, automatique [cantonnement], supervisée [CAO]), Planning et Bilan. Plus un réglage est ambitieux, plus il coûte et plus il faut de compétences cumulées sur l'axe correspondant dans les graphiques de conception.
+
+**Qualité.** Qualité du plan = 30 % qualité technique (plaisir) + 70 % adéquation aux attentes. Pendant la Planification, seule la qualité technique est affichée ; l'adéquation se révèle dans la qualité estimée une fois la conception lancée, et l'inauguration indique l'« accueil de la clientèle ».
+
+**Découverte.** Une livraison d'une qualité de **95/100 ou plus** dévoile les attentes des clientèles de ce contrat **pour ce type d'attraction uniquement**. Elles sont consultables dans **Contrats > Clientèles** (une puce par clientèle, une case par type découvert) et rappelées dans les pages de la Planification.
+
+### 2.1.7 Dimensions et progrès techniques (v1.10, 15/12/2026)
+
+**Principe.** Un même type de montagnes russes n'a pas les mêmes limites en 1950 et en 2020. Chaque type a une longueur et une hauteur maximales **à son invention**, et une **limite absolue** proche des records réels. Chaque technologie de structure maîtrisée, apparue après l'invention du type, rapproche le maximum de cette limite. Les contrats demandent ce que l'époque sait construire : un joueur en retard de recherche ne peut pas accepter les plus ambitieux.
+
+**Exemple : montagnes russes en bois** (toutes les technologies de l'époque) : 25 m en 1950, 40 m en 1970, 50 m en 1990, 62 m en 2005, 65 m en 2025 (record réel : environ 66 m) ; longueur de 1 500 à 2 300 m.
+
+**Technologies.** Nouvelles : traitement du bois amélioré (1964), calcul au vent et fondations profondes (1989), structures en acier à haute résistance (2000), rails en bois préfabriqués (2001), simulation dynamique du tracé (2010). Contribuent aussi : cintrage de l'acier, structures de grande hauteur, CAO, cantonnement automatique, lift à câble.
+
+**Hauteur.** Réglage de la page Ingénierie pour les montagnes russes. Elle augmente le coût, le plaisir (0,1 point par mètre) et la charge d'ingénierie. L'attente « taille » des clientèles est la moyenne de la longueur et de la hauteur. Les grandes roues et les tours, déjà réglées en hauteur, suivent les mêmes progrès.
+
+### 2.1.8 Hauteur, vitesse et systèmes de lancement (v1.11, 16/12/2026)
+
+**Principe.** Sans propulsion, un train ne va pas plus vite que ce que sa hauteur lui donne : v = racine(2 x g x h), soit 79 km/h à 25 m et 130 km/h à 66 m (pertes non comptées). Dans la page Ingénierie, la partie du réglage de vitesse hors d'atteinte est en orange ; baisser la hauteur fait reculer la vitesse.
+
+**Systèmes de lancement.** Ils lèvent cette limite, dans la limite de leur propre vitesse. Chacun a un prix et demande sa technologie :
+
+| Système | Technologie (année) | Vitesse maximale | Prix (€ de 1950) |
+|---|---|---|---|
+| Catapulte à contrepoids | 1977 (recherche dès 1966) | 95 km/h | 12 000 |
+| Lancement électromagnétique (LIM) | 1996 (recherche dès 1984) | 180 km/h | 25 000 |
+| Lancement hydraulique | 2002 (recherche dès 1990) | 240 km/h | 45 000 |
+
+Les types lancés par nature (navette à looping, lancé, moto, hydraulique, strata) ont leur système d'office, compris dans leur prix.
+
+### 2.1.9 Glossaire (v1.11, 16/12/2026)
+
+Accessible depuis le menu et depuis la fiche d'une attraction (Recherche > Attractions). Une page par type d'attraction (60) : présentation, dates clés, exemplaires célèbres avec parc, ville et pays, photos par époque. Dans la fiche, la photo suit l'année de la partie : elle représente la décennie en cours, ou la précédente si aucune photo ne convient. La légende indique toujours l'attraction réelle et son année.
 
 ### 2.2.1 Création de Parcs
 

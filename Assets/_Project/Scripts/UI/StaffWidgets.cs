@@ -60,7 +60,7 @@ namespace CoasterInc.UI
             return rt;
         }
 
-        /// <summary>Trois lignes « Ingé. [=====    ] 1,2 » (barre pleine = compétence maximale)</summary>
+        /// <summary>Trois lignes « Ingé. [=====    ] 120 » (points ; barre pleine = STAFF_SKILL_MAX) + la moyenne</summary>
         public static void SkillBars(Transform parent, StaffMember m, float rowHeight = 22f)
         {
             if (m.IsResearcher)
@@ -72,7 +72,17 @@ namespace CoasterInc.UI
                 SkillBar(parent, AXIS_SHORT[a], m.skills[a], AxisChart.AxisColor(ProductionModel.Axes[a]), rowHeight);
         }
 
-        /// <summary>Une ligne « libellé [=====    ] 1,2 »</summary>
+        /// <summary>« 60 / 25 / 15 · moy. 33 » en couleurs (ingé., théma., automa.)</summary>
+        public static string PointsText(StaffMember m)
+        {
+            if (m.IsResearcher) return $"Rech. <b>{m.research:0}</b>";
+            return $"<color={UIFactory.Hex(AxisChart.AxisColor(ProductionAxis.Engineering))}>{m.skills[0]:0}</color> / " +
+                   $"<color={UIFactory.Hex(AxisChart.AxisColor(ProductionAxis.Theming))}>{m.skills[1]:0}</color> / " +
+                   $"<color={UIFactory.Hex(AxisChart.AxisColor(ProductionAxis.Safety))}>{m.skills[2]:0}</color>" +
+                   $" <size=80%><color={UIFactory.Hex(UIFactory.TextMuted)}>moy. {StaffManager.AveragePoints(m):0}</color></size>";
+        }
+
+        /// <summary>Une ligne « libellé [=====    ] 120 » (points)</summary>
         public static void SkillBar(Transform parent, string name, float skill, Color c, float rowHeight = 22f)
         {
             {
@@ -89,7 +99,7 @@ namespace CoasterInc.UI
                 UIFactory.SetWidth(barHolder, 80f, 1f);
                 UIFactory.CreateProgressBar(barHolder, skill / GameConstants.STAFF_SKILL_MAX, c, rowHeight * 0.45f);
 
-                TextMeshProUGUI value = UIFactory.CreateText(row, $"{skill:0.0}", 17f, UIFactory.TextMain, TextAlignmentOptions.MidlineRight, true);
+                TextMeshProUGUI value = UIFactory.CreateText(row, $"{skill:0}", 17f, UIFactory.TextMain, TextAlignmentOptions.MidlineRight, true);
                 value.textWrappingMode = TextWrappingModes.NoWrap;
                 UIFactory.SetWidth(value.rectTransform, 40f);
             }

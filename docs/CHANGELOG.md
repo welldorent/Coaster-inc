@@ -5,6 +5,67 @@ Toutes les modifications notables du Game Design Document seront documentées da
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.13] - 2026-12-17
+
+Demandes d'Arnaud : publics cohérents, exigences variables qui touchent aussi les décors et l'automatisation.
+
+### Modifié
+- **Section 2.1.6** : associations de clientèles possibles, un contrat sur trois à deux publics ; exigences de zéro à six paramètres, au hasard, pouvant contredire le public ; honoraires selon la part imposée
+
+## [1.12] - 2026-12-17
+
+Demande d'Arnaud : davantage de clientèles cibles.
+
+### Ajouté
+- **Section 2.1.6** : Tout-petits, Seniors, Touristes, Chasseurs de records ; année d'arrivée par clientèle ; critère indifférent
+
+### Modifié
+- Passionnés à partir de 1970 ; Novices un peu plus ouverts à la vitesse et moins exigeants sur les décors (pour les distinguer des Seniors)
+
+## [1.11] - 2026-12-16
+
+Demande d'Arnaud : vitesse limitée par la hauteur sauf lancement, arbre de recherche plus clair, photos et glossaire.
+
+### Ajouté
+- **Section 2.1.8** : vitesse limitée par la hauteur ; systèmes de lancement payants, chacun lié à une technologie (nouvelle : catapulte à contrepoids)
+- **Section 2.1.9** : glossaire illustré des 60 types d'attractions
+
+### Modifié
+- Arbre de recherche : frise par décennie, une bande par domaine avec la légende des logos, deux pages
+
+## [1.10] - 2026-12-15
+
+Demande d'Arnaud : un même type de montagnes russes doit progresser avec les époques et les technologies.
+
+### Ajouté
+- **Section 2.1.7** : longueur et hauteur maximales qui progressent avec les technologies, limite absolue par type, réglage de la hauteur (montagnes russes)
+- Cinq technologies : traitement du bois amélioré, calcul au vent et fondations profondes, structures en acier à haute résistance, rails en bois préfabriqués, simulation dynamique du tracé
+
+### Modifié
+- Éléments d'inversion compatibles avec les Dive, Flying, Wing et hybrides (ils n'en avaient aucun) ; airtime compatible avec les hybrides
+
+## [1.9] - 2026-12-13
+
+Demande d'Arnaud : attentes cachées des clients, distinctes des exigences minimales visibles.
+
+### Ajouté
+- **Section 2.1.6** : clientèle cible de chaque contrat (une à 100 %, ou deux à 80 / 20 %) parmi Familles, Jeunes, Passionnés, Novices ; attentes cachées par clientèle x type d'attraction (vitesse, taille, inversions, décors, automatisation)
+- Qualité du plan = 30 % technique + 70 % adéquation ; découverte des attentes à 95/100 de qualité, pour ce couple seulement ; page Contrats > Clientèles
+- Planification par compétence : niveaux de décors et d'automatisation débloqués par les technologies ; plus ils sont élevés, plus l'axe demande de compétences
+
+### Modifié
+- Atelier : « Planification » (anciennement Conception) et « Conception » (anciennement Production) ; bouton « Lancer la conception »
+- La thématisation n'est plus une case à cocher : elle s'applique dès le niveau de décors « Thème complet »
+
+## [1.8] - 2026-12-13
+
+Demande d'Arnaud : Atelier utilisable sans défilement, compétences quantifiées en points.
+
+### Modifié
+- **Section 2.1.5** : compétences en points (0 à 150 par axe), 100 points sur un axe = charge 1 sur la courbe ; débutant à environ 100 points répartis ; salaire selon le total des points
+- Atelier > Production : qualité (étoiles), avancement et bugs en barre en haut ; équipe au-dessus du plan ; graphiques adaptés à la hauteur de l'écran
+- Atelier > Planning : aperçus des trois axes côte à côte
+
 ## [1.7] - 2026-12-12
 
 Demandes d'Arnaud du 10/12 : tous les types d'attractions, recherche par équipes, ressources humaines.

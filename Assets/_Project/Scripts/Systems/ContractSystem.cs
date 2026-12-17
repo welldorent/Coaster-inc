@@ -137,6 +137,9 @@ namespace CoasterInc.Systems
 
         public void OnMonthTick(int year, int month)
         {
+            if (month == 1)
+                foreach (Audience a in AudienceSystem.All)
+                    if (year == AudienceSystem.ArrivalYear(a) && year > GameConstants.STARTING_YEAR) OnAudienceArrived?.Invoke(a);
             ExpireOldContracts(year, month);
             AdvanceActiveContracts();
             GenerateMonthlyContracts(year, month);
@@ -188,16 +191,23 @@ namespace CoasterInc.Systems
             int d = (int)difficulty;
             ContractType type = GENERATED_TYPES[UnityEngine.Random.Range(0, reputation < 35f ? 2 : GENERATED_TYPES.Length)];
 
-            ContractRequirements requirements = GenerateRequirements(difficulty, coaster, year);
+            // Cahier des charges complet du client (coût, délai), puis la part qu'il impose vraiment (D67)
+            ContractRequirements full = GenerateRequirements(difficulty, coaster, year);
+            ContractRequirements requirements = KeepSome(full, coaster, out float imposedShare);
+            AudienceSystem.Pick(coaster, difficulty, year, out Audience primaryAudience, out Audience secondaryAudience);
 
             // Bureau d'études : le client paie la construction (dans la limite de son plafond),
             // le joueur touche des honoraires à la livraison
-            float estimatedCost = CalculationSystem.EstimateCost(coaster, requirements.minSpeed, requirements.minTrackLength, requirements.minInversions, year);
-            float costCap = RoundMoney(estimatedCost * UnityEngine.Random.Range(COST_CAP_MARGIN[d].x, COST_CAP_MARGIN[d].y));
-            float fee = RoundMoney(estimatedCost * UnityEngine.Random.Range(FEE_RATE[d].x, FEE_RATE[d].y));
+            float estimatedCost = CalculationSystem.EstimateCost(coaster, full.minSpeed, full.minTrackLength, full.minHeight, full.minInversions, year);
+            float levelsCost = CalculationSystem.LevelsCost(coaster, full.minDecorLevel, full.minAutomationLevel, year);
+            float costCap = RoundMoney(Mathf.Max((estimatedCost + levelsCost) * UnityEngine.Random.Range(COST_CAP_MARGIN[d].x, COST_CAP_MARGIN[d].y),
+                IdealCost(coaster, full, primaryAudience, secondaryAudience, year) * GameConstants.COST_CAP_IDEAL_MARGIN));
+            float feeBonus = primaryAudience == Audience.RecordHunters ? GameConstants.RECORD_HUNTERS_FEE : 1f;
+            feeBonus *= Mathf.Lerp(GameConstants.FEE_FACTOR_FREE, GameConstants.FEE_FACTOR_ALL, imposedShare);   // plus d'exigences, meilleurs honoraires
+            float fee = RoundMoney(estimatedCost * feeBonus * UnityEngine.Random.Range(FEE_RATE[d].x, FEE_RATE[d].y));
 
             // Délai : construction estimée + marge
-            int buildMonths = CalculationSystem.EstimateBuildMonths(coaster, requirements.minTrackLength, requirements.minInversions);
+            int buildMonths = CalculationSystem.EstimateBuildMonths(coaster, full.minTrackLength, full.minInversions);
             int duration = buildMonths + UnityEngine.Random.Range(DEADLINE_SLACK[d].x, DEADLINE_SLACK[d].y + 1);
 
             int expiryMonth = month + GameConstants.CONTRACT_VALIDITY_MONTHS;
@@ -222,6 +232,8 @@ namespace CoasterInc.Systems
                 expiryYear      = expiryYear,
                 expiryMonth     = expiryMonth,
                 requirements    = requirements,
+                primaryAudience = primaryAudience,
+                secondaryAudience = secondaryAudience,
                 reputationReward = GameConstants.REPUTATION_GAIN_CONTRACT * REPUTATION_MULTIPLIER[d],
                 creationYear    = year,
                 creationMonth   = month
@@ -336,7 +348,10 @@ namespace CoasterInc.Systems
                                                            : delivery.coasterType != contract.coasterType) return false;
             if (delivery.maxSpeed    < req.minSpeed)          return false;
             if (delivery.trackLength < req.minTrackLength)    return false;
+            if (delivery.height      < req.minHeight)         return false;
             if (delivery.inversions  < req.minInversions)     return false;
+            if (delivery.decorLevel  < req.minDecorLevel)     return false;
+            if (delivery.automationLevel < req.minAutomationLevel) return false;
 
             return true;
         }
@@ -369,6 +384,12 @@ namespace CoasterInc.Systems
             GameManager.Reputation?.OnContractCompleted(contract.reputationReward * reputationShare, isExceptional);
             if (late <= 0 && delivery.qualityScore >= GameConstants.QUALITY_BONUS_THRESHOLD)
                 StaffManager.Instance?.BoostTeamMorale(GameConstants.MORALE_SUCCESS_BONUS);
+
+            // Qualité exceptionnelle : les attentes de ses clientèles pour ce type sont dévoilées (D61)
+            if (delivery.qualityScore >= GameConstants.AUDIENCE_DISCOVERY_QUALITY)
+                foreach (Audience a in new[] { contract.primaryAudience, contract.secondaryAudience })
+                    if (a != Audience.None && DiscoverAudience(a, contract.RideTypeId))
+                        OnAudienceDiscovered?.Invoke(a, contract.RideTypeId);
 
             OnContractCompleted?.Invoke(contract);
 
@@ -479,10 +500,14 @@ namespace CoasterInc.Systems
             speed = Mathf.Clamp(Mathf.Round(speed / speedStep) * speedStep, CalculationSystem.MinSpeed(coaster), Mathf.Max(CalculationSystem.MinSpeed(coaster), eraSpeed));
 
             float lengthT = UnityEngine.Random.Range(LENGTH_RATIO[d].x, LENGTH_RATIO[d].y);
-            float length = Mathf.Lerp(coaster.minTrackLength, coaster.maxTrackLength, lengthT);
-            float range = coaster.maxTrackLength - coaster.minTrackLength;
+            CalculationSystem.SizeCaps(coaster, t => t.unlockedAtStart || t.historicalFirstYear <= year, out float eraLength, out float eraHeight);
+            float length = Mathf.Lerp(coaster.minTrackLength, eraLength, lengthT);
+            float range = eraLength - coaster.minTrackLength;
             float lengthStep = range >= 500f ? 50f : range >= 100f ? 10f : 1f;
-            length = Mathf.Clamp(Mathf.Round(length / lengthStep) * lengthStep, coaster.minTrackLength, coaster.maxTrackLength);
+            length = Mathf.Clamp(Mathf.Round(length / lengthStep) * lengthStep, coaster.minTrackLength, eraLength);
+
+            float height = coaster.HasHeight
+                ? Mathf.Round(Mathf.Lerp(coaster.minHeight, eraHeight, UnityEngine.Random.Range(LENGTH_RATIO[d].x, LENGTH_RATIO[d].y))) : 0f;
 
             int inversions = difficulty switch
             {
@@ -492,7 +517,67 @@ namespace CoasterInc.Systems
                 _                         => UnityEngine.Random.Range(Mathf.Min(3, eraInversions), eraInversions + 1)
             };
 
-            return new ContractRequirements { minSpeed = speed, minTrackLength = length, minInversions = inversions };
+            CalculationSystem.EraLevels(year, out int eraDecor, out int eraAutomation);
+            return new ContractRequirements
+            {
+                minSpeed = speed, minTrackLength = length, minHeight = height, minInversions = inversions,
+                minDecorLevel = RandomLevel(d, eraDecor), minAutomationLevel = RandomLevel(d, eraAutomation)
+            };
+        }
+
+        /// <summary>Niveau de décors ou d'automatisation demandé : 1 à 2 pour un contrat facile, jusqu'à 3 pour les plus durs</summary>
+        private static int RandomLevel(int difficulty, int eraLevel) =>
+            Mathf.Min(eraLevel, UnityEngine.Random.Range(difficulty >= 3 ? 2 : 1, difficulty >= 2 ? 4 : 3));
+
+        /// <summary>
+        /// Ce que le client impose vraiment (D67) : d'aucune exigence (carte blanche) à toutes, au hasard, sans tenir
+        /// compte du public visé (une exigence peut le contredire : au joueur de trouver le compromis). 0 = pas d'exigence.
+        /// </summary>
+        private static ContractRequirements KeepSome(ContractRequirements full, CoasterData type, out float imposedShare)
+        {
+            float mood = UnityEngine.Random.value;
+            float share = mood < GameConstants.REQUIREMENTS_EXTREME_CHANCE ? 0f
+                        : mood > 1f - GameConstants.REQUIREMENTS_EXTREME_CHANCE ? 1f : UnityEngine.Random.value;
+            int possible = 0, kept = 0;
+            // Une exigence égale au minimum du type n'en est pas une
+            bool Keep(bool meaningful)
+            {
+                if (!meaningful) return false;
+                possible++;
+                if (share <= 0f || UnityEngine.Random.value > share) return false;
+                kept++;
+                return true;
+            }
+            var r = new ContractRequirements
+            {
+                minSpeed           = Keep(full.minSpeed > CalculationSystem.MinSpeed(type)) ? full.minSpeed : 0f,
+                minTrackLength     = Keep(full.minTrackLength > type.minTrackLength) ? full.minTrackLength : 0f,
+                minHeight          = Keep(full.minHeight > type.minHeight) ? full.minHeight : 0f,
+                minInversions      = Keep(full.minInversions > 0) ? full.minInversions : 0,
+                minDecorLevel      = Keep(full.minDecorLevel > 0) ? full.minDecorLevel : 0,
+                minAutomationLevel = Keep(full.minAutomationLevel > 0) ? full.minAutomationLevel : 0
+            };
+            imposedShare = possible > 0 ? (float)kept / possible : 0f;
+            return r;
+        }
+
+        /// <summary>Coût d'un plan qui tient le cahier des charges et satisfait le public visé : le budget du client doit le permettre</summary>
+        private static float IdealCost(CoasterData type, ContractRequirements full, Audience primary, Audience secondary, int year)
+        {
+            float[] e = AudienceSystem.Expectations(new Contract { rideTypeId = type.id, primaryAudience = primary, secondaryAudience = secondary }, out _);
+            CalculationSystem.GetEraCapability(type, year, out float eraSpeed, out int eraInversions);
+            CalculationSystem.SizeCaps(type, t => t.unlockedAtStart || t.historicalFirstYear <= year, out float eraLength, out float eraHeight);
+            CalculationSystem.EraLevels(year, out int eraDecor, out int eraAutomation);
+            float minSpeed = CalculationSystem.MinSpeed(type);
+            float size = e[(int)AudienceCriterion.Size];
+            return CalculationSystem.EstimateCost(type,
+                       Mathf.Max(full.minSpeed, Mathf.Lerp(minSpeed, eraSpeed, e[(int)AudienceCriterion.Speed])),
+                       Mathf.Max(full.minTrackLength, Mathf.Lerp(type.minTrackLength, eraLength, size)),
+                       type.HasHeight ? Mathf.Max(full.minHeight, Mathf.Lerp(type.minHeight, eraHeight, size)) : 0f,
+                       Mathf.Max(full.minInversions, Mathf.RoundToInt(eraInversions * e[(int)AudienceCriterion.Inversions])), year)
+                 + CalculationSystem.LevelsCost(type,
+                       Mathf.Max(full.minDecorLevel, Mathf.Min(eraDecor, e[(int)AudienceCriterion.Decor] * AudienceSystem.MAX_DECOR_LEVEL)),
+                       Mathf.Max(full.minAutomationLevel, Mathf.Min(eraAutomation, e[(int)AudienceCriterion.Automation] * AudienceSystem.MAX_AUTOMATION_LEVEL)), year);
         }
 
         // ===================================================================
@@ -560,7 +645,8 @@ namespace CoasterInc.Systems
             availableContracts = new List<Contract>(availableContracts),
             activeContracts    = new List<Contract>(activeContracts),
             completedContracts = new List<Contract>(completedContracts),
-            nextContractId     = nextContractId
+            nextContractId     = nextContractId,
+            knownAudiences     = new List<string>(knownAudiences)
         };
 
         public void LoadFromSaveData(ContractSaveData data)
@@ -569,7 +655,41 @@ namespace CoasterInc.Systems
             activeContracts    = new List<Contract>(data.activeContracts);
             completedContracts = new List<Contract>(data.completedContracts);
             nextContractId     = data.nextContractId;
+            knownAudiences     = new HashSet<string>(data.knownAudiences ?? new List<string>());
+
+            // Anciennes sauvegardes : contrats sans clientèle
+            foreach (List<Contract> list in new[] { availableContracts, activeContracts })
+                foreach (Contract c in list)
+                    if (c.primaryAudience == Audience.None)
+                        AudienceSystem.Pick(GameDatabase.GetCoaster(c.RideTypeId), c.difficulty, c.creationYear, out c.primaryAudience, out c.secondaryAudience);
         }
+
+        // ===================================================================
+        // CLIENTÈLES (D61)
+        // ===================================================================
+
+        private HashSet<string> knownAudiences = new HashSet<string>();
+
+        /// <summary>Une clientèle a été dévoilée pour un type d'attraction (qualité de 95 % ou plus)</summary>
+        public event Action<Audience, string> OnAudienceDiscovered;
+
+        /// <summary>Une nouvelle clientèle apparaît dans les contrats (D66)</summary>
+        public event Action<Audience> OnAudienceArrived;
+
+        /// <summary>Le joueur connaît-il les attentes de cette clientèle pour ce type d'attraction ?</summary>
+        public bool IsAudienceKnown(Audience a, string rideTypeId) => knownAudiences.Contains(AudienceSystem.Key(a, rideTypeId));
+
+        /// <summary>Nombre de combinaisons découvertes pour une clientèle</summary>
+        public int KnownCount(Audience a)
+        {
+            int n = 0;
+            string prefix = $"{(int)a}|";
+            foreach (string k in knownAudiences) if (k.StartsWith(prefix)) n++;
+            return n;
+        }
+
+        /// <summary>Dévoile une combinaison ; vrai si elle était encore inconnue</summary>
+        public bool DiscoverAudience(Audience a, string rideTypeId) => knownAudiences.Add(AudienceSystem.Key(a, rideTypeId));
 
         // ===================================================================
         // DEBUG
@@ -641,6 +761,13 @@ namespace CoasterInc.Systems
         [Header("Exigences")]
         public ContractRequirements requirements;
 
+        /// <summary>CONTRAT TEST (à supprimer) : toutes les recherches sont considérées comme faites, pour essayer l'interface</summary>
+        [NonSerialized] public bool isTest;
+
+        [Header("Clientèle cible (D61)")]
+        public Audience primaryAudience;
+        public Audience secondaryAudience;
+
         [Header("Récompenses")]
         public float reputationReward;
 
@@ -674,7 +801,7 @@ namespace CoasterInc.Systems
     }
 
     /// <summary>
-    /// Exigences techniques minimales d'un contrat
+    /// Exigences minimales d'un contrat ; 0 = le client n'impose rien pour ce paramètre (D67)
     /// </summary>
     [Serializable]
     public struct ContractRequirements
@@ -685,8 +812,17 @@ namespace CoasterInc.Systems
         [Tooltip("Longueur minimale du circuit (mètres)")]
         public float minTrackLength;
 
+        [Tooltip("Hauteur minimale (mètres), montagnes russes seulement (D63)")]
+        public float minHeight;
+
         [Tooltip("Nombre minimum d'inversions")]
         public int minInversions;
+
+        [Tooltip("Niveau de décors minimal (D67)")]
+        public int minDecorLevel;
+
+        [Tooltip("Niveau d'automatisation minimal (D67)")]
+        public int minAutomationLevel;
     }
 
     /// <summary>
@@ -707,8 +843,15 @@ namespace CoasterInc.Systems
         [Tooltip("Longueur du circuit livré (mètres)")]
         public float trackLength;
 
+        [Tooltip("Hauteur livrée (mètres)")]
+        public float height;
+
         [Tooltip("Nombre d'inversions du coaster livré")]
         public int inversions;
+
+        [Tooltip("Niveaux de décors et d'automatisation livrés")]
+        public int decorLevel;
+        public int automationLevel;
 
         [Tooltip("Score de qualité global entre 0 et 1 (primes et réputation)")]
         [Range(0f, 1f)]
@@ -723,5 +866,6 @@ namespace CoasterInc.Systems
         public List<Contract> activeContracts    = new List<Contract>();
         public List<Contract> completedContracts = new List<Contract>();
         public int nextContractId = 1;
+        public List<string> knownAudiences = new List<string>();   // « clientèle|type » dévoilés (D61)
     }
 }

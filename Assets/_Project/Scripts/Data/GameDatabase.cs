@@ -274,6 +274,9 @@ namespace CoasterInc.Data
             t.innovationBonus = j.innovationBonus;
             t.productionTimeReduction = j.productionTimeReduction;
             t.inversionsBonus = j.inversionsBonus;
+            t.heightShare = j.heightShare;
+            t.lengthShare = j.lengthShare;
+            t.launchSpeed = j.launchSpeed;
 
             t.compatibleCoasterTypes = new List<CoasterType>();
             if (j.compatibleCoasterTypes != null)
@@ -299,6 +302,11 @@ namespace CoasterInc.Data
             c.maxSpeed = j.maxSpeed;
             c.minTrackLength = j.minTrackLength;
             c.maxTrackLength = j.maxTrackLength;
+            c.limitTrackLength = Mathf.Max(j.maxTrackLength, j.limitTrackLength);
+            c.minHeight = j.minHeight;
+            c.maxHeight = j.maxHeight;
+            c.limitHeight = Mathf.Max(j.maxHeight, j.limitHeight);
+            c.launchTechId = j.launchTechnology ?? "";
             c.minInversions = 0;
             c.maxInversions = j.maxInversions;
 
@@ -374,6 +382,8 @@ namespace CoasterInc.Data
             public int implementationTimeDays;
             public float speedBonus, capacityBonus, maintenanceReduction, pleasureBonus, innovationBonus, productionTimeReduction;
             public int inversionsBonus;
+            public float heightShare, lengthShare;      // progrès des dimensions (D63)
+            public float launchSpeed;                   // système de lancement (D64)
             public string[] compatibleCoasterTypes;
         }
 
@@ -384,6 +394,8 @@ namespace CoasterInc.Data
             public int yearInvented;
             public string[] requiredTechnologies, recommendedTechnologies, incompatibleTechnologies;
             public float maxSpeed, minTrackLength, maxTrackLength;
+            public float limitTrackLength, minHeight, maxHeight, limitHeight;   // D63
+            public string launchTechnology;                                     // D64
             public int maxInversions;
             public float baseProductionCost, costPerMeter, costPerInversion, baseBuildMonths, idealSensationShare;
             public float maintenanceRate, baseInnovation;
